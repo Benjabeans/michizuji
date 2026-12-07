@@ -1,0 +1,1265 @@
+{
+ "direct": [],
+ "itineraries": [
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:30:00Z",
+     "endTime": "2026-12-28T00:32:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:30:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:32:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:32:00Z",
+     "endTime": "2026-12-28T00:37:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:01_jp-tokyo-rail_TokyoMetro.Ginza.B969.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:32:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:37:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:34:00Z",
+       "departure": "2026-12-28T00:34:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:35:00Z",
+       "departure": "2026-12-28T00:35:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:30:00Z",
+     "endTime": "2026-12-28T00:32:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:30:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:32:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:32:00Z",
+     "endTime": "2026-12-28T00:37:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:01_jp-tokyo-rail_TokyoMetro.Ginza.B969.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:32:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:37:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:34:00Z",
+       "departure": "2026-12-28T00:34:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:35:00Z",
+       "departure": "2026-12-28T00:35:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:32:00Z",
+     "endTime": "2026-12-28T00:34:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:32:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:34:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:34:00Z",
+     "endTime": "2026-12-28T00:40:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:04_jp-tokyo-rail_TokyoMetro.Ginza.B927.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:34:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:40:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:36:00Z",
+       "departure": "2026-12-28T00:36:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:38:00Z",
+       "departure": "2026-12-28T00:38:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:32:00Z",
+     "endTime": "2026-12-28T00:34:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:32:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:34:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:34:00Z",
+     "endTime": "2026-12-28T00:40:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:04_jp-tokyo-rail_TokyoMetro.Ginza.B927.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:34:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:40:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:36:00Z",
+       "departure": "2026-12-28T00:36:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:38:00Z",
+       "departure": "2026-12-28T00:38:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:35:00Z",
+     "endTime": "2026-12-28T00:37:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:35:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:37:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:37:00Z",
+     "endTime": "2026-12-28T00:43:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:06_jp-tokyo-rail_TokyoMetro.Ginza.B965.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:37:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:43:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:40:00Z",
+       "departure": "2026-12-28T00:40:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:41:00Z",
+       "departure": "2026-12-28T00:41:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:35:00Z",
+     "endTime": "2026-12-28T00:37:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:35:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:37:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:37:00Z",
+     "endTime": "2026-12-28T00:43:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:06_jp-tokyo-rail_TokyoMetro.Ginza.B965.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:37:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:43:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:40:00Z",
+       "departure": "2026-12-28T00:40:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:41:00Z",
+       "departure": "2026-12-28T00:41:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:39:00Z",
+     "endTime": "2026-12-28T00:41:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:39:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:41:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:41:00Z",
+     "endTime": "2026-12-28T00:47:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:11_jp-tokyo-rail_TokyoMetro.Ginza.B929.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:41:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:47:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:43:00Z",
+       "departure": "2026-12-28T00:43:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:45:00Z",
+       "departure": "2026-12-28T00:45:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:39:00Z",
+     "endTime": "2026-12-28T00:41:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:39:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:41:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:41:00Z",
+     "endTime": "2026-12-28T00:47:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:11_jp-tokyo-rail_TokyoMetro.Ginza.B929.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:41:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:47:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:43:00Z",
+       "departure": "2026-12-28T00:43:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:45:00Z",
+       "departure": "2026-12-28T00:45:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:41:00Z",
+     "endTime": "2026-12-28T00:43:00Z",
+     "distance": 332.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:41:00Z"
+     },
+     "to": {
+      "name": "上野駅前",
+      "stopId": "jp-Toei-Bus_0131-02",
+      "lat": 35.71183,
+      "lon": 139.77689999999998,
+      "arrival": "2026-12-28T00:43:00Z"
+     },
+     "legGeometry": {
+      "points": "moxbcAipiriGfTjM??tTtM??|M`I??fEfCOb@IV??`@T??@IDMZ_A??Vq@??FS??Z{@??`@kAjAr@??@v@??nBz@??^aA??hFfDxDqK??l@cB??lBiF??b@mA]_B??bB}A??~AqA??tAiA??v@o@??]_AP}@Q_A??]s@??|B}BpEN??rCpOnEjJ",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "BUS",
+     "startTime": "2026-12-28T00:43:00Z",
+     "endTime": "2026-12-28T00:56:00Z",
+     "headsign": "Hirai Sta.",
+     "routeShortName": "上２３",
+     "routeLongName": "",
+     "routeColor": "99b1dd",
+     "routeType": 3,
+     "agencyName": "都営バス",
+     "tripId": "20261228_09:40_jp-Toei-Bus_56208-2-61-170-0940",
+     "from": {
+      "name": "上野駅前",
+      "stopId": "jp-Toei-Bus_0131-02",
+      "lat": 35.71183,
+      "lon": 139.77689999999998,
+      "departure": "2026-12-28T00:43:00Z"
+     },
+     "to": {
+      "name": "浅草雷門",
+      "stopId": "jp-Toei-Bus_0032-01",
+      "lat": 35.711105,
+      "lon": 139.79534999999998,
+      "arrival": "2026-12-28T00:56:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "下谷神社前",
+       "stopId": "jp-Toei-Bus_0601-02",
+       "lat": 35.711716,
+       "lon": 139.78107,
+       "arrival": "2026-12-28T00:45:00Z",
+       "departure": "2026-12-28T00:45:00Z"
+      },
+      {
+       "name": "東上野六丁目",
+       "stopId": "jp-Toei-Bus_1268-01",
+       "lat": 35.711093999999996,
+       "lon": 139.78452,
+       "arrival": "2026-12-28T00:46:00Z",
+       "departure": "2026-12-28T00:46:00Z"
+      },
+      {
+       "name": "菊屋橋",
+       "stopId": "jp-Toei-Bus_0396-01",
+       "lat": 35.71056,
+       "lon": 139.78745,
+       "arrival": "2026-12-28T00:48:00Z",
+       "departure": "2026-12-28T00:48:00Z"
+      },
+      {
+       "name": "浅草寿町",
+       "stopId": "jp-Toei-Bus_0035-06",
+       "lat": 35.71031000000001,
+       "lon": 139.79146,
+       "arrival": "2026-12-28T00:53:00Z",
+       "departure": "2026-12-28T00:53:00Z"
+      },
+      {
+       "name": "浅草一丁目",
+       "stopId": "jp-Toei-Bus_0038-02",
+       "lat": 35.711437,
+       "lon": 139.7926,
+       "arrival": "2026-12-28T00:54:00Z",
+       "departure": "2026-12-28T00:54:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "kttbcAgwhriG~HR_Tc[sHcQoAgTz@gJfJ{m@jRklBrc@kkEjKkdA`S_rB~MstAhg@o_E}d@kMgfAwVdCsb@zOcdCI_l@",
+      "precision": 6
+     }
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:56:00Z",
+     "endTime": "2026-12-28T00:59:00Z",
+     "distance": 317.0,
+     "from": {
+      "name": "浅草雷門",
+      "stopId": "jp-Toei-Bus_0032-01",
+      "lat": 35.711105,
+      "lon": 139.79534999999998,
+      "arrival": "2026-12-28T00:56:00Z",
+      "departure": "2026-12-28T00:56:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 35.7101,
+      "lon": 139.7983,
+      "arrival": "2026-12-28T00:59:00Z"
+     },
+     "legGeometry": {
+      "points": "egsbcAkxlsiGJkB??L{A??L{A??`Dyf@??bCmD??jAeB??bAwA??X_@??pDoF??LiD??~@}Mr@mK??LaA??BqA??HyA??dAeR??FeAfCqA??\\cC??l@oE??XsB??@yACk@Gk@iBcB??|A{C??~@gB??Vs@??Vq@??L_@??j@wA??~AlAbBwD??j@sAvA[??\\m@??|DpC??Xu@",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:42:00Z",
+     "endTime": "2026-12-28T00:44:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:42:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:44:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:44:00Z",
+     "endTime": "2026-12-28T00:49:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:14_jp-tokyo-rail_TokyoMetro.Ginza.B913.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:44:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:49:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:46:00Z",
+       "departure": "2026-12-28T00:46:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:47:00Z",
+       "departure": "2026-12-28T00:47:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:42:00Z",
+     "endTime": "2026-12-28T00:44:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:42:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:44:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:44:00Z",
+     "endTime": "2026-12-28T00:49:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:14_jp-tokyo-rail_TokyoMetro.Ginza.B913.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:44:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:49:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:46:00Z",
+       "departure": "2026-12-28T00:46:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:47:00Z",
+       "departure": "2026-12-28T00:47:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:45:00Z",
+     "endTime": "2026-12-28T00:47:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:45:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:47:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:47:00Z",
+     "endTime": "2026-12-28T00:52:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:16_jp-tokyo-rail_TokyoMetro.Ginza.B957.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:47:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:52:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:49:00Z",
+       "departure": "2026-12-28T00:49:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:50:00Z",
+       "departure": "2026-12-28T00:50:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:45:00Z",
+     "endTime": "2026-12-28T00:47:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:45:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:47:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:47:00Z",
+     "endTime": "2026-12-28T00:52:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:16_jp-tokyo-rail_TokyoMetro.Ginza.B957.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:47:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:52:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:49:00Z",
+       "departure": "2026-12-28T00:49:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:50:00Z",
+       "departure": "2026-12-28T00:50:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:47:00Z",
+     "endTime": "2026-12-28T00:49:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:47:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:49:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:49:00Z",
+     "endTime": "2026-12-28T00:55:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:19_jp-tokyo-rail_TokyoMetro.Ginza.B931.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:49:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:55:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:52:00Z",
+       "departure": "2026-12-28T00:52:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:53:00Z",
+       "departure": "2026-12-28T00:53:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:47:00Z",
+     "endTime": "2026-12-28T00:49:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:47:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:49:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:49:00Z",
+     "endTime": "2026-12-28T00:55:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:19_jp-tokyo-rail_TokyoMetro.Ginza.B931.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:49:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:55:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:52:00Z",
+       "departure": "2026-12-28T00:52:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:53:00Z",
+       "departure": "2026-12-28T00:53:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:52:00Z",
+     "endTime": "2026-12-28T00:54:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:52:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:54:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:54:00Z",
+     "endTime": "2026-12-28T00:59:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:24_jp-tokyo-rail_TokyoMetro.Ginza.B951.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:54:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:59:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:56:00Z",
+       "departure": "2026-12-28T00:56:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:58:00Z",
+       "departure": "2026-12-28T00:58:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:52:00Z",
+     "endTime": "2026-12-28T00:54:00Z",
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:52:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "arrival": "2026-12-28T00:54:00Z"
+     }
+    },
+    {
+     "mode": "SUBWAY",
+     "startTime": "2026-12-28T00:54:00Z",
+     "endTime": "2026-12-28T00:59:00Z",
+     "headsign": "(Local) Asakusa",
+     "routeShortName": "G",
+     "routeLongName": "Tokyo Metro Ginza Line",
+     "routeColor": "ff9500",
+     "routeType": 1,
+     "agencyName": "Tokyo Metro",
+     "tripId": "20261228_09:24_jp-tokyo-rail_TokyoMetro.Ginza.B951.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+      "lat": 35.711796,
+      "lon": 139.77607999999998,
+      "departure": "2026-12-28T00:54:00Z"
+     },
+     "to": {
+      "name": "Asakusa",
+      "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+      "lat": 35.710747,
+      "lon": 139.79778,
+      "arrival": "2026-12-28T00:59:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Inaricho",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+       "lat": 35.711346,
+       "lon": 139.78267,
+       "arrival": "2026-12-28T00:56:00Z",
+       "departure": "2026-12-28T00:56:00Z"
+      },
+      {
+       "name": "Tawaramachi",
+       "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+       "lat": 35.709843,
+       "lon": 139.79076999999998,
+       "arrival": "2026-12-28T00:58:00Z",
+       "departure": "2026-12-28T00:58:00Z"
+      }
+     ],
+     "legGeometry": {
+      "points": "grtbcA_dgriGV{@iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+      "precision": 6
+     }
+    }
+   ]
+  }
+ ]
+}

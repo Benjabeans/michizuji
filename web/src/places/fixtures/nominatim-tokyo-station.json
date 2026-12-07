@@ -1,0 +1,86 @@
+[
+ {
+  "osm_type": "way",
+  "osm_id": 671176174,
+  "lat": "35.6831606",
+  "lon": "139.7669118",
+  "category": "highway",
+  "type": "footway",
+  "place_rank": 27,
+  "importance": 0.04008593499656671,
+  "addresstype": "road",
+  "name": "Tokyo Station",
+  "display_name": "Tokyo Station, Marunouchi 1, Marunouchi, Chiyoda, Tokyo, 100-0005, Japan",
+  "address": {
+   "road": "Tokyo Station",
+   "neighbourhood": "Marunouchi 1",
+   "quarter": "Marunouchi",
+   "city": "Chiyoda",
+   "ISO3166-2-lvl4": "JP-13",
+   "postcode": "100-0005",
+   "country": "Japan",
+   "country_code": "jp"
+  },
+  "namedetails": {
+   "name": "東京駅(改札外)",
+   "name:en": "Tokyo Station",
+   "name:ja": "東京駅(改札外)"
+  }
+ },
+ {
+  "osm_type": "way",
+  "osm_id": 759436758,
+  "lat": "35.6802778",
+  "lon": "139.7645697",
+  "category": "highway",
+  "type": "footway",
+  "place_rank": 27,
+  "importance": 0.04008593499656671,
+  "addresstype": "road",
+  "name": "Tokyo Station",
+  "display_name": "Tokyo Station, Marunouchi 2, Marunouchi, Chiyoda, Tokyo, 100-0005, Japan",
+  "address": {
+   "road": "Tokyo Station",
+   "neighbourhood": "Marunouchi 2",
+   "quarter": "Marunouchi",
+   "city": "Chiyoda",
+   "ISO3166-2-lvl4": "JP-13",
+   "postcode": "100-0005",
+   "country": "Japan",
+   "country_code": "jp"
+  },
+  "namedetails": {
+   "name": "東京駅(改札外)",
+   "name:en": "Tokyo Station",
+   "name:ja": "東京駅(改札外)"
+  }
+ },
+ {
+  "osm_type": "way",
+  "osm_id": 1579810081,
+  "lat": "35.6826186",
+  "lon": "139.7660294",
+  "category": "highway",
+  "type": "footway",
+  "place_rank": 27,
+  "importance": 0.04008593499656671,
+  "addresstype": "road",
+  "name": "Tokyo Station;Exit M12",
+  "display_name": "Tokyo Station;Exit M12, Marunouchi 1, Marunouchi, Chiyoda, Tokyo, 100-0005, Japan",
+  "address": {
+   "road": "Tokyo Station;Exit M12",
+   "neighbourhood": "Marunouchi 1",
+   "quarter": "Marunouchi",
+   "city": "Chiyoda",
+   "ISO3166-2-lvl4": "JP-13",
+   "postcode": "100-0005",
+   "country": "Japan",
+   "country_code": "jp"
+  },
+  "namedetails": {
+   "name": "東京駅(改札外);M12出入口",
+   "name:en": "Tokyo Station;Exit M12",
+   "name:ja": "東京駅(改札外);M12出入口"
+  }
+ }
+]

@@ -1,0 +1,248 @@
+/* The transport panel: the list of routes, a route's steps, and the timetable behind a ride. */
+
+/* The routes found, one to a row. The one being looked at is ruled in ink with a bar down its edge. */
+.tp-routes {
+  border-top: 1px solid var(--rule);
+}
+.tp-route {
+  border: 1px solid transparent;
+  border-bottom-color: var(--rule);
+}
+.tp-route[data-open] {
+  border-color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+.tp-route-head {
+  display: block;
+  width: 100%;
+  padding: 8px 8px 8px 10px;
+  text-align: left;
+}
+@media (hover: hover) {
+  .tp-route-head:hover {
+    background: var(--sunken);
+  }
+}
+.tp-route-head > .tr-strip {
+  margin-top: 6px;
+}
+.tp-route-body {
+  padding: 2px 8px 12px 10px;
+}
+
+/*
+ * Steps: a time column and what happens then, with the mark the map draws it with down the
+ * left of the second column (dots for a walk, the line's colour for a ride).
+ */
+.tp-steps {
+  margin-top: 2px;
+}
+.tp-step {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 0 8px;
+}
+.tp-at {
+  padding-top: 5px;
+  color: var(--text-2);
+  font-family: var(--ff-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tp-step > .tp-what {
+  position: relative;
+  min-width: 0;
+  padding: 5px 0 5px 14px;
+}
+.tp-step > .tp-what::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--c, var(--ink));
+}
+.tp-step[data-walk] > .tp-what {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  color: var(--text-2);
+}
+.tp-step[data-walk] > .tp-what::before {
+  background: none;
+  background-image: radial-gradient(circle, var(--text-2) 1.3px, transparent 1.7px);
+  background-size: 4px 6px;
+  background-repeat: repeat-y;
+  background-position: center top;
+}
+.tp-step[data-walk] > .tp-at {
+  padding-top: 3px;
+}
+.tp-step .tr-line {
+  vertical-align: 1px;
+}
+.tp-sub,
+.tp-change,
+.tp-note {
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.tp-change {
+  margin: -2px 0 4px;
+}
+.tp-note {
+  padding: 4px 0;
+}
+.tp-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin-top: 3px;
+  font-size: 11.5px;
+}
+
+/* The stations a ride passes, on the ride's own line: a tick across the colour at each one. */
+.tp-stops {
+  margin: 4px 0 2px -14px;
+}
+.tp-stops > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 0 8px;
+  margin-left: -60px;
+  padding: 1px 0;
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.tp-stops .tp-at {
+  padding-top: 0;
+}
+.tp-stops .tp-what {
+  position: relative;
+  padding-left: 14px;
+}
+.tp-stops .tp-what::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 6px;
+  height: 2px;
+  background: var(--card);
+}
+/* On a whole run: the part that isn't ridden steps back, and the two ends of the ride stand out. */
+.tp-stops > li[data-off] {
+  opacity: 0.5;
+}
+.tp-stops > li[data-end] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* A boxed list inside the panel: the other trains of a ride, the stations found by name. */
+.tp-box {
+  margin: 4px 0 6px;
+  border: 1px solid var(--rule-strong);
+  background: var(--card);
+}
+.tp-box > .tp-note {
+  padding: 6px 8px;
+}
+.tp-box-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.tp-train,
+.tp-pick {
+  display: flex;
+  width: 100%;
+  min-height: 28px;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-bottom: 1px dashed var(--rule);
+  text-align: left;
+  font-size: 13px;
+}
+.tp-box li:last-child > .tp-train,
+.tp-box li:last-child > .tp-pick {
+  border-bottom: 0;
+}
+.tp-train:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .tp-train:not(:disabled):hover,
+  .tp-pick:hover {
+    background: var(--sunken);
+  }
+}
+/* The train in the route: the yellow row. */
+.tp-train[aria-pressed='true'] {
+  --ink: var(--signal-ink);
+  --text-2: #3d3d3d;
+  background: var(--signal);
+  color: var(--signal-ink);
+  font-weight: 600;
+}
+.tp-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+}
+.tp-train[aria-pressed='true'] > .tp-dot {
+  border-color: var(--signal-ink);
+  background: var(--signal-ink);
+}
+.tp-when {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tp-train-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .tp-train,
+  .tp-pick {
+    min-height: 44px;
+  }
+}
+
+/* The search options sit in a sunken well, so they read as one thing that can be put away. */
+.tp-wishes {
+  margin: 2px 0 8px;
+  padding: 2px 10px;
+  border: 1px solid var(--rule);
+  background: var(--sunken);
+}
+
+/* The Route face: the words typed for one's own, and the route to scale under its chain. */
+.tp-face-name {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.tp-face-strip > .tr-strip {
+  margin: 1px 0 2px;
+}

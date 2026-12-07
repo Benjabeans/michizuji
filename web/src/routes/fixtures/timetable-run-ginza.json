@@ -1,0 +1,173 @@
+{
+ "transfers": 0,
+ "legs": [
+  {
+   "mode": "SUBWAY",
+   "startTime": "2026-12-28T00:01:00Z",
+   "endTime": "2026-12-28T00:37:00Z",
+   "headsign": "(Local) Asakusa",
+   "routeShortName": "G",
+   "routeLongName": "Tokyo Metro Ginza Line",
+   "routeColor": "ff9500",
+   "routeType": 1,
+   "agencyName": "Tokyo Metro",
+   "tripId": "20261228_09:01_jp-tokyo-rail_TokyoMetro.Ginza.B969.Weekday",
+   "from": {
+    "name": "Shibuya",
+    "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Shibuya",
+    "lat": 35.659,
+    "lon": 139.70244000000002,
+    "departure": "2026-12-28T00:01:00Z"
+   },
+   "to": {
+    "name": "Asakusa",
+    "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Asakusa",
+    "lat": 35.710747,
+    "lon": 139.79778,
+    "arrival": "2026-12-28T00:37:00Z"
+   },
+   "intermediateStops": [
+    {
+     "name": "Omote-sando",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.OmoteSando",
+     "lat": 35.665043000000004,
+     "lon": 139.71248,
+     "arrival": "2026-12-28T00:04:00Z",
+     "departure": "2026-12-28T00:04:00Z"
+    },
+    {
+     "name": "Gaiemmae",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Gaiemmae",
+     "lat": 35.670376000000005,
+     "lon": 139.71782,
+     "arrival": "2026-12-28T00:06:00Z",
+     "departure": "2026-12-28T00:06:00Z"
+    },
+    {
+     "name": "Aoyama-itchome",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.AoyamaItchome",
+     "lat": 35.672790000000006,
+     "lon": 139.72414999999998,
+     "arrival": "2026-12-28T00:08:00Z",
+     "departure": "2026-12-28T00:08:00Z"
+    },
+    {
+     "name": "Akasaka-mitsuke",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.AkasakaMitsuke",
+     "lat": 35.676846,
+     "lon": 139.73735,
+     "arrival": "2026-12-28T00:10:00Z",
+     "departure": "2026-12-28T00:10:00Z"
+    },
+    {
+     "name": "Tameike-sanno",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.TameikeSanno",
+     "lat": 35.671513000000004,
+     "lon": 139.74194,
+     "arrival": "2026-12-28T00:12:00Z",
+     "departure": "2026-12-28T00:12:00Z"
+    },
+    {
+     "name": "Toranomon",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Toranomon",
+     "lat": 35.67016,
+     "lon": 139.75012,
+     "arrival": "2026-12-28T00:14:00Z",
+     "departure": "2026-12-28T00:14:00Z"
+    },
+    {
+     "name": "Shimbashi",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Shimbashi",
+     "lat": 35.66738,
+     "lon": 139.75851,
+     "arrival": "2026-12-28T00:17:00Z",
+     "departure": "2026-12-28T00:17:00Z"
+    },
+    {
+     "name": "Ginza",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ginza",
+     "lat": 35.6715,
+     "lon": 139.76537,
+     "arrival": "2026-12-28T00:19:00Z",
+     "departure": "2026-12-28T00:19:00Z"
+    },
+    {
+     "name": "Kyobashi",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Kyobashi",
+     "lat": 35.676704,
+     "lon": 139.77011,
+     "arrival": "2026-12-28T00:20:00Z",
+     "departure": "2026-12-28T00:20:00Z"
+    },
+    {
+     "name": "Nihombashi",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Nihombashi",
+     "lat": 35.68187699999999,
+     "lon": 139.77333,
+     "arrival": "2026-12-28T00:22:00Z",
+     "departure": "2026-12-28T00:22:00Z"
+    },
+    {
+     "name": "Mitsukoshimae",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Mitsukoshimae",
+     "lat": 35.687172000000004,
+     "lon": 139.77356999999995,
+     "arrival": "2026-12-28T00:24:00Z",
+     "departure": "2026-12-28T00:24:00Z"
+    },
+    {
+     "name": "Kanda",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Kanda",
+     "lat": 35.69371400000001,
+     "lon": 139.77088999999998,
+     "arrival": "2026-12-28T00:26:00Z",
+     "departure": "2026-12-28T00:26:00Z"
+    },
+    {
+     "name": "Suehirocho",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Suehirocho",
+     "lat": 35.702780000000004,
+     "lon": 139.77175999999997,
+     "arrival": "2026-12-28T00:28:00Z",
+     "departure": "2026-12-28T00:28:00Z"
+    },
+    {
+     "name": "Ueno-hirokoji",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.UenoHirokoji",
+     "lat": 35.707764,
+     "lon": 139.77300999999997,
+     "arrival": "2026-12-28T00:30:00Z",
+     "departure": "2026-12-28T00:30:00Z"
+    },
+    {
+     "name": "Ueno",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Ueno",
+     "lat": 35.711796,
+     "lon": 139.77607999999998,
+     "arrival": "2026-12-28T00:32:00Z",
+     "departure": "2026-12-28T00:32:00Z"
+    },
+    {
+     "name": "Inaricho",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Inaricho",
+     "lat": 35.711346,
+     "lon": 139.78267,
+     "arrival": "2026-12-28T00:34:00Z",
+     "departure": "2026-12-28T00:34:00Z"
+    },
+    {
+     "name": "Tawaramachi",
+     "stopId": "jp-tokyo-rail_TokyoMetro.Ginza.Tawaramachi",
+     "lat": 35.709843,
+     "lon": 139.79076999999998,
+     "arrival": "2026-12-28T00:35:00Z",
+     "departure": "2026-12-28T00:35:00Z"
+    }
+   ],
+   "legGeometry": {
+    "points": "onm_cAoiwmiG~CzEgT_eAs[wfBcP{h@av@{uA}~@{dBsp@gpAgY_b@kiAseAcs@on@aIkHu{BgnBstAogAsy@on@_NkMkP_XsQco@gP{m@{x@glCgeAcjEos@kmDsl@saCiPgaAuFwe@mNsl@et@cwAogAgxB}DwLsF_ScBgO]gOt@gT`BoKjBoK`CkHhB{EzFcL|Yk\\xQsNvK_Iv`@kRh{@_X`p@oUxSwVdk@wcAbj@o}@lXsb@|`@sv@lS{uA~N_oA`Gkp@v@_g@wDkz@gIwj@cB_SrFoZfNkk@reAslEju@{jDlh@o~BpL_g@nP{r@~B{T_Cc`@kHoPse@{c@{sA{zAyuAsyAsj@sl@eO{OidCglCiv@_{@cQ_SqQoKai@c[ml@gYaUwLguA_v@wrCo{AyxBsjA{t@o_@uR_IiZwGyW{EaLbB{yAzc@mn@jRghB~k@{}Bzr@umCby@y`@jMuK~CknAn_@}OjCaRwBu|@wVcq@{Tkj@oFanCgOybD{OmgBoK}x@_DgNwBen@sXwb@kRen@gO_}@cL{`@oFck@oK_g@gT}_@_NeNgOsH{c@Kod@oEs]iHcQqGgOcG_NqBgOO_XlBkWzNgkArTwuBlQ{dBpB_SjU{xB~c@_lEvYocClDc[zUshBlOsjA~G{|@zBon@}D_g@yG_XwWoZ{fAon@MkC",
+    "precision": 6
+   }
+  }
+ ]
+}

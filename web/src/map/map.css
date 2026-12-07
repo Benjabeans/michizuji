@@ -1,0 +1,629 @@
+/* Trip map: pins, tooltip and MapLibre controls, restyled to the facility-terminal guide.
+   Uses the app's tokens when styles.css is loaded; the literal values are the guide's own,
+   so the map also looks right on its own (the demo page). */
+
+.trip-map {
+  --tm-canvas: var(--canvas, #ececec);
+  --tm-card: var(--card, #ffffff);
+  --tm-strip: var(--strip, #191919);
+  --tm-strip-edge: var(--strip-edge, #2e2e2e);
+  --tm-on-strip: var(--on-strip, #ffffff);
+  --tm-on-strip-2: var(--on-strip-2, #a6a6a6);
+  --tm-ink: var(--ink, #191919);
+  --tm-text-2: var(--text-2, #595959);
+  --tm-rule: var(--rule, #dadada);
+  --tm-rule-strong: var(--rule-strong, #8a8a8a);
+  --tm-signal: var(--signal, #ffe600);
+  --tm-signal-ink: var(--signal-ink, #191919);
+  --tm-float-shadow: var(--float-shadow, 0 6px 18px rgb(0 0 0 / 0.22));
+  --tm-focus-outline: var(--focus-outline, #191919);
+  --tm-focus-halo: var(--focus-halo, #ffe600);
+  --tm-danger: var(--danger, #c8232f);
+  --tm-font: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --tm-font-display: 'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  background: var(--tm-canvas);
+  color: var(--tm-ink);
+  font-family: var(--tm-font);
+}
+
+/* Same names, dark fallbacks, for when the app's tokens are not loaded. */
+.trip-map[data-theme='dark'] {
+  --tm-canvas: var(--canvas, #121212);
+  --tm-card: var(--card, #1c1c1c);
+  --tm-strip: var(--strip, #050505);
+  --tm-on-strip: var(--on-strip, #ededed);
+  --tm-on-strip-2: var(--on-strip-2, #8f8f8f);
+  --tm-ink: var(--ink, #ededed);
+  --tm-text-2: var(--text-2, #a3a3a3);
+  --tm-rule: var(--rule, #2c2c2c);
+  --tm-rule-strong: var(--rule-strong, #737373);
+  --tm-focus-outline: var(--focus-outline, #ffe600);
+  --tm-focus-halo: var(--focus-halo, transparent);
+  --tm-danger: var(--danger, #ff6b6b);
+}
+
+.trip-map > .trip-map__canvas {
+  position: absolute;
+  inset: 0;
+  font: inherit;
+}
+
+/* The trip's own lines, drawn over the map's picture and under the pins. Pointing and pressing
+   are heard by the map itself, which asks the layer what is under the pointer. */
+.trip-map .trip-map__routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.trip-map .maplibregl-canvas:focus-visible {
+  outline: 2px solid var(--tm-focus-outline);
+  outline-offset: -2px;
+}
+
+/* ---- Pins ------------------------------------------------------------------------------- */
+
+/* A mark is what MapLibre places: a pin on its own, or a block of the pins that would overlap
+   (pins.ts, marks.ts). No two marks touch, so the order they stack in only matters for the
+   selected pin, which is a little larger. */
+.trip-map__mark {
+  display: grid;
+  z-index: var(--pin-z, 1);
+}
+
+.trip-map__mark:hover {
+  z-index: max(900, var(--pin-z, 1));
+}
+
+.trip-map__mark:focus-within {
+  z-index: max(950, var(--pin-z, 1));
+}
+
+.trip-map__pin {
+  /* What the square is filled with, and what its lines are drawn in. */
+  --pin-face: var(--tm-card);
+  --pin-line: var(--tm-ink);
+  position: relative;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--pin-face);
+  color: var(--tm-ink);
+  border: 1.5px solid var(--pin-line);
+  border-left: 4px solid var(--pin-paint, var(--pin-line));
+  border-radius: 0;
+  font: 600 10.5px/1 var(--tm-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.trip-map__pin[data-digits='3'] {
+  font-size: 9px;
+  letter-spacing: -0.03em;
+}
+
+/* A slightly larger hit area than the drawn square; much larger on touch. */
+.trip-map__pin::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+}
+
+@media (pointer: coarse) {
+  .trip-map__pin::before {
+    inset: -9px;
+  }
+}
+
+.trip-map__pin:hover {
+  --pin-face: color-mix(in oklab, var(--pin-paint, var(--tm-ink)) 16%, var(--tm-card));
+}
+
+.trip-map__pin:focus-visible {
+  outline: 2px solid var(--tm-focus-outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--tm-focus-halo);
+  z-index: 1;
+}
+
+.trip-map__pin:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Backup: dashed outline, the paint strip stays solid. */
+.trip-map__pin[data-state='backup'] {
+  border-style: dashed dashed dashed solid;
+}
+
+/* Candidate (not placed yet): hollow, dashed, no number. */
+.trip-map__pin[data-state='candidate'] {
+  --pin-face: color-mix(in oklab, var(--tm-card) 55%, transparent);
+  --pin-line: var(--tm-rule-strong);
+  border: 1.5px dashed var(--pin-line);
+}
+
+.trip-map__pin[data-state='candidate']:hover {
+  --pin-face: var(--tm-card);
+  --pin-line: var(--tm-ink);
+}
+
+/* A pin that stands for several stops (the ones that share a number, joined into one). Their
+   colours share the strip, top to bottom, and a second line under the number says there is
+   more than one here. */
+.trip-map__pin[data-strip] {
+  border-left-color: transparent;
+  background-image: var(--pin-strip);
+  background-origin: border-box;
+  background-position: left top;
+  background-repeat: no-repeat;
+  background-size: 4px 100%;
+}
+
+.trip-map__pin[data-many] {
+  padding-bottom: 3px;
+}
+
+.trip-map__pin[data-many]::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  left: 0;
+  border-top: 1.5px solid var(--pin-line);
+}
+
+.trip-map__pin[data-many][data-state='candidate']::after {
+  border-top-style: dashed;
+}
+
+/* Selected: yellow fill, ink edge and ink strip, a little larger, above everything. */
+.trip-map__pin[aria-pressed='true'],
+.trip-map__pin[aria-pressed='true']:hover {
+  --pin-face: var(--tm-signal);
+  --pin-line: var(--tm-signal-ink);
+  width: 26px;
+  height: 26px;
+  background-image: none;
+  color: var(--tm-signal-ink);
+  border: 1.5px solid var(--tm-signal-ink);
+  border-left: 4px solid var(--tm-signal-ink);
+}
+
+/* ---- Pins that would overlap, joined into a block of tiles -------------------------------- */
+
+/* The block's edge and the lines between its tiles are its ink ground showing through. */
+.trip-map__block {
+  grid-template-columns: repeat(var(--cols, 1), var(--tile-w, 21px));
+  grid-auto-rows: var(--tile-h, 21px);
+  gap: 1px;
+  background: var(--tm-ink);
+  border: 1.5px solid var(--tm-ink);
+}
+
+/* A tile is a pin without an edge of its own. It keeps its strip, its number and its size. */
+.trip-map__block > .trip-map__pin,
+.trip-map__block > .trip-map__pin[aria-pressed='true'] {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-left: 4px solid var(--pin-paint, var(--pin-line));
+}
+
+.trip-map__block > .trip-map__pin[data-strip] {
+  border-left-color: transparent;
+}
+
+.trip-map__block > .trip-map__pin[aria-pressed='true'] {
+  border-left-color: var(--tm-signal-ink);
+}
+
+/* Tiles sit edge to edge: each is hit where it is drawn. */
+.trip-map__block > .trip-map__pin::before {
+  inset: 0;
+}
+
+/* A dashed edge needs an edge. A backup tile is hatched; a candidate is an empty frame. */
+.trip-map__block > .trip-map__pin[data-state='backup']:not([data-strip], [aria-pressed='true']) {
+  background-image: repeating-linear-gradient(135deg, color-mix(in oklab, var(--tm-ink) 24%, transparent) 0 1px, transparent 1px 4px);
+}
+
+.trip-map__block > .trip-map__pin[data-state='candidate'] {
+  --pin-face: var(--tm-canvas);
+  border: 0;
+  outline: 1.5px dashed var(--pin-line);
+  outline-offset: -5px;
+}
+
+.trip-map__block > .trip-map__pin[data-state='candidate']:hover {
+  --pin-face: var(--tm-card);
+}
+
+.trip-map__block > .trip-map__pin[data-state='candidate']:focus-visible {
+  outline: 2px solid var(--tm-focus-outline);
+  outline-offset: 2px;
+}
+
+.trip-map__block > .trip-map__pin[data-state='candidate'][aria-pressed='true'] {
+  --pin-face: var(--tm-signal);
+  --pin-line: var(--tm-signal-ink);
+}
+
+/* The last place of a block with more tiles than it has room for: how many more. */
+.trip-map__block > .trip-map__more {
+  --pin-face: var(--tm-ink);
+  border-left: 0;
+  color: var(--tm-card);
+  font-size: 9.5px;
+  letter-spacing: -0.02em;
+}
+
+.trip-map__block > .trip-map__more:hover {
+  --pin-face: color-mix(in oklab, var(--tm-ink) 78%, var(--tm-card));
+}
+
+.trip-map__block > .trip-map__more[data-holds] {
+  --pin-face: var(--tm-signal);
+  color: var(--tm-signal-ink);
+}
+
+/* A place in the last row that nothing fills. */
+.trip-map__slot {
+  background:
+    repeating-linear-gradient(135deg, color-mix(in oklab, var(--tm-rule-strong) 45%, transparent) 0 1px, transparent 1px 4px),
+    var(--tm-canvas);
+}
+
+/* Where each stop of a joined mark really is: a hairline from its pin to a dot on the spot,
+   drawn under the mark, so only what is clear of it shows. Seen for the pin that is pointed
+   at or has the focus; the selected stop's is seen all the time. */
+.trip-map__leads {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.trip-map__leads g {
+  visibility: hidden;
+}
+
+.trip-map__leads g[data-hot],
+.trip-map__leads g[data-on] {
+  visibility: visible;
+}
+
+.trip-map__leads line {
+  stroke: var(--tm-ink);
+  stroke-width: 0.75px;
+}
+
+.trip-map__leads g[data-on] line {
+  stroke-width: 1.5px;
+}
+
+.trip-map__leads circle {
+  fill: var(--tm-rule-strong);
+  stroke: var(--tm-card);
+  stroke-width: 1px;
+}
+
+/* ---- Tooltip for the selected stop ----------------------------------------------------- */
+
+.trip-map__tip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 140px;
+  max-width: min(260px, calc(100% - 16px));
+  padding: 8px 10px 9px;
+  background: var(--tm-strip);
+  color: var(--tm-on-strip);
+  border: 1px solid var(--tm-strip-edge);
+  border-radius: 0;
+  box-shadow: var(--tm-float-shadow);
+  font: 400 12px/1.35 var(--tm-font);
+  pointer-events: auto;
+  visibility: hidden;
+  will-change: transform;
+}
+
+.trip-map__tip[data-side='right'],
+.trip-map__tip[data-side='left'],
+.trip-map__tip[data-side='below'],
+.trip-map__tip[data-side='above'] {
+  visibility: visible;
+}
+
+.trip-map__tip-title {
+  font: 600 13px/1.25 var(--tm-font-display);
+  overflow-wrap: anywhere;
+}
+
+.trip-map__tip-detail {
+  margin-top: 2px;
+  color: var(--tm-on-strip-2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.trip-map__tip-link {
+  display: inline-block;
+  margin-top: 5px;
+  color: var(--tm-signal);
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.trip-map__tip-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.trip-map__tip-link:focus-visible {
+  outline: 2px solid var(--tm-signal);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ---- Controls: round icon buttons, square panels, no MapLibre blue ----------------------- */
+
+.trip-map .maplibregl-ctrl-bottom-right {
+  right: var(--tm-pad-right, 0px);
+  bottom: var(--tm-pad-bottom, 0px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 8px 8px 0;
+}
+
+.trip-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+  float: none;
+  margin: 0;
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group,
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group:not(:empty) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button,
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button + button,
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button:focus {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--tm-rule-strong);
+  border-radius: 50%;
+  background: var(--tm-card);
+  color: var(--tm-ink);
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button:not(:disabled):hover {
+  background: var(--tm-card);
+  border-color: var(--tm-ink);
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button:not(:disabled):active {
+  background: var(--tm-ink);
+  border-color: var(--tm-ink);
+  color: var(--tm-card);
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button:disabled {
+  border-color: var(--tm-rule);
+  color: var(--tm-rule-strong);
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button:disabled .maplibregl-ctrl-icon {
+  opacity: 1;
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button:focus:focus-visible {
+  outline: 2px solid var(--tm-focus-outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--tm-focus-halo);
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-group button:focus:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.trip-map .maplibregl-ctrl button .maplibregl-ctrl-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  -webkit-mask: var(--tm-icon) center / 16px 16px no-repeat;
+  mask: var(--tm-icon) center / 16px 16px no-repeat;
+}
+
+/* Lucide plus / minus at stroke 2. */
+.trip-map .maplibregl-ctrl button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon {
+  --tm-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E");
+  background-image: none;
+}
+
+.trip-map .maplibregl-ctrl button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon {
+  --tm-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+  background-image: none;
+}
+
+/* Attribution: a square card panel with a round "i" button; collapses to the button alone. */
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 26px;
+  margin: 0;
+  padding: 4px 8px;
+  background: var(--tm-card);
+  border: 1px solid var(--tm-rule-strong);
+  border-radius: 0;
+  color: var(--tm-text-2);
+  font: 400 10.5px/16px var(--tm-font);
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact.maplibregl-compact-show {
+  padding: 4px 34px 4px 8px;
+}
+
+.trip-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.trip-map .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-inner {
+  max-width: min(440px, calc(100vw - 64px));
+}
+
+.trip-map .maplibregl-ctrl-attrib a {
+  color: var(--tm-ink);
+  text-decoration: none;
+}
+
+.trip-map .maplibregl-ctrl-attrib a:hover {
+  color: var(--tm-ink);
+  text-decoration: underline;
+}
+
+.trip-map .maplibregl-ctrl-attrib a:focus-visible {
+  outline: 2px solid var(--tm-focus-outline);
+  outline-offset: 1px;
+}
+
+.trip-map .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button,
+.trip-map .maplibregl-ctrl-attrib.maplibregl-compact-show summary.maplibregl-ctrl-attrib-button {
+  position: absolute;
+  top: auto;
+  right: -1px;
+  bottom: -1px;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--tm-rule-strong);
+  border-radius: 50%;
+  background: var(--tm-card);
+  color: var(--tm-ink);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+/* Lucide "info" drawn with currentColor. */
+.trip-map .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button {
+  background-image: none;
+}
+
+.trip-map .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E")
+    center / 16px 16px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E")
+    center / 16px 16px no-repeat;
+}
+
+.trip-map .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button:hover {
+  border-color: var(--tm-ink);
+}
+
+.trip-map .maplibregl-ctrl-attrib.maplibregl-compact-show summary.maplibregl-ctrl-attrib-button {
+  border-color: var(--tm-ink);
+  background: var(--tm-ink);
+  color: var(--tm-card);
+}
+
+.trip-map .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button:focus {
+  box-shadow: none;
+}
+
+.trip-map .maplibregl-ctrl-attrib summary.maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 2px solid var(--tm-focus-outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--tm-focus-halo);
+}
+
+@media (pointer: coarse) {
+  .trip-map .maplibregl-ctrl.maplibregl-ctrl-group button,
+  .trip-map .maplibregl-ctrl.maplibregl-ctrl-group button + button,
+  .trip-map .maplibregl-ctrl.maplibregl-ctrl-group button:focus {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* ---- Failure ------------------------------------------------------------------------------ */
+
+/* Bottom left, clear of the zoom buttons and of whatever the host floats over the top. */
+.trip-map__error {
+  position: absolute;
+  bottom: 44px;
+  left: 8px;
+  right: 56px;
+  max-width: 420px;
+  z-index: 6;
+  padding: 8px 12px;
+  background: color-mix(in oklab, var(--tm-danger) 10%, var(--tm-card));
+  border-left: 3px solid var(--tm-danger);
+  color: var(--tm-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trip-map__pin,
+  .trip-map .maplibregl-ctrl button,
+  .trip-map .maplibregl-ctrl-attrib summary {
+    transition-duration: 0s;
+  }
+}

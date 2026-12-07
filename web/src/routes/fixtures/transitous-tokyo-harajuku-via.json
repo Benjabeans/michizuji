@@ -1,0 +1,493 @@
+{
+ "direct": [],
+ "itineraries": [
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:30:00Z",
+     "endTime": "2026-12-28T00:31:00Z",
+     "distance": 9.0,
+     "from": {
+      "name": "START",
+      "lat": 35.6812,
+      "lon": 139.7671,
+      "departure": "2026-12-28T00:30:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:31:00Z"
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:31:00Z",
+     "endTime": "2026-12-28T01:01:00Z",
+     "headsign": "Outer Loop",
+     "routeShortName": "JY",
+     "routeLongName": "JR Yamanote Line",
+     "routeColor": "80c747",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:40_jp-tokyo-rail_JR-East.Yamanote.805G.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:31:00Z"
+     },
+     "to": {
+      "name": "Harajuku",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Harajuku",
+      "lat": 35.67129,
+      "lon": 139.7026,
+      "arrival": "2026-12-28T01:01:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Yūrakuchō",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Yurakucho",
+       "lat": 35.674910000000004,
+       "lon": 139.76288,
+       "arrival": "2026-12-28T00:33:00Z",
+       "departure": "2026-12-28T00:33:00Z"
+      },
+      {
+       "name": "Shimbashi",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shimbashi",
+       "lat": 35.66630000000001,
+       "lon": 139.75787,
+       "arrival": "2026-12-28T00:35:00Z",
+       "departure": "2026-12-28T00:35:00Z"
+      },
+      {
+       "name": "Hamamatsuchō",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Hamamatsucho",
+       "lat": 35.65546,
+       "lon": 139.75705,
+       "arrival": "2026-12-28T00:38:00Z",
+       "departure": "2026-12-28T00:38:00Z"
+      },
+      {
+       "name": "Tamachi",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Tamachi",
+       "lat": 35.64574,
+       "lon": 139.74759999999998,
+       "arrival": "2026-12-28T00:41:00Z",
+       "departure": "2026-12-28T00:41:00Z"
+      },
+      {
+       "name": "Takanawa Gateway",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.TakanawaGateway",
+       "lat": 35.63539500000001,
+       "lon": 139.74065999999996,
+       "arrival": "2026-12-28T00:44:00Z",
+       "departure": "2026-12-28T00:44:00Z"
+      },
+      {
+       "name": "Shinagawa",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shinagawa",
+       "lat": 35.628800000000005,
+       "lon": 139.73871,
+       "arrival": "2026-12-28T00:46:00Z",
+       "departure": "2026-12-28T00:46:00Z"
+      },
+      {
+       "name": "Ōsaki",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Osaki",
+       "lat": 35.61964,
+       "lon": 139.72835,
+       "arrival": "2026-12-28T00:48:00Z",
+       "departure": "2026-12-28T00:50:00Z"
+      },
+      {
+       "name": "Gotanda",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Gotanda",
+       "lat": 35.62630000000001,
+       "lon": 139.72343,
+       "arrival": "2026-12-28T00:51:00Z",
+       "departure": "2026-12-28T00:51:00Z"
+      },
+      {
+       "name": "Meguro",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Meguro",
+       "lat": 35.633520000000004,
+       "lon": 139.71564999999995,
+       "arrival": "2026-12-28T00:54:00Z",
+       "departure": "2026-12-28T00:54:00Z"
+      },
+      {
+       "name": "Ebisu",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Ebisu",
+       "lat": 35.64658,
+       "lon": 139.70981999999998,
+       "arrival": "2026-12-28T00:56:00Z",
+       "departure": "2026-12-28T00:56:00Z"
+      },
+      {
+       "name": "Shibuya",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shibuya",
+       "lat": 35.657959999999996,
+       "lon": 139.70149,
+       "arrival": "2026-12-28T00:59:00Z",
+       "departure": "2026-12-28T00:59:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T01:01:00Z",
+     "endTime": "2026-12-28T01:06:00Z",
+     "distance": 339.0,
+     "from": {
+      "name": "Harajuku",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Harajuku",
+      "lat": 35.67129,
+      "lon": 139.7026,
+      "arrival": "2026-12-28T01:01:00Z",
+      "departure": "2026-12-28T01:01:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 35.6702,
+      "lon": 139.7027,
+      "arrival": "2026-12-28T01:06:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 1,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:30:00Z",
+     "endTime": "2026-12-28T00:33:00Z",
+     "distance": 154.0,
+     "from": {
+      "name": "START",
+      "lat": 35.6812,
+      "lon": 139.7671,
+      "departure": "2026-12-28T00:30:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:33:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:33:00Z",
+     "endTime": "2026-12-28T00:39:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ347号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:33_jp-japan-rail_2345530",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:33:00Z"
+     },
+     "to": {
+      "name": "SHINAGAWA",
+      "stopId": "jp-japan-rail_1753",
+      "lat": 35.628647,
+      "lon": 139.74006999999997,
+      "arrival": "2026-12-28T00:39:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:39:00Z",
+     "endTime": "2026-12-28T00:41:00Z",
+     "distance": 368.0,
+     "from": {
+      "name": "SHINAGAWA",
+      "stopId": "jp-japan-rail_1753",
+      "lat": 35.628647,
+      "lon": 139.74006999999997,
+      "arrival": "2026-12-28T00:39:00Z",
+      "departure": "2026-12-28T00:39:00Z"
+     },
+     "to": {
+      "name": "Shinagawa",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shinagawa",
+      "lat": 35.628800000000005,
+      "lon": 139.73871,
+      "arrival": "2026-12-28T00:41:00Z"
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:41:00Z",
+     "endTime": "2026-12-28T00:56:00Z",
+     "headsign": "Outer Loop",
+     "routeShortName": "JY",
+     "routeLongName": "JR Yamanote Line",
+     "routeColor": "80c747",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:36_jp-tokyo-rail_JR-East.Yamanote.831G.Weekday",
+     "from": {
+      "name": "Shinagawa",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shinagawa",
+      "lat": 35.628800000000005,
+      "lon": 139.73871,
+      "departure": "2026-12-28T00:41:00Z"
+     },
+     "to": {
+      "name": "Harajuku",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Harajuku",
+      "lat": 35.67129,
+      "lon": 139.7026,
+      "arrival": "2026-12-28T00:56:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Ōsaki",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Osaki",
+       "lat": 35.61964,
+       "lon": 139.72835,
+       "arrival": "2026-12-28T00:43:00Z",
+       "departure": "2026-12-28T00:45:00Z"
+      },
+      {
+       "name": "Gotanda",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Gotanda",
+       "lat": 35.62630000000001,
+       "lon": 139.72343,
+       "arrival": "2026-12-28T00:46:00Z",
+       "departure": "2026-12-28T00:46:00Z"
+      },
+      {
+       "name": "Meguro",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Meguro",
+       "lat": 35.633520000000004,
+       "lon": 139.71564999999995,
+       "arrival": "2026-12-28T00:49:00Z",
+       "departure": "2026-12-28T00:49:00Z"
+      },
+      {
+       "name": "Ebisu",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Ebisu",
+       "lat": 35.64658,
+       "lon": 139.70981999999998,
+       "arrival": "2026-12-28T00:51:00Z",
+       "departure": "2026-12-28T00:51:00Z"
+      },
+      {
+       "name": "Shibuya",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shibuya",
+       "lat": 35.657959999999996,
+       "lon": 139.70149,
+       "arrival": "2026-12-28T00:54:00Z",
+       "departure": "2026-12-28T00:54:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:56:00Z",
+     "endTime": "2026-12-28T01:01:00Z",
+     "distance": 339.0,
+     "from": {
+      "name": "Harajuku",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Harajuku",
+      "lat": 35.67129,
+      "lon": 139.7026,
+      "arrival": "2026-12-28T00:56:00Z",
+      "departure": "2026-12-28T00:56:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 35.6702,
+      "lon": 139.7027,
+      "arrival": "2026-12-28T01:01:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 1,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:34:00Z",
+     "endTime": "2026-12-28T00:35:00Z",
+     "distance": 9.0,
+     "from": {
+      "name": "START",
+      "lat": 35.6812,
+      "lon": 139.7671,
+      "departure": "2026-12-28T00:34:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:35:00Z"
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:35:00Z",
+     "endTime": "2026-12-28T00:44:00Z",
+     "headsign": "(Local) Shinagawa",
+     "routeShortName": "JJ",
+     "routeLongName": "JR Jōban Rapid Line",
+     "routeColor": "31b86a",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:47_jp-tokyo-rail_JR-East.JobanRapid.1146M.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:35:00Z"
+     },
+     "to": {
+      "name": "Shinagawa",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Shinagawa",
+      "lat": 35.628800000000005,
+      "lon": 139.73871,
+      "arrival": "2026-12-28T00:44:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Shimbashi",
+       "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Shimbashi",
+       "lat": 35.66630000000001,
+       "lon": 139.75787,
+       "arrival": "2026-12-28T00:38:00Z",
+       "departure": "2026-12-28T00:38:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:44:00Z",
+     "endTime": "2026-12-28T00:46:00Z",
+     "distance": 0.0,
+     "from": {
+      "name": "Shinagawa",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Shinagawa",
+      "lat": 35.628800000000005,
+      "lon": 139.73871,
+      "arrival": "2026-12-28T00:44:00Z",
+      "departure": "2026-12-28T00:44:00Z"
+     },
+     "to": {
+      "name": "Shinagawa",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shinagawa",
+      "lat": 35.628800000000005,
+      "lon": 139.73871,
+      "arrival": "2026-12-28T00:46:00Z"
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:46:00Z",
+     "endTime": "2026-12-28T01:01:00Z",
+     "headsign": "Outer Loop",
+     "routeShortName": "JY",
+     "routeLongName": "JR Yamanote Line",
+     "routeColor": "80c747",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:40_jp-tokyo-rail_JR-East.Yamanote.805G.Weekday",
+     "from": {
+      "name": "Shinagawa",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shinagawa",
+      "lat": 35.628800000000005,
+      "lon": 139.73871,
+      "departure": "2026-12-28T00:46:00Z"
+     },
+     "to": {
+      "name": "Harajuku",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Harajuku",
+      "lat": 35.67129,
+      "lon": 139.7026,
+      "arrival": "2026-12-28T01:01:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Ōsaki",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Osaki",
+       "lat": 35.61964,
+       "lon": 139.72835,
+       "arrival": "2026-12-28T00:48:00Z",
+       "departure": "2026-12-28T00:50:00Z"
+      },
+      {
+       "name": "Gotanda",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Gotanda",
+       "lat": 35.62630000000001,
+       "lon": 139.72343,
+       "arrival": "2026-12-28T00:51:00Z",
+       "departure": "2026-12-28T00:51:00Z"
+      },
+      {
+       "name": "Meguro",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Meguro",
+       "lat": 35.633520000000004,
+       "lon": 139.71564999999995,
+       "arrival": "2026-12-28T00:54:00Z",
+       "departure": "2026-12-28T00:54:00Z"
+      },
+      {
+       "name": "Ebisu",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Ebisu",
+       "lat": 35.64658,
+       "lon": 139.70981999999998,
+       "arrival": "2026-12-28T00:56:00Z",
+       "departure": "2026-12-28T00:56:00Z"
+      },
+      {
+       "name": "Shibuya",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Shibuya",
+       "lat": 35.657959999999996,
+       "lon": 139.70149,
+       "arrival": "2026-12-28T00:59:00Z",
+       "departure": "2026-12-28T00:59:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T01:01:00Z",
+     "endTime": "2026-12-28T01:06:00Z",
+     "distance": 339.0,
+     "from": {
+      "name": "Harajuku",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Harajuku",
+      "lat": 35.67129,
+      "lon": 139.7026,
+      "arrival": "2026-12-28T01:01:00Z",
+      "departure": "2026-12-28T01:01:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 35.6702,
+      "lon": 139.7027,
+      "arrival": "2026-12-28T01:06:00Z"
+     }
+    }
+   ]
+  }
+ ]
+}

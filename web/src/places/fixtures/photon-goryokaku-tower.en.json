@@ -1,0 +1,67 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 585398984,
+    "osm_key": "man_made",
+    "osm_value": "tower",
+    "type": "house",
+    "name": "Goryokaku Tower",
+    "locality": "Goryokakucho",
+    "city": "Hakodate",
+    "county": "Oshima Subprefecture",
+    "state": "Hokkaido",
+    "country": "Japan",
+    "postcode": "040-0001",
+    "countrycode": "JP",
+    "extent": [
+     140.7537822,
+     41.7947823,
+     140.7541484,
+     41.7945044
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     140.7539587,
+     41.7945919
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 585398984,
+    "osm_key": "tourism",
+    "osm_value": "viewpoint",
+    "type": "house",
+    "name": "Goryokaku Tower",
+    "locality": "Goryokakucho",
+    "city": "Hakodate",
+    "county": "Oshima Subprefecture",
+    "state": "Hokkaido",
+    "country": "Japan",
+    "postcode": "040-0001",
+    "countrycode": "JP",
+    "extent": [
+     140.7537822,
+     41.7947823,
+     140.7541484,
+     41.7945044
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     140.7539587,
+     41.7945919
+    ]
+   }
+  }
+ ]
+}

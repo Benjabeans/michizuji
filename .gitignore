@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+test-results/
+playwright-report/
+e2e/screenshots/
+.env
+.cache/
+
+# Trip details stay out of git: the sheet, anything imported from it, and uploads.
+*.xlsx
+seed/
+uploads/
+# The one-off import for the Japan sheet names the trip's hotels and restaurants by date.
+# Its generic helpers in scripts/import/ are tracked; this file is local until you decide otherwise.
+scripts/import-sheet.ts

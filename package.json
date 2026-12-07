@@ -1,0 +1,30 @@
+{
+  "name": "trip-planner",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "dev:tailnet": "HOST=$(/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4) npm run dev -w web",
+    "build": "npm run build -w web",
+    "test": "vitest run",
+    "e2e": "playwright test -c e2e",
+    "e2e:ui": "playwright test -c e2e --ui-host=$(/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4)",
+    "typecheck": "tsc -p shared && tsc -p web && tsc -p scripts && tsc -p e2e",
+    "import:sheet": "node scripts/import-sheet.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.6",
+    "fflate": "^0.8.2",
+    "playwright": "1.65.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

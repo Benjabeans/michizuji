@@ -1,0 +1,91 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 64747104,
+    "osm_key": "tourism",
+    "osm_value": "museum",
+    "type": "house",
+    "name": "札幌市時計台",
+    "street": "Sapporo Tokei-dai",
+    "locality": "北1条西2丁目",
+    "district": "中央区",
+    "city": "札幌市",
+    "county": "石狩振興局",
+    "state": "北海道",
+    "country": "日本",
+    "postcode": "060-0001",
+    "countrycode": "JP",
+    "extent": [
+     141.3534179,
+     43.0626622,
+     141.3538731,
+     43.062451
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     141.3536448,
+     43.0625537
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 14272694860,
+    "osm_key": "historic",
+    "osm_value": "machine",
+    "type": "house",
+    "name": "札幌市時計台の時計装置",
+    "street": "Sapporo Tokei-dai",
+    "locality": "北1条西2丁目",
+    "district": "中央区",
+    "city": "札幌市",
+    "county": "石狩振興局",
+    "state": "北海道",
+    "country": "日本",
+    "postcode": "060-0001",
+    "countrycode": "JP"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     141.353539,
+     43.0625521
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 14358583987,
+    "osm_key": "amenity",
+    "osm_value": "pub",
+    "type": "house",
+    "name": "とりの介",
+    "locality": "北2条西2丁目",
+    "district": "中央区",
+    "city": "札幌市",
+    "county": "石狩振興局",
+    "state": "北海道",
+    "country": "日本",
+    "postcode": "060-0002",
+    "countrycode": "JP"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     141.3529469,
+     43.0641012
+    ]
+   }
+  }
+ ]
+}

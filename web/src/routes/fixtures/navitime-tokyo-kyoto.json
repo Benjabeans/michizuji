@@ -1,0 +1,1236 @@
+{
+  "items": [
+    {
+      "summary": {
+        "no": "1",
+        "start": {
+          "type": "point",
+          "coord": {
+            "lat": 35.6804,
+            "lon": 139.7698
+          },
+          "name": "start"
+        },
+        "goal": {
+          "type": "point",
+          "coord": {
+            "lat": 34.991389,
+            "lon": 135.758611
+          },
+          "name": "goal"
+        },
+        "move": {
+          "transit_count": 0,
+          "walk_distance": 1100,
+          "fare": {
+            "unit_1": 4960.0,
+            "unit_2": 5810.0,
+            "unit_0": 8360.0,
+            "unit_3": 10560.0
+          },
+          "type": "move",
+          "from_time": "2027-04-12T09:00:00+09:00",
+          "to_time": "2027-04-12T11:33:00+09:00",
+          "time": 153,
+          "distance": 514700,
+          "move_types": [
+            "superexpress_train",
+            "walk"
+          ],
+          "reference_fare": {
+            "lowest_total_ticket": 13320.0,
+            "lowest_total_ic": 13320.0
+          }
+        }
+      },
+      "sections": [
+        {
+          "type": "point",
+          "coord": {
+            "lat": 35.6804,
+            "lon": 139.7698
+          },
+          "name": "start"
+        },
+        {
+          "type": "move",
+          "move": "walk",
+          "from_time": "2027-04-12T09:00:00+09:00",
+          "to_time": "2027-04-12T09:07:00+09:00",
+          "time": 7,
+          "distance": 450,
+          "line_name": "徒歩"
+        },
+        {
+          "type": "point",
+          "coord": {
+            "lat": 35.681391,
+            "lon": 139.766103
+          },
+          "name": "東京",
+          "node_id": "00006668",
+          "node_types": [
+            "station"
+          ]
+        },
+        {
+          "transport": {
+            "fare": {
+              "unit_0": 8360.0,
+              "unit_254": 0.0,
+              "unit_2": 5810.0,
+              "unit_1": 4960.0,
+              "unit_3": 10560.0
+            },
+            "color": "#0072BC",
+            "name": "のぞみ（東海道）",
+            "fare_season": "normal",
+            "company": {
+              "id": "00000003",
+              "name": "ＪＲ東海"
+            },
+            "links": [
+              {
+                "id": "00000110",
+                "name": "ＪＲ東海道新幹線",
+                "direction": "down",
+                "destination": {
+                  "name": "新大阪",
+                  "id": "00004305"
+                },
+                "from": {
+                  "name": "東京",
+                  "id": "00006668"
+                },
+                "to": {
+                  "name": "京都",
+                  "id": "00001756"
+                },
+                "is_timetable": "false"
+              }
+            ],
+            "id": "00000004",
+            "type": "新幹線",
+            "fare_break": {
+              "unit_0": true,
+              "unit_254": true,
+              "unit_2": true,
+              "unit_1": true,
+              "unit_3": true
+            },
+            "fare_detail": [
+              {
+                "start": {
+                  "node_id": "00006668",
+                  "name": "東京"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 8360.0,
+                "id": "0"
+              },
+              {
+                "start": {
+                  "node_id": "00006668",
+                  "name": "東京"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 0.0,
+                "id": "254"
+              },
+              {
+                "start": {
+                  "node_id": "00006668",
+                  "name": "東京"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 5810.0,
+                "id": "2"
+              },
+              {
+                "start": {
+                  "node_id": "00006668",
+                  "name": "東京"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 4960.0,
+                "id": "1",
+                "default_extra_fare": true
+              },
+              {
+                "start": {
+                  "node_id": "00006668",
+                  "name": "東京"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 10560.0,
+                "id": "3"
+              }
+            ]
+          },
+          "type": "move",
+          "move": "superexpress_train",
+          "from_time": "2027-04-12T09:12:00+09:00",
+          "to_time": "2027-04-12T11:24:00+09:00",
+          "time": 132,
+          "distance": 513600,
+          "line_name": "のぞみ（東海道）"
+        },
+        {
+          "type": "point",
+          "coord": {
+            "lat": 34.985849,
+            "lon": 135.758767
+          },
+          "name": "京都",
+          "node_id": "00001756",
+          "node_types": [
+            "station",
+            "shuttle_busstop"
+          ]
+        },
+        {
+          "type": "move",
+          "move": "walk",
+          "from_time": "2027-04-12T11:24:00+09:00",
+          "to_time": "2027-04-12T11:33:00+09:00",
+          "time": 9,
+          "distance": 650,
+          "line_name": "徒歩"
+        },
+        {
+          "type": "point",
+          "coord": {
+            "lat": 34.991389,
+            "lon": 135.758611
+          },
+          "name": "goal"
+        }
+      ],
+      "shapes": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "bbox": [
+              139.7697,
+              35.6804,
+              139.7698,
+              35.6804
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  139.7698,
+                  35.6804
+                ],
+                [
+                  139.7697,
+                  35.6804
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "walk",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "auxiliary",
+                "color": "#BFBFBF",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "dashed",
+                "color": "#0A6400",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "1"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              139.7671,
+              35.6804,
+              139.7697,
+              35.6812
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  139.7697,
+                  35.6804
+                ],
+                [
+                  139.7689,
+                  35.6807
+                ],
+                [
+                  139.7679,
+                  35.681
+                ],
+                [
+                  139.7671,
+                  35.6812
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "walk",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "solid",
+                "color": "#898989",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "solid",
+                "color": "#0A6400",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "1"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              135.7588,
+              34.7038,
+              139.7671,
+              35.6812
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  139.7671,
+                  35.6812
+                ],
+                [
+                  139.763,
+                  35.675
+                ],
+                [
+                  139.7585,
+                  35.666
+                ],
+                [
+                  139.757,
+                  35.6555
+                ],
+                [
+                  139.7475,
+                  35.6457
+                ],
+                [
+                  139.7388,
+                  35.6285
+                ],
+                [
+                  139.728,
+                  35.6
+                ],
+                [
+                  139.6176,
+                  35.5075
+                ],
+                [
+                  139.5,
+                  35.45
+                ],
+                [
+                  139.1551,
+                  35.2564
+                ],
+                [
+                  139.0779,
+                  35.1037
+                ],
+                [
+                  138.911,
+                  35.1265
+                ],
+                [
+                  138.6634,
+                  35.1424
+                ],
+                [
+                  138.389,
+                  34.9715
+                ],
+                [
+                  138.0146,
+                  34.769
+                ],
+                [
+                  137.735,
+                  34.7038
+                ],
+                [
+                  137.3817,
+                  34.7629
+                ],
+                [
+                  137.0601,
+                  34.969
+                ],
+                [
+                  136.8815,
+                  35.1709
+                ],
+                [
+                  136.6856,
+                  35.3157
+                ],
+                [
+                  136.29,
+                  35.3144
+                ],
+                [
+                  135.88,
+                  35.03
+                ],
+                [
+                  135.82,
+                  34.993
+                ],
+                [
+                  135.7588,
+                  34.9858
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "transport",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "solid",
+                "color": "#004EFF",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "solid",
+                "color": "#00174C",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "1",
+              "transport_type": "railway"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              135.7586,
+              34.9858,
+              135.759,
+              34.9913
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  135.7588,
+                  34.9858
+                ],
+                [
+                  135.759,
+                  34.987
+                ],
+                [
+                  135.7589,
+                  34.9895
+                ],
+                [
+                  135.7587,
+                  34.991
+                ],
+                [
+                  135.7586,
+                  34.9913
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "walk",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "solid",
+                "color": "#898989",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "solid",
+                "color": "#0A6400",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "1"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              135.7586,
+              34.9913,
+              135.758611,
+              34.991389
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  135.7586,
+                  34.9913
+                ],
+                [
+                  135.758611,
+                  34.991389
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "walk",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "auxiliary",
+                "color": "#BFBFBF",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "dashed",
+                "color": "#0A6400",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "1"
+            }
+          }
+        ],
+        "bbox": [
+          135.7586,
+          34.7038,
+          139.7698,
+          35.6812
+        ]
+      }
+    },
+    {
+      "summary": {
+        "no": "2",
+        "start": {
+          "type": "point",
+          "coord": {
+            "lat": 35.6804,
+            "lon": 139.7698
+          },
+          "name": "start"
+        },
+        "goal": {
+          "type": "point",
+          "coord": {
+            "lat": 34.991389,
+            "lon": 135.758611
+          },
+          "name": "goal"
+        },
+        "move": {
+          "transit_count": 1,
+          "walk_distance": 1100,
+          "fare": {
+            "unit_1": 4960.0,
+            "unit_2": 5810.0,
+            "unit_0": 8360.0,
+            "unit_3": 10560.0
+          },
+          "type": "move",
+          "from_time": "2027-04-12T09:00:00+09:00",
+          "to_time": "2027-04-12T11:40:00+09:00",
+          "time": 160,
+          "distance": 515000,
+          "move_types": [
+            "local_train",
+            "superexpress_train",
+            "walk"
+          ]
+        }
+      },
+      "sections": [
+        {
+          "type": "point",
+          "coord": {
+            "lat": 35.6804,
+            "lon": 139.7698
+          },
+          "name": "start"
+        },
+        {
+          "type": "move",
+          "move": "walk",
+          "from_time": "2027-04-12T09:00:00+09:00",
+          "to_time": "2027-04-12T09:05:00+09:00",
+          "time": 5,
+          "distance": 450,
+          "line_name": "徒歩"
+        },
+        {
+          "type": "point",
+          "coord": {
+            "lat": 35.681391,
+            "lon": 139.766103
+          },
+          "name": "東京",
+          "node_id": "00006668",
+          "node_types": [
+            "station"
+          ],
+          "numbering": {
+            "departure": [
+              {
+                "symbol": "JY",
+                "number": "01"
+              }
+            ]
+          }
+        },
+        {
+          "next_transit": true,
+          "transport": {
+            "color": "#80C241",
+            "name": "ＪＲ山手線外回り",
+            "company": {
+              "id": "00000004",
+              "name": "ＪＲ東日本"
+            },
+            "links": [
+              {
+                "id": "00000141",
+                "name": "ＪＲ山手線",
+                "direction": "down",
+                "destination": {
+                  "name": "品川",
+                  "id": "00007825"
+                },
+                "from": {
+                  "name": "東京",
+                  "id": "00006668"
+                },
+                "to": {
+                  "name": "品川",
+                  "id": "00007825"
+                },
+                "is_timetable": "false",
+                "way": "品川・渋谷方面"
+              }
+            ],
+            "id": "00000325",
+            "type": "普通",
+            "fare_break": {
+              "unit_0": false,
+              "unit_254": false
+            }
+          },
+          "type": "move",
+          "move": "local_train",
+          "from_time": "2027-04-12T09:05:00+09:00",
+          "to_time": "2027-04-12T09:16:00+09:00",
+          "time": 11,
+          "distance": 6800,
+          "line_name": "ＪＲ山手線外回り",
+          "transfer_seconds": 600
+        },
+        {
+          "type": "point",
+          "coord": {
+            "lat": 35.628062,
+            "lon": 139.7389
+          },
+          "name": "品川",
+          "node_id": "00007825",
+          "node_types": [
+            "station"
+          ],
+          "numbering": {
+            "arrival": [
+              {
+                "symbol": "JY",
+                "number": "25"
+              }
+            ]
+          }
+        },
+        {
+          "transport": {
+            "fare": {
+              "unit_0": 8360.0,
+              "unit_254": 0.0,
+              "unit_2": 5810.0,
+              "unit_1": 4960.0,
+              "unit_3": 10560.0
+            },
+            "color": "#0072BC",
+            "name": "のぞみ（東海道）",
+            "fare_season": "normal",
+            "company": {
+              "id": "00000003",
+              "name": "ＪＲ東海"
+            },
+            "links": [
+              {
+                "id": "00000110",
+                "name": "ＪＲ東海道新幹線",
+                "direction": "down",
+                "destination": {
+                  "name": "新大阪",
+                  "id": "00004305"
+                },
+                "from": {
+                  "name": "品川",
+                  "id": "00007825"
+                },
+                "to": {
+                  "name": "京都",
+                  "id": "00001756"
+                },
+                "is_timetable": "false"
+              }
+            ],
+            "id": "00000004",
+            "type": "新幹線",
+            "fare_break": {
+              "unit_0": true,
+              "unit_254": true,
+              "unit_2": true,
+              "unit_1": true,
+              "unit_3": true
+            },
+            "fare_detail": [
+              {
+                "start": {
+                  "node_id": "00006668",
+                  "name": "東京"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 8360.0,
+                "id": "0"
+              },
+              {
+                "start": {
+                  "node_id": "00006668",
+                  "name": "東京"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 0.0,
+                "id": "254"
+              },
+              {
+                "start": {
+                  "node_id": "00007825",
+                  "name": "品川"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 5810.0,
+                "id": "2"
+              },
+              {
+                "start": {
+                  "node_id": "00007825",
+                  "name": "品川"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 4960.0,
+                "id": "1",
+                "default_extra_fare": true
+              },
+              {
+                "start": {
+                  "node_id": "00007825",
+                  "name": "品川"
+                },
+                "goal": {
+                  "node_id": "00001756",
+                  "name": "京都"
+                },
+                "fare": 10560.0,
+                "id": "3"
+              }
+            ]
+          },
+          "type": "move",
+          "move": "superexpress_train",
+          "from_time": "2027-04-12T09:26:00+09:00",
+          "to_time": "2027-04-12T11:31:00+09:00",
+          "time": 125,
+          "distance": 506800,
+          "line_name": "のぞみ（東海道）"
+        },
+        {
+          "type": "point",
+          "coord": {
+            "lat": 34.985849,
+            "lon": 135.758767
+          },
+          "name": "京都",
+          "node_id": "00001756",
+          "node_types": [
+            "station",
+            "shuttle_busstop"
+          ]
+        },
+        {
+          "type": "move",
+          "move": "walk",
+          "from_time": "2027-04-12T11:31:00+09:00",
+          "to_time": "2027-04-12T11:40:00+09:00",
+          "time": 9,
+          "distance": 650,
+          "line_name": "徒歩"
+        },
+        {
+          "type": "point",
+          "coord": {
+            "lat": 34.991389,
+            "lon": 135.758611
+          },
+          "name": "goal"
+        }
+      ],
+      "shapes": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "bbox": [
+              139.7697,
+              35.6804,
+              139.7698,
+              35.6804
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  139.7698,
+                  35.6804
+                ],
+                [
+                  139.7697,
+                  35.6804
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "walk",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "auxiliary",
+                "color": "#BFBFBF",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "dashed",
+                "color": "#0A6400",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "2"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              139.7671,
+              35.6804,
+              139.7697,
+              35.6812
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  139.7697,
+                  35.6804
+                ],
+                [
+                  139.7689,
+                  35.6807
+                ],
+                [
+                  139.7679,
+                  35.681
+                ],
+                [
+                  139.7671,
+                  35.6812
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "walk",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "solid",
+                "color": "#898989",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "solid",
+                "color": "#0A6400",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "2"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              139.7388,
+              35.6285,
+              139.7671,
+              35.6812
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  139.7671,
+                  35.6812
+                ],
+                [
+                  139.763,
+                  35.675
+                ],
+                [
+                  139.7585,
+                  35.666
+                ],
+                [
+                  139.757,
+                  35.6555
+                ],
+                [
+                  139.7475,
+                  35.6457
+                ],
+                [
+                  139.7388,
+                  35.6285
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "transport",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "solid",
+                "color": "#004EFF",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "solid",
+                "color": "#00174C",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "2",
+              "transport_type": "railway"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              135.7588,
+              34.7038,
+              139.7388,
+              35.6285
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  139.7388,
+                  35.6285
+                ],
+                [
+                  139.728,
+                  35.6
+                ],
+                [
+                  139.6176,
+                  35.5075
+                ],
+                [
+                  139.5,
+                  35.45
+                ],
+                [
+                  139.1551,
+                  35.2564
+                ],
+                [
+                  139.0779,
+                  35.1037
+                ],
+                [
+                  138.911,
+                  35.1265
+                ],
+                [
+                  138.6634,
+                  35.1424
+                ],
+                [
+                  138.389,
+                  34.9715
+                ],
+                [
+                  138.0146,
+                  34.769
+                ],
+                [
+                  137.735,
+                  34.7038
+                ],
+                [
+                  137.3817,
+                  34.7629
+                ],
+                [
+                  137.0601,
+                  34.969
+                ],
+                [
+                  136.8815,
+                  35.1709
+                ],
+                [
+                  136.6856,
+                  35.3157
+                ],
+                [
+                  136.29,
+                  35.3144
+                ],
+                [
+                  135.88,
+                  35.03
+                ],
+                [
+                  135.82,
+                  34.993
+                ],
+                [
+                  135.7588,
+                  34.9858
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "transport",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "solid",
+                "color": "#004EFF",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "solid",
+                "color": "#00174C",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "2",
+              "transport_type": "railway"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              135.7586,
+              34.9858,
+              135.759,
+              34.9913
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  135.7588,
+                  34.9858
+                ],
+                [
+                  135.759,
+                  34.987
+                ],
+                [
+                  135.7589,
+                  34.9895
+                ],
+                [
+                  135.7587,
+                  34.991
+                ],
+                [
+                  135.7586,
+                  34.9913
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "walk",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "solid",
+                "color": "#898989",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "solid",
+                "color": "#0A6400",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "2"
+            }
+          },
+          {
+            "type": "Feature",
+            "bbox": [
+              135.7586,
+              34.9913,
+              135.758611,
+              34.991389
+            ],
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  135.7586,
+                  34.9913
+                ],
+                [
+                  135.758611,
+                  34.991389
+                ]
+              ]
+            },
+            "properties": {
+              "ways": "walk",
+              "section": "0001,0002,0003",
+              "inline": {
+                "line_style": "auxiliary",
+                "color": "#BFBFBF",
+                "width": 7,
+                "opacity": 0.76,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "outline": {
+                "line_style": "dashed",
+                "color": "#0A6400",
+                "width": 10,
+                "opacity": 0.5,
+                "strokelinecap": "round",
+                "strokelinejoin": "round"
+              },
+              "route_no": "2"
+            }
+          }
+        ],
+        "bbox": [
+          135.7586,
+          34.7038,
+          139.7698,
+          35.6812
+        ]
+      }
+    }
+  ],
+  "unit": {
+    "datum": "wgs84",
+    "coord_unit": "degree",
+    "distance": "metre",
+    "time": "minute",
+    "currency": "JPY"
+  }
+}

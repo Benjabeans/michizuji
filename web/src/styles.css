@@ -1,0 +1,1725 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ */
+/* Tokens (style guide §2)                                          */
+/* ------------------------------------------------------------------ */
+:root {
+  color-scheme: light;
+  --canvas: #ececec;
+  --card: #ffffff;
+  --sunken: #f5f5f5;
+  --strip: #191919;
+  --strip-2: #2a2a2a;
+  --strip-edge: #2e2e2e;
+  --ink: #191919;
+  --text-2: #595959;
+  --on-strip: #ffffff;
+  --on-strip-2: #a6a6a6;
+  --rule: #dadada;
+  --rule-strong: #8a8a8a;
+  --signal: #ffe600;
+  --signal-ink: #191919;
+  --danger: #c8232f;
+  --danger-fill: #c8232f;
+  --danger-wash: color-mix(in oklab, #c8232f 10%, #ffffff);
+  --ok: #2e7031;
+  --warn: #8a5300;
+  --notice: #ff7500;
+  /*
+   * Two accents, in slight amounts only, same in both modes: magenta marks "now" (a dot or a
+   * line up to 2px); mint is the live-feed lamp. Never text; mint on paper always has an ink edge.
+   */
+  --accent-magenta: #ff00f0;
+  --accent-mint: #00ffa2;
+  /* Text on strips keeps the dark-mode status steps in both themes. */
+  --strip-danger: #ff6b6b;
+  --strip-warn: #f0a63a;
+  --strip-ok: #6cc070;
+  --wash-pct: 9%;
+  --band-blend: multiply;
+  --focus-outline: var(--ink);
+  --focus-halo: var(--signal);
+  --float-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+  /* Detail layer (§6): texture tints, always fainter than hairlines. */
+  --tex-ink: rgb(0 0 0 / 0.055);
+  --tex-on-strip: rgb(255 255 255 / 0.085);
+  --tex-on-signal: rgb(0 0 0 / 0.22);
+  /* Survey grid over a contour corner: dots, `+` marks and edge ticks; at most a --rule hairline's contrast. */
+  --tex-dot: rgb(0 0 0 / 0.075);
+  --tex-mark: rgb(0 0 0 / 0.075);
+  /* Keyboard-focus corner brackets on day-list blocks. */
+  --bracket: var(--ink);
+
+  /*
+   * Categorical paints (§2): equal OKLCH lightness, colour-blind checked. Yellow and red stay out,
+   * they belong to selection and errors. [data-color] picks one into --paint.
+   */
+  --paint-blue: #3c73c5;
+  --paint-green: #428731;
+  --paint-magenta: #a55095;
+  --paint-ochre: #9f6700;
+  --paint-teal: #058f80;
+  --paint-rust: #b65329;
+  --paint-violet: #7c60bd;
+  --paint-olive: #7c7903;
+  --paint-cerulean: #07819f;
+  --paint-rose: #b64b65;
+
+  /* Latin from Plex; Japanese names fall through to the system's Japanese face. */
+  --ff-ui: 'IBM Plex Sans', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic UI', Meiryo, ui-sans-serif, system-ui, sans-serif;
+  --ff-display: 'Space Grotesk Variable', 'IBM Plex Sans', 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', ui-sans-serif, sans-serif;
+  --ff-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --canvas: #121212;
+    --card: #1c1c1c;
+    --sunken: #171717;
+    --strip: #050505;
+    --strip-2: #202020;
+    --ink: #ededed;
+    --text-2: #a3a3a3;
+    --on-strip: #ededed;
+    --on-strip-2: #8f8f8f;
+    --rule: #2c2c2c;
+    --rule-strong: #737373;
+    --danger: #ff6b6b;
+    --danger-wash: color-mix(in oklab, #ff6b6b 14%, #1c1c1c);
+    --ok: #6cc070;
+    --warn: #f0a63a;
+    --wash-pct: 16%;
+    --band-blend: screen;
+    --focus-outline: var(--signal);
+    --focus-halo: transparent;
+    --tex-ink: rgb(255 255 255 / 0.05);
+    --tex-dot: rgb(255 255 255 / 0.07);
+    --tex-mark: rgb(255 255 255 / 0.065);
+    --bracket: var(--signal);
+    --paint-blue: #588cda;
+    --paint-green: #5e9f50;
+    --paint-magenta: #bc6cab;
+    --paint-ochre: #bc7d19;
+    --paint-teal: #05a291;
+    --paint-rust: #cd6f49;
+    --paint-violet: #927ad2;
+    --paint-olive: #94911b;
+    --paint-cerulean: #029bbf;
+    --paint-rose: #cd677d;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #121212;
+  --card: #1c1c1c;
+  --sunken: #171717;
+  --strip: #050505;
+  --strip-2: #202020;
+  --ink: #ededed;
+  --text-2: #a3a3a3;
+  --on-strip: #ededed;
+  --on-strip-2: #8f8f8f;
+  --rule: #2c2c2c;
+  --rule-strong: #737373;
+  --danger: #ff6b6b;
+  --danger-wash: color-mix(in oklab, #ff6b6b 14%, #1c1c1c);
+  --ok: #6cc070;
+  --warn: #f0a63a;
+  --wash-pct: 16%;
+  --band-blend: screen;
+  --focus-outline: var(--signal);
+  --focus-halo: transparent;
+  --tex-ink: rgb(255 255 255 / 0.05);
+  --tex-dot: rgb(255 255 255 / 0.07);
+  --tex-mark: rgb(255 255 255 / 0.065);
+  --bracket: var(--signal);
+  --paint-blue: #588cda;
+  --paint-green: #5e9f50;
+  --paint-magenta: #bc6cab;
+  --paint-ochre: #bc7d19;
+  --paint-teal: #05a291;
+  --paint-rust: #cd6f49;
+  --paint-violet: #927ad2;
+  --paint-olive: #94911b;
+  --paint-cerulean: #029bbf;
+  --paint-rose: #cd677d;
+}
+
+@layer components {
+/* The mark beside a walking leg in a route's list: a column of dots, as the map draws a walk. */
+.route-walk-mark {
+  background-image: radial-gradient(circle, var(--text-2) 1.1px, transparent 1.6px);
+  background-size: 4px 6px;
+  background-repeat: repeat-y;
+  background-position: center top;
+}
+/*
+ * Scopes. Inside a dark strip (header, panel headers, menus, toasts) or on a yellow fill, the
+ * ordinary role tokens take that surface's values, so components work unchanged on any of them.
+ */
+.on-strip {
+  --ink: var(--on-strip);
+  --text-2: var(--on-strip-2);
+  --card: var(--strip);
+  --sunken: var(--strip-2);
+  --rule: var(--strip-edge);
+  --rule-strong: #6b6b6b;
+  --danger: var(--strip-danger);
+  --warn: var(--strip-warn);
+  --ok: var(--strip-ok);
+  --focus-outline: var(--signal);
+  --focus-halo: transparent;
+  --wash-pct: 16%;
+  --band-blend: screen;
+  --bracket: var(--signal);
+  /* Readout meters on strips: yellow on a dark track. */
+  --meter-track: #3a3a3a;
+  --meter-fill: var(--signal);
+  background-color: var(--strip);
+  color: var(--on-strip);
+}
+.on-signal {
+  --ink: var(--signal-ink);
+  --text-2: #3d3d3d;
+  --card: var(--signal);
+  --rule: rgb(25 25 25 / 0.3);
+  --rule-strong: var(--signal-ink);
+  --danger: var(--signal-ink);
+  --warn: var(--signal-ink);
+  --ok: var(--signal-ink);
+  --focus-outline: var(--signal-ink);
+  --focus-halo: transparent;
+  background-color: var(--signal);
+  color: var(--signal-ink);
+}
+/* Dark surfaces use the dark paint steps in both themes; so do avatar chips, which carry ink text. */
+.on-strip,
+.avatar {
+  --paint-blue: #588cda;
+  --paint-green: #5e9f50;
+  --paint-magenta: #bc6cab;
+  --paint-ochre: #bc7d19;
+  --paint-teal: #05a291;
+  --paint-rust: #cd6f49;
+  --paint-violet: #927ad2;
+  --paint-olive: #94911b;
+  --paint-cerulean: #029bbf;
+  --paint-rose: #cd677d;
+}
+}
+
+@theme inline {
+  --font-sans: var(--ff-ui);
+  --font-display: var(--ff-display);
+  --font-mono: var(--ff-mono);
+  --color-canvas: var(--canvas);
+  --color-card: var(--card);
+  --color-sunken: var(--sunken);
+  --color-strip: var(--strip);
+  --color-strip-2: var(--strip-2);
+  --color-strip-edge: var(--strip-edge);
+  --color-ink: var(--ink);
+  --color-text-2: var(--text-2);
+  --color-on-strip: var(--on-strip);
+  --color-on-strip-2: var(--on-strip-2);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-wash: var(--danger-wash);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-notice: var(--notice);
+  --color-accent-magenta: var(--accent-magenta);
+  --color-accent-mint: var(--accent-mint);
+  --color-paint: var(--paint);
+  --color-paint-wash: var(--paint-wash);
+  --color-paint-line: var(--paint-line);
+}
+
+/* ------------------------------------------------------------------ */
+/* Paints: [data-color] sets --paint; tints are derived, never picked  */
+/* ------------------------------------------------------------------ */
+[data-color='blue'] { --paint: var(--paint-blue); }
+[data-color='green'] { --paint: var(--paint-green); }
+[data-color='magenta'] { --paint: var(--paint-magenta); }
+[data-color='ochre'] { --paint: var(--paint-ochre); }
+[data-color='teal'] { --paint: var(--paint-teal); }
+[data-color='rust'] { --paint: var(--paint-rust); }
+[data-color='violet'] { --paint: var(--paint-violet); }
+[data-color='olive'] { --paint: var(--paint-olive); }
+[data-color='cerulean'] { --paint: var(--paint-cerulean); }
+[data-color='rose'] { --paint: var(--paint-rose); }
+[data-color] {
+  --paint-wash: color-mix(in oklab, var(--paint) var(--wash-pct), var(--card));
+  --paint-line: color-mix(in oklab, var(--paint) 45%, var(--card));
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+@layer base {
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--ff-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button:not(:disabled),
+select:not(:disabled),
+summary,
+[role='menuitem']:not(:disabled),
+[role='menuitemradio']:not(:disabled),
+[role='option']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+button,
+a,
+select,
+input,
+textarea {
+  transition:
+    color 160ms ease-out,
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-2);
+  opacity: 1;
+}
+/* Focus (§4): an ink outline with a yellow halo outside it; a yellow ring alone on dark. */
+:focus-visible {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--focus-halo);
+}
+/* A wrapper that draws the ring for a control inside it. */
+.ring-within:has(:focus-visible) {
+  outline: 2px solid var(--focus-outline);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--focus-halo);
+}
+.ring-within :focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+::selection {
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+}
+
+/* ------------------------------------------------------------------ */
+/* Type scale (§3) and small utilities                                 */
+/* ------------------------------------------------------------------ */
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+/* Readout labels, column heads and stamps only. */
+@utility micro {
+  font-family: var(--ff-ui);
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+@utility type-micro {
+  font-family: var(--ff-ui);
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+@utility type-meta {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+@utility type-body {
+  font-size: 13px;
+  line-height: 1.45;
+}
+@utility type-body-l {
+  font-size: 14px;
+  line-height: 1.45;
+}
+@utility type-code {
+  font: 600 15px/1.2 var(--ff-display);
+  letter-spacing: -0.01em;
+}
+@utility type-title {
+  font: 600 18px/1.25 var(--ff-display);
+  letter-spacing: -0.01em;
+}
+@utility type-display {
+  font: 600 24px/1.1 var(--ff-display);
+  letter-spacing: -0.01em;
+}
+@utility type-readout {
+  font: 500 20px/1 var(--ff-display);
+  letter-spacing: -0.01em;
+}
+@utility hatch {
+  background-image: repeating-linear-gradient(135deg, var(--hatch, currentColor) 0 1.5px, transparent 1.5px 6px);
+}
+/* A dashed hairline under attribute rows: 4px on, 3px off. */
+@utility rule-dash {
+  background-image: linear-gradient(to right, var(--rule) 0 4px, transparent 4px);
+  background-size: 7px 1px;
+  background-repeat: repeat-x;
+  background-position: left bottom;
+}
+
+@layer components {
+/* Phones: grow small hit areas to 44px without changing how they look. */
+@media (max-width: 1023.98px) {
+  .tap {
+    position: relative;
+  }
+  .tap::after {
+    content: '';
+    position: absolute;
+    top: min(0px, calc(50% - 22px));
+    bottom: min(0px, calc(50% - 22px));
+    left: min(0px, calc(50% - 22px));
+    right: min(0px, calc(50% - 22px));
+  }
+}
+
+/* Thin scrollbars inside panels. Positioned, so absolutely placed children (sr-only labels) are
+   clipped by the scroller instead of stretching the document. */
+.scroll-thin {
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+
+/* An inline link in running text. */
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (hover: hover) {
+  .link:hover {
+    color: var(--text-2);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Inputs (§5)                                                         */
+/* ------------------------------------------------------------------ */
+/* Text field: square, 1px --rule-strong (ink on hover). Focus thickens the frame to 2px and adds
+   the yellow halo, so a lit field reads like the focus ring without its gap. */
+.field {
+  height: 44px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 16px;
+  transition:
+    border-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+@media (min-width: 1024px) {
+  .field {
+    height: 32px;
+    font-size: 13px;
+  }
+}
+@media (hover: hover) {
+  .field:hover:enabled {
+    border-color: var(--ink);
+  }
+}
+.field:focus,
+.field:focus-visible {
+  outline: none;
+  border-color: var(--focus-outline);
+  box-shadow:
+    0 0 0 1px var(--focus-outline),
+    0 0 0 4px var(--focus-halo);
+}
+.field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.field:disabled {
+  opacity: 0.4;
+}
+textarea.field {
+  height: auto;
+  min-height: 88px;
+  padding: 6px 8px;
+  line-height: 1.45;
+  resize: vertical;
+}
+/* Times and amounts typed in a field: Grotesk 600 15px, like a code. */
+.field[data-display] {
+  font: 600 15px/1.2 var(--ff-display);
+  letter-spacing: -0.01em;
+}
+
+/*
+ * Search field: a square instrument input. The icon sits in its own cell; focus thickens the
+ * frame to 2px ink and lights that cell yellow (a fill, never a stroke).
+ */
+.search-field {
+  --cell: 44px;
+  display: flex;
+  align-items: stretch;
+  height: var(--cell);
+  border: 1px solid var(--rule-strong);
+  background: var(--card);
+  transition:
+    border-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+@media (min-width: 1024px) {
+  .search-field {
+    --cell: 36px;
+  }
+}
+@media (hover: hover) {
+  .search-field:hover {
+    border-color: var(--ink);
+  }
+}
+.search-field:focus-within {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.search-field-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--cell);
+  border-right: 1px solid var(--rule);
+  color: var(--text-2);
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+.search-field-icon > svg {
+  width: 16px;
+  height: 16px;
+}
+.search-field:focus-within .search-field-icon {
+  background: var(--signal);
+  border-right-color: var(--signal-ink);
+  color: var(--signal-ink);
+}
+.search-field > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding-left: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+}
+@media (min-width: 1024px) {
+  .search-field > input {
+    font-size: 13px;
+  }
+}
+/* The input draws no ring of its own; the frame above is its focus. */
+.search-field input:focus,
+.search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+/* Square clear button, once there's text. */
+.search-field-clear {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--cell);
+  color: var(--text-2);
+}
+.search-field-clear > svg {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) {
+  .search-field-clear:hover {
+    background: var(--sunken);
+    color: var(--ink);
+  }
+}
+.search-field-clear:focus-visible {
+  outline-offset: -2px;
+}
+/* The "/" hint only means something while the field is not focused, and with a keyboard. */
+.search-field:focus-within .key-chip {
+  display: none;
+}
+@media (hover: none) {
+  .search-field > .key-chip {
+    display: none;
+  }
+}
+.search-field > .key-chip {
+  align-self: center;
+  margin-right: 10px;
+}
+.key-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--rule-strong);
+  font: 500 11px/1 var(--ff-mono);
+  color: var(--text-2);
+}
+/* Touch devices have no "/" key. */
+@media (hover: none) {
+  .key-chip {
+    display: none;
+  }
+}
+
+/* Checkbox (an <input>): a 16px square, 1.5px ink border; checked is an ink fill with a card ✓. */
+.checkbox {
+  appearance: none;
+  flex-shrink: 0;
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--card);
+}
+.checkbox:checked {
+  background: var(--ink);
+}
+.checkbox:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 5px;
+  height: 9px;
+  border: solid var(--card);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.checkbox:disabled {
+  opacity: 0.4;
+}
+/* Radio (an <input>, or a decorative span with [data-on]): a 16px circle; selected is an ink
+   fill with a 6px yellow dot. The dot keeps an ink edge so it shows on the light dark-mode ink. */
+.radio {
+  appearance: none;
+  flex-shrink: 0;
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: var(--card);
+}
+.radio:checked,
+.radio[data-on] {
+  background: var(--ink);
+}
+.radio:checked::after,
+.radio[data-on]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 1px var(--signal-ink);
+}
+.radio:disabled {
+  opacity: 0.4;
+}
+/* A checkbox or radio with its label: the whole row is the hit target. */
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  user-select: none;
+}
+@media (min-width: 1024px) {
+  .check-row {
+    min-height: 32px;
+  }
+}
+.check-row:has(:disabled) {
+  cursor: default;
+  color: var(--text-2);
+}
+
+/*
+ * Switch bank and key rows: square cells joined on shared 1px borders. A pressed cell inverts to
+ * ink and its lamp (a small square) lights yellow.
+ */
+.switch-bank,
+.key-row {
+  display: flex;
+}
+.key-row {
+  width: 100%;
+}
+.switch,
+.key,
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px;
+  margin-left: -1px;
+  border: 1px solid var(--rule-strong);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+/* Keys share the row equally, so stacked rows line up as one grid. */
+.key {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 4px;
+}
+.switch:first-child,
+.key:first-child {
+  margin-left: 0;
+}
+/* A bank that spans its container: switches share the width, labels start at the lamp. */
+.switch-bank[data-fill] {
+  width: 100%;
+}
+.switch-bank[data-fill] > .switch {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: flex-start;
+}
+/* A chip stands alone (no shared border) and sizes to its label. */
+.chip {
+  margin-left: 0;
+  padding: 0 10px;
+}
+@media (min-width: 1024px) {
+  .switch,
+  .key,
+  .chip {
+    height: 32px;
+  }
+  .switch {
+    gap: 7px;
+    padding: 0 10px;
+  }
+}
+@media (hover: hover) {
+  .switch:hover:enabled,
+  .key:hover:enabled,
+  .chip:hover:enabled {
+    background: var(--sunken);
+  }
+  .switch[aria-pressed='true']:hover,
+  .key[aria-pressed='true']:hover,
+  .chip[aria-pressed='true']:hover {
+    background: color-mix(in oklab, var(--ink) 86%, var(--card));
+  }
+}
+.switch[aria-pressed='true'],
+.key[aria-pressed='true'],
+.chip[aria-pressed='true'] {
+  /* Secondary text (a count) stays readable on the ink fill. */
+  --text-2: color-mix(in oklab, var(--card) 68%, var(--ink));
+  z-index: 1;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--card);
+}
+.switch:focus-visible,
+.key:focus-visible,
+.chip:focus-visible {
+  z-index: 4;
+}
+.switch:disabled,
+.key:disabled,
+.chip:disabled {
+  opacity: 0.4;
+}
+.chip > svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+/* Unlit, a lamp is a dim solid square; lit, it's yellow with an ink edge. */
+.lamp {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border: 1px solid transparent;
+  background: color-mix(in oklab, var(--rule-strong) 55%, transparent);
+  transition: background-color 160ms ease-out;
+}
+.lamp[data-on],
+[aria-pressed='true'] > .lamp,
+[data-on] > .lamp {
+  border-color: var(--signal-ink);
+  background: var(--signal);
+}
+/* In a key the lamp sits in the top-left corner and only shows when lit. */
+.key > .lamp {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+.key[aria-pressed='true'] > .lamp {
+  background: var(--signal);
+}
+/* Live feed lamp: mint while live, --warn when stale, unlit before it starts. Always an ink edge,
+   so the mint holds up on light paper (about 1.3:1 on its own). */
+.feed-lamp {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--signal-ink);
+  background: var(--accent-mint);
+}
+.feed-lamp[data-stale] {
+  background: var(--warn);
+}
+.feed-lamp[data-off] {
+  background: transparent;
+  border-color: currentColor;
+  opacity: 0.5;
+}
+/* How many things are set: a small ink block with a tabular count. */
+.count-block {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  background: var(--ink);
+  color: var(--card);
+  font: 600 10.5px/1 var(--ff-ui);
+  font-variant-numeric: tabular-nums;
+}
+@media (forced-colors: active) {
+  .lamp,
+  .feed-lamp {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+  .lamp[data-on],
+  [aria-pressed='true'] > .lamp,
+  [data-on] > .lamp {
+    background: Highlight;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tags and stamps (§5)                                                */
+/* ------------------------------------------------------------------ */
+.tag {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font: 600 10.5px/1 var(--ff-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.tag > svg {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+}
+.tag[data-kind='solid'] {
+  background: var(--ink);
+  color: var(--card);
+}
+.tag[data-kind='warning'] {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.tag[data-kind='error'] {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.tag[data-kind='error'] > svg {
+  width: 8px;
+  height: 8px;
+}
+.tag[data-kind='urgent'] {
+  background: var(--signal);
+  border-color: var(--signal-ink);
+  color: var(--signal-ink);
+}
+/* Urgent with the 10px hazard block at the left: the only hazard fill. */
+.tag[data-kind='urgent'][data-hazard] {
+  padding-left: 0;
+}
+.tag[data-kind='urgent'][data-hazard]::before {
+  content: '';
+  align-self: stretch;
+  width: 10px;
+  background: repeating-linear-gradient(135deg, var(--signal-ink) 0 2px, var(--signal) 2px 4px);
+  border-right: 1px solid var(--signal-ink);
+}
+.tag[data-kind='tentative'] {
+  border-style: dashed;
+  border-color: var(--rule-strong);
+  color: var(--text-2);
+}
+/* A category tag carries its paint as a 4px strip at the left. */
+.tag[data-color] {
+  border-left: 4px solid var(--paint);
+}
+
+/* A 1px × 10px vertical rule between items on one line (instead of middle dots). */
+.vrule {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1px;
+  height: 10px;
+  background: var(--rule-strong);
+  opacity: 0.6;
+}
+
+/* ------------------------------------------------------------------ */
+/* Readout meter, strip pieces, avatars, pips                          */
+/* ------------------------------------------------------------------ */
+/* 3px meter under a readout: ink on a --rule track on paper, yellow on a dark track on strips,
+   red past the cap. */
+.meter {
+  display: block;
+  height: 3px;
+  background: var(--meter-track, var(--rule));
+}
+.meter > i {
+  display: block;
+  height: 100%;
+  background: var(--meter-fill, var(--ink));
+}
+.meter[data-over] > i {
+  background: var(--danger);
+}
+
+/* Header mark: three 4 × 16px bars (white, yellow, one paint) with 2px gaps. */
+.mark {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+.mark > i {
+  display: block;
+  width: 4px;
+  height: 16px;
+}
+.mark > i:nth-child(1) {
+  background: var(--on-strip);
+}
+.mark > i:nth-child(2) {
+  background: var(--signal);
+}
+.mark > i:nth-child(3) {
+  background: var(--paint, var(--on-strip-2));
+}
+/* Picker chip on a strip: square, 28px, --strip-2, caret at the right. */
+.strip-chip {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  background: var(--strip-2);
+  color: var(--on-strip);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.strip-chip > svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--on-strip-2);
+  transition: transform 160ms ease-out;
+}
+.strip-chip[data-open] {
+  background: #333333;
+}
+.strip-chip[data-open] > svg:last-child {
+  transform: rotate(180deg);
+}
+@media (hover: hover) {
+  .strip-chip:hover,
+  :hover > .strip-chip {
+    background: #333333;
+  }
+}
+
+/* Square avatar chip: an initial on a paint. Dark paint steps carry ink text at 4.9:1 or more. */
+.avatar {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--paint, var(--rule-strong));
+  color: var(--signal-ink);
+  font: 600 12px/1 var(--ff-ui);
+  user-select: none;
+}
+.avatar[data-size='lg'] {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+
+/* Day pips: 6px squares with an ink edge, filled for the days that are on. */
+.pips {
+  display: flex;
+  gap: 3px;
+}
+.pips > i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--ink);
+}
+.pips > i[data-on] {
+  background: var(--ink);
+}
+/* Slash meter: 10 skewed segments. */
+.slash-meter {
+  display: flex;
+  gap: 2px;
+  padding-left: 3px;
+}
+.slash-meter > i {
+  width: 7px;
+  height: 8px;
+  transform: skewX(-30deg);
+  background: var(--rule);
+}
+.slash-meter > i[data-on] {
+  background: var(--ink);
+}
+
+/* The dark list shared by menus and the select: a --strip panel with a 1px edge. */
+.menu-panel {
+  border: 1px solid var(--strip-edge);
+  padding: 4px 0;
+  box-shadow: var(--float-shadow);
+}
+
+/* ------------------------------------------------------------------ */
+/* Day list: the signature surface (§5 "Placement-grid states")        */
+/* ------------------------------------------------------------------ */
+/* A day's events, top to bottom, 4px apart. Backups step in under the event they would replace. */
+.cal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cal-list > .cal-block[data-status='backup'] {
+  width: auto;
+  margin-left: 16px;
+}
+
+/*
+ * A block is one row: 4px paint strip, a fixed-width time column, the title with an optional
+ * second line, and an optional number tag at the right. 44px at least; give it any height above
+ * that (inline style) to show its length. --bw is the border width, so the strip and the corner
+ * brackets stay flush when a state thickens the border.
+ */
+.cal-block {
+  --bw: 1px;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px 6px 11px;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+  background-color: var(--paint-wash, var(--card));
+  border: 1px solid var(--paint-line, var(--rule-strong));
+}
+/* The 4px paint strip. */
+.cal-block::before {
+  content: '';
+  position: absolute;
+  left: calc(-1 * var(--bw));
+  top: calc(-1 * var(--bw));
+  bottom: calc(-1 * var(--bw));
+  width: 4px;
+  background: var(--paint, var(--ink));
+}
+/* Start time, with the end (or a length) on a second line. Set --cal-time-w for a 12-hour clock. */
+.cal-time {
+  display: flex;
+  flex: 0 0 var(--cal-time-w, 40px);
+  flex-direction: column;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cal-time > small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  font-weight: 400;
+  color: var(--text-2);
+}
+/* "+1" after a time past midnight. */
+.cal-time sup,
+.cal-plus {
+  margin-left: 1px;
+  font-size: 10px;
+  font-weight: 600;
+  vertical-align: 0.35em;
+  line-height: 0;
+}
+/* "or" in the time column of a backup. */
+.cal-or {
+  font-weight: 400;
+  color: var(--text-2);
+}
+.cal-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.cal-title {
+  max-width: 100%;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.cal-meta {
+  max-width: 100%;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.cal-body > .tag {
+  margin-top: 2px;
+}
+/* ✕ before the title of a placed block that clashes; the text says so too. */
+.cal-alert {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  color: var(--danger);
+  vertical-align: 0.05em;
+}
+/* Its number in the day's order, matching the pin on the map. */
+.cal-num {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  margin-left: auto;
+  padding: 0 3px;
+  border: 1px solid var(--ink);
+  background: var(--card);
+  font: 600 10.5px/1 var(--ff-ui);
+  font-variant-numeric: tabular-nums;
+}
+/* A reorder handle's icon at the far right (phones). */
+.cal-grip {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  align-self: center;
+  color: var(--text-2);
+}
+.cal-grip > svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Hovered, or linked to the hovered pin: an ink outline. */
+.cal-block[data-hover] {
+  outline: 1.5px solid var(--ink);
+  outline-offset: -1.5px;
+}
+@media (hover: hover) {
+  .cal-block:hover:enabled {
+    outline: 1.5px solid var(--ink);
+    outline-offset: -1.5px;
+  }
+}
+/* Tentative / backup: card fill, dashed paint-line border, dashed strip. */
+.cal-block[data-status='backup'] {
+  background-color: var(--card);
+  border-style: dashed;
+}
+.cal-block[data-status='backup']::before {
+  background: repeating-linear-gradient(180deg, var(--paint, var(--ink)) 0 4px, transparent 4px 7px);
+}
+/* Blocked / reserved: sunken with a neutral hatch, ink strip, never yellow. */
+.cal-block[data-kind='block'] {
+  --hatch: color-mix(in oklab, var(--rule-strong) 30%, transparent);
+  background-color: var(--sunken);
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
+  border: 1px solid var(--rule-strong);
+}
+.cal-block[data-kind='block']::before {
+  background: var(--ink);
+}
+/*
+ * Selected (one at most): the yellow block, ink border and strip. Its 1.5px border is a 1px
+ * border and a half-pixel line inside it, so the block is the same size picked or not: a 1.5px
+ * border is drawn 1px wide on a 1x screen, and the block would lose a pixel of height.
+ */
+.cal-block[data-selected]:not([data-kind='block']) {
+  /* The same re-pointing as .on-signal, so tags and marks inside stay readable in both themes. */
+  --ink: var(--signal-ink);
+  --text-2: #3d3d3d;
+  --card: var(--signal);
+  --danger: var(--signal-ink);
+  --warn: var(--signal-ink);
+  --ok: var(--signal-ink);
+  background-color: var(--signal);
+  background-image: none;
+  border-color: var(--signal-ink);
+  box-shadow: inset 0 0 0 0.5px var(--signal-ink);
+  color: var(--signal-ink);
+}
+.cal-block[data-selected]:not([data-kind='block'])::before {
+  background: var(--signal-ink);
+}
+.cal-block[data-selected]:not([data-kind='block']) .cal-num {
+  background: transparent;
+}
+/* Preview ghost: card with a 10% ink hatch, 1.5px dashed ink border, dashed strip, drawn on top. */
+.cal-block[data-ghost] {
+  --bw: 1.5px;
+  --hatch: color-mix(in oklab, var(--ink) 10%, transparent);
+  z-index: 4;
+  padding: 5.5px 7.5px 5.5px 10.5px;
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
+  border: 1.5px dashed var(--ink);
+}
+.cal-block[data-ghost]::before {
+  background: repeating-linear-gradient(180deg, var(--paint, var(--ink)) 0 4px, transparent 4px 7px);
+}
+/* A ghost that clashes: dashed red border; XMarks puts ✕ at its four corners. */
+.cal-block[data-ghost][data-conflict='error'] {
+  border-color: var(--danger);
+}
+/* Where an event sits now while a move is previewed: no fill, dashed outline, label struck. */
+.cal-was {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5.5px 7.5px 5.5px 10.5px;
+  border: 1.5px dashed var(--rule-strong);
+  color: var(--text-2);
+  pointer-events: none;
+}
+.cal-was-label {
+  min-width: 0;
+  font-weight: 500;
+  text-decoration: line-through;
+  overflow-wrap: anywhere;
+}
+/* Two events that overlap, held together so the clash region can cover both. */
+.cal-clash {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* The clash region: red hatch over the clashing blocks, their text still readable through it.
+   Covers its positioned parent; set top and height to cover part of it. */
+.conflict-band {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  --hatch: color-mix(in oklab, var(--danger) 55%, transparent);
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
+  border: 1.5px solid var(--danger);
+  mix-blend-mode: var(--band-blend);
+}
+.conflict-band[data-severity='warning'] {
+  --hatch: color-mix(in oklab, var(--warn) 55%, transparent);
+  border: 1.5px dashed var(--warn);
+}
+/* ✕ marks at the corners of clashes. */
+.xmark {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  color: var(--danger);
+  pointer-events: none;
+  z-index: 6;
+}
+/* Keyboard focus on a block shows four L-shaped corner brackets instead of the ring:
+   9px arms, 2px, 4px outside the border. [data-focus] shows them without focus (demos). */
+.cal-block:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.cal-brk {
+  position: absolute;
+  inset: calc(-4px - var(--bw, 1px));
+  z-index: 7;
+  display: none;
+  pointer-events: none;
+  --a: 9px;
+  --s: 2px;
+  --c: var(--bracket);
+  background:
+    linear-gradient(var(--c), var(--c)) left top / var(--a) var(--s),
+    linear-gradient(var(--c), var(--c)) left top / var(--s) var(--a),
+    linear-gradient(var(--c), var(--c)) right top / var(--a) var(--s),
+    linear-gradient(var(--c), var(--c)) right top / var(--s) var(--a),
+    linear-gradient(var(--c), var(--c)) left bottom / var(--a) var(--s),
+    linear-gradient(var(--c), var(--c)) left bottom / var(--s) var(--a),
+    linear-gradient(var(--c), var(--c)) right bottom / var(--a) var(--s),
+    linear-gradient(var(--c), var(--c)) right bottom / var(--s) var(--a);
+  background-repeat: no-repeat;
+}
+.cal-block:focus-visible > .cal-brk,
+.cal-block[data-focus] > .cal-brk {
+  display: block;
+}
+/* Free time between two fixed events: one slim row that says how long it is. */
+.cal-gap {
+  margin-left: 20px;
+  padding: 3px 0 3px 30px;
+  border-left: 1px dashed var(--rule-strong);
+  color: var(--text-2);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.cal-gap[data-warn] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  border-left-color: var(--warn);
+}
+/* A stay: one painted band across its nights in the day header. */
+.cal-band {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 0 8px 0 11px;
+  background-color: var(--paint-wash, var(--card));
+  border: 1px solid var(--paint-line, var(--rule-strong));
+  white-space: nowrap;
+}
+.cal-band::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 4px;
+  background: var(--paint, var(--ink));
+}
+
+/* Map pins share the block states: placed (paint strip), selected (yellow, ink border), backup
+   (dashed), candidate (a hollow square, no number). Centre them on the point yourself. */
+.pin {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-left: 4px solid var(--paint, var(--ink));
+  color: var(--ink);
+  font: 600 10.5px/1 var(--ff-ui);
+  font-variant-numeric: tabular-nums;
+}
+.pin[data-status='backup'] {
+  border-style: dashed;
+}
+.pin[data-candidate] {
+  width: 14px;
+  height: 14px;
+  border-left-width: 1.5px;
+  border-left-color: var(--ink);
+}
+.pin[data-selected] {
+  width: 26px;
+  height: 26px;
+  background: var(--signal);
+  border-color: var(--signal-ink);
+  border-style: solid;
+  color: var(--signal-ink);
+}
+
+/* ------------------------------------------------------------------ */
+/* Detail layer (§6): only where there is no content                   */
+/* ------------------------------------------------------------------ */
+/* Contour lines: a tinted pseudo-element masked by one of the generated SVGs, so one file works
+   on light, dark and yellow. The host must be positioned and isolated; the layer sits under it. */
+.tex {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.tex::before {
+  content: '';
+  position: absolute;
+}
+.tex-strip::before {
+  inset: -60px 0;
+  background: var(--tex-on-strip);
+  mask:
+    url('/patterns/contour-strip.svg') right center / 1100px auto no-repeat,
+    linear-gradient(90deg, transparent 25%, #000 60%);
+  mask-composite: intersect;
+}
+.tex-sheet::before {
+  inset: -60px 0;
+  background: var(--tex-on-strip);
+  mask:
+    url('/patterns/contour-strip.svg') right center / 800px auto no-repeat,
+    linear-gradient(90deg, transparent 30%, #000 75%);
+  mask-composite: intersect;
+}
+.tex-corner::before {
+  left: 0;
+  bottom: 0;
+  width: 620px;
+  aspect-ratio: 720 / 520;
+  background: var(--tex-ink);
+  mask: url('/patterns/contour-corner.svg') left bottom / contain no-repeat;
+}
+.tex-corner[data-flip]::before {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+.tex-corner[data-size='sm']::before {
+  width: 520px;
+}
+/* Survey grid over a contour corner, opt-in with <Texture mat>. Layers: contour (::before above),
+   then a dot lattice (.tex-mat::before), then marks (.tex-mat::after). The lattice starts half a
+   pitch in from the contour's anchored corner, so dots, `+` marks and ticks share columns. Dots
+   peak on the contour's flats (about 70% along the anchored edge), not on its dense corner. */
+.tex[data-mat] {
+  container: tex / size;
+}
+.tex-mat {
+  position: absolute;
+  inset: 0;
+  --p: 16px; /* pitch; every 4th is a major */
+  --o: 8px; /* origin: half a pitch in from the anchored corner */
+  --d: 1.5px; /* dot */
+  --s: left;
+  --to: right;
+  --w: 620px; /* the contour decal's width */
+  --peak: 430px;
+  --rx: 330px;
+  --ry: 300px;
+  --m1: 392px; /* `+` columns, on majors, one row of majors up (136px) */
+  --m2: 520px;
+}
+.tex-corner[data-size='sm'] > .tex-mat {
+  --w: 520px;
+  --peak: 360px;
+  --rx: 280px;
+  --ry: 260px;
+  --m1: 200px;
+  --m2: 328px;
+}
+.tex-corner[data-flip] > .tex-mat {
+  --s: right;
+  --to: left;
+}
+.tex-mat::before,
+.tex-mat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* Dots: two lattices of thin lines intersected leave square dots; a radial mask fades them out. */
+.tex-mat::before {
+  background: var(--tex-dot);
+  mask:
+    linear-gradient(to var(--to), #000 0 var(--d), transparent var(--d)) var(--s) var(--o) bottom 0 / var(--p) 100%,
+    linear-gradient(to top, #000 0 var(--d), transparent var(--d)) var(--s) 0 bottom var(--o) / 100% var(--p),
+    radial-gradient(var(--rx) var(--ry) at var(--s) var(--peak) bottom 0, #000 0 25%, transparent 100%);
+  mask-composite: intersect;
+}
+/* Marks: two 9px `+` on major intersections, and ticks on the anchored edge (3px minor, 7px major). */
+.tex-mat::after {
+  --c: var(--tex-mark);
+  background:
+    linear-gradient(var(--c), var(--c)) var(--s) calc(var(--m1) - 4px) bottom 136px / 9px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) var(--s) var(--m1) bottom 132px / 1px 9px no-repeat,
+    linear-gradient(var(--c), var(--c)) var(--s) calc(var(--m2) - 4px) bottom 136px / 9px 1px no-repeat,
+    linear-gradient(var(--c), var(--c)) var(--s) var(--m2) bottom 132px / 1px 9px no-repeat,
+    linear-gradient(to var(--to), var(--c) 0 1px, transparent 1px) var(--s) var(--o) bottom 3px / calc(var(--p) * 4) 4px repeat-x,
+    linear-gradient(to var(--to), var(--c) 0 1px, transparent 1px) var(--s) var(--o) bottom 0 / var(--p) 3px repeat-x;
+  mask: linear-gradient(to var(--to), transparent 0, #000 calc(var(--w) * 0.25) calc(var(--w) * 0.7), transparent var(--w));
+}
+/* Too short to stay clear of the content above: no grid, the contour alone. */
+@container tex (height < 200px) {
+  .tex-mat {
+    display: none;
+  }
+}
+/* Primary capsules: a contour patch behind the icon circle, a little stronger on hover. */
+.cap-tex {
+  position: relative;
+  isolation: isolate;
+}
+.cap-tex::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--tex-on-signal);
+  opacity: 0.8;
+  transition: opacity 160ms ease-out;
+  mask: url('/patterns/contour-patch.svg') right bottom / 240px 96px no-repeat;
+  transform: scaleX(-1);
+}
+.cap-tex:hover::before {
+  opacity: 1;
+}
+/* The fine hatch block before `//` in panel headers. */
+.hatch-block {
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 22px;
+  background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 1px, transparent 1px 4px);
+}
+/* Ghost type: a real name or state, outlined only, cropped by its container. */
+.ghost-type {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  font: 700 96px/0.8 var(--ff-display);
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--ink) 12%, transparent);
+}
+@media (forced-colors: active), print {
+  .tex,
+  .ghost-type,
+  .hatch-block {
+    display: none;
+  }
+  .cap-tex::before {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Motion (§4)                                                         */
+/* ------------------------------------------------------------------ */
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.6;
+  }
+  to {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+}
+.wipe {
+  animation: wipe 220ms ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in 120ms ease-out;
+}
+/*
+ * Exits mirror the entrances, a little quicker and easing in: panels wipe back right to left
+ * (180ms); menus, toasts and backdrops fade out (120ms). The leaving copy of a panel lives in an
+ * .exit-layer (ExitGhost); menus and toasts take .fade-out while they leave.
+ */
+@keyframes wipe-out {
+  from {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+  to {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.6;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.exit-layer [data-exit='wipe'] {
+  animation: wipe-out 180ms ease-in forwards;
+}
+/* A copied frame is still: nothing inside it replays its entrance. */
+.exit-layer :not([data-exit]) {
+  animation: none !important;
+}
+.exit-layer [data-exit='fade'],
+.exit-layer [data-exit='backdrop'],
+.fade-out {
+  animation: fade-out 120ms ease-in forwards;
+}
+.fade-out {
+  pointer-events: none;
+}
+/* A block just placed wipes in, like the panels. */
+.cal-block[data-fresh] {
+  animation: wipe 220ms ease-out;
+}
+/* The header mark's three bars fill in once on first load: the only orchestrated motion. */
+@keyframes bar-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+.mark-bar {
+  transform-origin: bottom;
+  animation: bar-in 90ms ease-out both;
+}
+.mark-bar:nth-child(2) {
+  animation-delay: 90ms;
+}
+.mark-bar:nth-child(3) {
+  animation-delay: 180ms;
+}
+/* Loading: a 3px yellow bar wipes across (scaleX). */
+@keyframes load-wipe {
+  from {
+    transform: scaleX(0);
+  }
+}
+.load-bar {
+  transform-origin: left;
+  animation: load-wipe 1100ms ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+  }
+}
+}
+
+/* ------------------------------------------------------------------ */
+/* Print: no strips, black on white                                    */
+/* ------------------------------------------------------------------ */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  :root:root,
+  :root[data-theme],
+  :root:not([data-theme='light']) {
+    color-scheme: light;
+    --canvas: #ffffff;
+    --card: #ffffff;
+    --sunken: #ffffff;
+    --strip: #ffffff;
+    --strip-2: #ffffff;
+    --strip-edge: #000000;
+    --ink: #000000;
+    --text-2: #333333;
+    --on-strip: #000000;
+    --on-strip-2: #333333;
+    --rule: #bbbbbb;
+    --rule-strong: #666666;
+    --danger: #b00020;
+    --strip-danger: #b00020;
+    --strip-warn: #6b4000;
+    --strip-ok: #1f5a22;
+    --ok: #1f5a22;
+    --warn: #6b4000;
+    --wash-pct: 9%;
+    --band-blend: multiply;
+    --paint-blue: #3c73c5;
+    --paint-green: #428731;
+    --paint-magenta: #a55095;
+    --paint-ochre: #9f6700;
+    --paint-teal: #058f80;
+    --paint-rust: #b65329;
+    --paint-violet: #7c60bd;
+    --paint-olive: #7c7903;
+    --paint-cerulean: #07819f;
+    --paint-rose: #b64b65;
+  }
+  .on-strip {
+    --meter-track: #bbbbbb;
+    --meter-fill: #000000;
+    border-bottom: 1px solid #000;
+  }
+  body {
+    background: white;
+  }
+}

@@ -1,0 +1,1578 @@
+{
+ "direct": [],
+ "itineraries": [
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:05:00Z",
+     "endTime": "2026-12-28T00:07:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:05:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:07:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:07:00Z",
+     "endTime": "2026-12-28T00:12:00Z",
+     "headsign": "TOKYO",
+     "routeShortName": "やまびこ122号",
+     "routeLongName": "",
+     "routeColor": "0000cd",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_07:11_jp-japan-rail_5602460",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:07:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:12:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:05:00Z",
+     "endTime": "2026-12-28T00:07:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:05:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:07:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:07:00Z",
+     "endTime": "2026-12-28T00:12:00Z",
+     "headsign": "TOKYO",
+     "routeShortName": "つばさ122号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_05:40_jp-japan-rail_5598830",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:07:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:12:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:07:00Z",
+     "endTime": "2026-12-28T00:12:00Z",
+     "headsign": "(Toll Limited Express) Shinagawa",
+     "routeShortName": "JJ",
+     "routeLongName": "JR Jōban Rapid Line",
+     "routeColor": "31b86a",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:38_jp-tokyo-rail_JR-East.JobanRapid.58M.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:07:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:12:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:06:00Z",
+     "endTime": "2026-12-28T00:12:00Z",
+     "headsign": "(Local) Kagohara",
+     "routeShortName": "JU",
+     "routeLongName": "JR Takasaki Line",
+     "routeColor": "ff8c27",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_09:06_jp-tokyo-rail_JR-East.Takasaki.1840E.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Tokaido.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:06:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Takasaki.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "arrival": "2026-12-28T00:12:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:05:00Z",
+     "endTime": "2026-12-28T00:14:00Z",
+     "headsign": "(Local) Higashi-Kanagawa",
+     "routeShortName": "JK",
+     "routeLongName": "JR Keihin-Tohoku-Negishi Line",
+     "routeColor": "00beeb",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:19_jp-tokyo-rail_JR-East.KeihinTohokuNegishi.831B.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:05:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:14:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:07:00Z",
+       "departure": "2026-12-28T00:07:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:09:00Z",
+       "departure": "2026-12-28T00:09:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:11:00Z",
+       "departure": "2026-12-28T00:11:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:09:00Z",
+     "endTime": "2026-12-28T00:14:00Z",
+     "headsign": "(Local) Atami",
+     "routeShortName": "JU",
+     "routeLongName": "JR Utsunomiya Line",
+     "routeColor": "ff8c27",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_07:20_jp-tokyo-rail_JR-East.Utsunomiya.1545E.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Utsunomiya.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:09:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Utsunomiya.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:14:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:08:00Z",
+     "endTime": "2026-12-28T00:13:00Z",
+     "headsign": "SHIN-AOMORI",
+     "routeShortName": "はやぶさ9号",
+     "routeLongName": "",
+     "routeColor": "008080",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:08_jp-japan-rail_8865780",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:08:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:13:00Z"
+     }
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:13:00Z",
+     "endTime": "2026-12-28T00:15:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:13:00Z",
+      "departure": "2026-12-28T00:13:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "arrival": "2026-12-28T00:15:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:06:00Z",
+     "endTime": "2026-12-28T00:16:00Z",
+     "headsign": "Outer Loop",
+     "routeShortName": "JY",
+     "routeLongName": "JR Yamanote Line",
+     "routeColor": "80c747",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:24_jp-tokyo-rail_JR-East.Yamanote.829G.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:06:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:16:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:08:00Z",
+       "departure": "2026-12-28T00:08:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:10:00Z",
+       "departure": "2026-12-28T00:10:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:12:00Z",
+       "departure": "2026-12-28T00:12:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:09:00Z",
+     "endTime": "2026-12-28T00:11:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:09:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:11:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:11:00Z",
+     "endTime": "2026-12-28T00:16:00Z",
+     "headsign": "TOKYO",
+     "routeShortName": "たにがわ404号",
+     "routeLongName": "",
+     "routeColor": "008000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_07:49_jp-japan-rail_8865970",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:11:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:16:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:11:00Z",
+     "endTime": "2026-12-28T00:16:00Z",
+     "headsign": "(Local) Utsunomiya",
+     "routeShortName": "JU",
+     "routeLongName": "JR Utsunomiya Line",
+     "routeColor": "ff8c27",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_09:11_jp-tokyo-rail_JR-East.Utsunomiya.1558E.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Tokaido.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:11:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Utsunomiya.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "arrival": "2026-12-28T00:16:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:04:00Z",
+     "endTime": "2026-12-28T00:06:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:04:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:06:00Z"
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:06:00Z",
+     "endTime": "2026-12-28T00:16:00Z",
+     "headsign": "OSAKI",
+     "routeShortName": "699581",
+     "routeLongName": "",
+     "routeColor": "9acd32",
+     "routeType": 106,
+     "agencyName": "JR",
+     "tripId": "20261228_08:24_jp-japan-rail_699581",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:06:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:16:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "OKACHIMACHI",
+       "stopId": "jp-japan-rail_1843",
+       "lat": 35.70695500000001,
+       "lon": 139.77462999999997,
+       "arrival": "2026-12-28T00:08:00Z",
+       "departure": "2026-12-28T00:08:00Z"
+      },
+      {
+       "name": "AKIHABARA",
+       "stopId": "jp-japan-rail_1842",
+       "lat": 35.698463000000004,
+       "lon": 139.77549999999997,
+       "arrival": "2026-12-28T00:10:00Z",
+       "departure": "2026-12-28T00:10:00Z"
+      },
+      {
+       "name": "KANDA",
+       "stopId": "jp-japan-rail_1786",
+       "lat": 35.691795000000006,
+       "lon": 139.77089999999998,
+       "arrival": "2026-12-28T00:12:00Z",
+       "departure": "2026-12-28T00:12:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:08:00Z",
+     "endTime": "2026-12-28T00:17:00Z",
+     "headsign": "(Local) Kamata",
+     "routeShortName": "JK",
+     "routeLongName": "JR Keihin-Tohoku-Negishi Line",
+     "routeColor": "00beeb",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:35_jp-tokyo-rail_JR-East.KeihinTohokuNegishi.835B.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:08:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:17:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:10:00Z",
+       "departure": "2026-12-28T00:10:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:12:00Z",
+       "departure": "2026-12-28T00:12:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:14:00Z",
+       "departure": "2026-12-28T00:14:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:14:00Z",
+     "endTime": "2026-12-28T00:18:00Z",
+     "headsign": "(Local) Ueno",
+     "routeShortName": "JU",
+     "routeLongName": "JR Utsunomiya Line",
+     "routeColor": "ff8c27",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_09:14_jp-tokyo-rail_JR-East.Utsunomiya.1560E.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Tokaido.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:14:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Utsunomiya.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "arrival": "2026-12-28T00:18:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:10:00Z",
+     "endTime": "2026-12-28T00:19:00Z",
+     "headsign": "(Outer Loop) Ōsaki",
+     "routeShortName": "JY",
+     "routeLongName": "JR Yamanote Line",
+     "routeColor": "80c747",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:28_jp-tokyo-rail_JR-East.Yamanote.861G.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:10:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:19:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:12:00Z",
+       "departure": "2026-12-28T00:12:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:14:00Z",
+       "departure": "2026-12-28T00:14:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:16:00Z",
+       "departure": "2026-12-28T00:16:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:08:00Z",
+     "endTime": "2026-12-28T00:10:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:08:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:10:00Z"
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:10:00Z",
+     "endTime": "2026-12-28T00:19:00Z",
+     "headsign": "OSAKI",
+     "routeShortName": "6213591",
+     "routeLongName": "",
+     "routeColor": "9acd32",
+     "routeType": 106,
+     "agencyName": "JR",
+     "tripId": "20261228_08:28_jp-japan-rail_6213591",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:10:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:19:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "OKACHIMACHI",
+       "stopId": "jp-japan-rail_1843",
+       "lat": 35.70695500000001,
+       "lon": 139.77462999999997,
+       "arrival": "2026-12-28T00:12:00Z",
+       "departure": "2026-12-28T00:12:00Z"
+      },
+      {
+       "name": "AKIHABARA",
+       "stopId": "jp-japan-rail_1842",
+       "lat": 35.698463000000004,
+       "lon": 139.77549999999997,
+       "arrival": "2026-12-28T00:14:00Z",
+       "departure": "2026-12-28T00:14:00Z"
+      },
+      {
+       "name": "KANDA",
+       "stopId": "jp-japan-rail_1786",
+       "lat": 35.691795000000006,
+       "lon": 139.77089999999998,
+       "arrival": "2026-12-28T00:16:00Z",
+       "departure": "2026-12-28T00:16:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:14:00Z",
+     "endTime": "2026-12-28T00:19:00Z",
+     "headsign": "(Local) Shinagawa",
+     "routeShortName": "JJ",
+     "routeLongName": "JR Jōban Rapid Line",
+     "routeColor": "31b86a",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:30_jp-tokyo-rail_JR-East.JobanRapid.1144M.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:14:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:19:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:13:00Z",
+     "endTime": "2026-12-28T00:15:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:13:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:15:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:15:00Z",
+     "endTime": "2026-12-28T00:20:00Z",
+     "headsign": "TOKYO",
+     "routeShortName": "はくたか552号",
+     "routeLongName": "",
+     "routeColor": "0000cd",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_06:16_jp-japan-rail_4058530",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:15:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:20:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:11:00Z",
+     "endTime": "2026-12-28T00:20:00Z",
+     "headsign": "(Local) Ōfuna",
+     "routeShortName": "JK",
+     "routeLongName": "JR Keihin-Tohoku-Negishi Line",
+     "routeColor": "00beeb",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:25_jp-tokyo-rail_JR-East.KeihinTohokuNegishi.875C.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:11:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:20:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:13:00Z",
+       "departure": "2026-12-28T00:13:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:16:00Z",
+       "departure": "2026-12-28T00:16:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:18:00Z",
+       "departure": "2026-12-28T00:18:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:17:00Z",
+     "endTime": "2026-12-28T00:22:00Z",
+     "headsign": "(Local) Hiratsuka",
+     "routeShortName": "JU",
+     "routeLongName": "JR Takasaki Line",
+     "routeColor": "ff8c27",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_07:18_jp-tokyo-rail_JR-East.Takasaki.1847E.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Takasaki.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:17:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Takasaki.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:22:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:15:00Z",
+     "endTime": "2026-12-28T00:22:00Z",
+     "headsign": "Inner Loop",
+     "routeShortName": "JY",
+     "routeLongName": "JR Yamanote Line",
+     "routeColor": "80c747",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:58_jp-tokyo-rail_JR-East.Yamanote.800G.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:15:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "arrival": "2026-12-28T00:22:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:17:00Z",
+       "departure": "2026-12-28T00:17:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:19:00Z",
+       "departure": "2026-12-28T00:19:00Z"
+      },
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:21:00Z",
+       "departure": "2026-12-28T00:21:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:15:00Z",
+     "endTime": "2026-12-28T00:23:00Z",
+     "headsign": "(Local) Kamata",
+     "routeShortName": "JK",
+     "routeLongName": "JR Keihin-Tohoku-Negishi Line",
+     "routeColor": "00beeb",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:42_jp-tokyo-rail_JR-East.KeihinTohokuNegishi.895C.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:15:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:23:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:16:00Z",
+       "departure": "2026-12-28T00:16:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:19:00Z",
+       "departure": "2026-12-28T00:19:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:21:00Z",
+       "departure": "2026-12-28T00:21:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:18:00Z",
+     "endTime": "2026-12-28T00:23:00Z",
+     "headsign": "(Local) Tsuchiura",
+     "routeShortName": "JJ",
+     "routeLongName": "JR Jōban Rapid Line",
+     "routeColor": "31b86a",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_09:09_jp-tokyo-rail_JR-East.JobanRapid.1147M.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:18:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "arrival": "2026-12-28T00:23:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:12:00Z",
+     "endTime": "2026-12-28T00:14:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:12:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:14:00Z"
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:14:00Z",
+     "endTime": "2026-12-28T00:23:00Z",
+     "headsign": "OSAKI",
+     "routeShortName": "693201",
+     "routeLongName": "",
+     "routeColor": "9acd32",
+     "routeType": 106,
+     "agencyName": "JR",
+     "tripId": "20261228_08:32_jp-japan-rail_693201",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:14:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:23:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "OKACHIMACHI",
+       "stopId": "jp-japan-rail_1843",
+       "lat": 35.70695500000001,
+       "lon": 139.77462999999997,
+       "arrival": "2026-12-28T00:16:00Z",
+       "departure": "2026-12-28T00:16:00Z"
+      },
+      {
+       "name": "AKIHABARA",
+       "stopId": "jp-japan-rail_1842",
+       "lat": 35.698463000000004,
+       "lon": 139.77549999999997,
+       "arrival": "2026-12-28T00:18:00Z",
+       "departure": "2026-12-28T00:18:00Z"
+      },
+      {
+       "name": "KANDA",
+       "stopId": "jp-japan-rail_1786",
+       "lat": 35.691795000000006,
+       "lon": 139.77089999999998,
+       "arrival": "2026-12-28T00:20:00Z",
+       "departure": "2026-12-28T00:20:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:14:00Z",
+     "endTime": "2026-12-28T00:23:00Z",
+     "headsign": "Outer Loop",
+     "routeShortName": "JY",
+     "routeLongName": "JR Yamanote Line",
+     "routeColor": "80c747",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:32_jp-tokyo-rail_JR-East.Yamanote.819G.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:14:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:23:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:16:00Z",
+       "departure": "2026-12-28T00:16:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:18:00Z",
+       "departure": "2026-12-28T00:18:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:20:00Z",
+       "departure": "2026-12-28T00:20:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:21:00Z",
+     "endTime": "2026-12-28T00:26:00Z",
+     "headsign": "(Rapid) Takasaki",
+     "routeShortName": "JU",
+     "routeLongName": "JR Takasaki Line",
+     "routeColor": "ff8c27",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_09:21_jp-tokyo-rail_JR-East.Takasaki.3922E.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Tokaido.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:21:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Takasaki.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "arrival": "2026-12-28T00:26:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:17:00Z",
+     "endTime": "2026-12-28T00:26:00Z",
+     "headsign": "(Local) Isogo",
+     "routeShortName": "JK",
+     "routeLongName": "JR Keihin-Tohoku-Negishi Line",
+     "routeColor": "00beeb",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:32_jp-tokyo-rail_JR-East.KeihinTohokuNegishi.893C.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:17:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:26:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:19:00Z",
+       "departure": "2026-12-28T00:19:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:21:00Z",
+       "departure": "2026-12-28T00:21:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:23:00Z",
+       "departure": "2026-12-28T00:23:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:16:00Z",
+     "endTime": "2026-12-28T00:18:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:16:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:18:00Z"
+     }
+    },
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:18:00Z",
+     "endTime": "2026-12-28T00:27:00Z",
+     "headsign": "OSAKI",
+     "routeShortName": "701041",
+     "routeLongName": "",
+     "routeColor": "9acd32",
+     "routeType": 106,
+     "agencyName": "JR",
+     "tripId": "20261228_08:36_jp-japan-rail_701041",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:18:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:27:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "OKACHIMACHI",
+       "stopId": "jp-japan-rail_1843",
+       "lat": 35.70695500000001,
+       "lon": 139.77462999999997,
+       "arrival": "2026-12-28T00:20:00Z",
+       "departure": "2026-12-28T00:20:00Z"
+      },
+      {
+       "name": "AKIHABARA",
+       "stopId": "jp-japan-rail_1842",
+       "lat": 35.698463000000004,
+       "lon": 139.77549999999997,
+       "arrival": "2026-12-28T00:22:00Z",
+       "departure": "2026-12-28T00:22:00Z"
+      },
+      {
+       "name": "KANDA",
+       "stopId": "jp-japan-rail_1786",
+       "lat": 35.691795000000006,
+       "lon": 139.77089999999998,
+       "arrival": "2026-12-28T00:24:00Z",
+       "departure": "2026-12-28T00:24:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:18:00Z",
+     "endTime": "2026-12-28T00:27:00Z",
+     "headsign": "Outer Loop",
+     "routeShortName": "JY",
+     "routeLongName": "JR Yamanote Line",
+     "routeColor": "80c747",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:36_jp-tokyo-rail_JR-East.Yamanote.831G.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:18:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Yamanote.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:27:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:20:00Z",
+       "departure": "2026-12-28T00:20:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:22:00Z",
+       "departure": "2026-12-28T00:22:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.Yamanote.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:24:00Z",
+       "departure": "2026-12-28T00:24:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T00:21:00Z",
+     "endTime": "2026-12-28T00:23:00Z",
+     "distance": 360.0,
+     "from": {
+      "name": "START",
+      "lat": 35.7138,
+      "lon": 139.7773,
+      "departure": "2026-12-28T00:21:00Z"
+     },
+     "to": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "arrival": "2026-12-28T00:23:00Z"
+     }
+    },
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:23:00Z",
+     "endTime": "2026-12-28T00:28:00Z",
+     "headsign": "TOKYO",
+     "routeShortName": "なすの268号",
+     "routeLongName": "",
+     "routeColor": "008000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_08:18_jp-japan-rail_1364690",
+     "from": {
+      "name": "UENO",
+      "stopId": "jp-japan-rail_1844",
+      "lat": 35.711822999999995,
+      "lon": 139.77756999999997,
+      "departure": "2026-12-28T00:23:00Z"
+     },
+     "to": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "arrival": "2026-12-28T00:28:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:24:00Z",
+     "endTime": "2026-12-28T00:29:00Z",
+     "headsign": "(Toll Limited Express) Katsuta",
+     "routeShortName": "JJ",
+     "routeLongName": "JR Jōban Rapid Line",
+     "routeColor": "31b86a",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_09:15_jp-tokyo-rail_JR-East.JobanRapid.55M.Weekday",
+     "from": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "departure": "2026-12-28T00:24:00Z"
+     },
+     "to": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.JobanRapid.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "arrival": "2026-12-28T00:29:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:20:00Z",
+     "endTime": "2026-12-28T00:29:00Z",
+     "headsign": "(Local) Kamata",
+     "routeShortName": "JK",
+     "routeLongName": "JR Keihin-Tohoku-Negishi Line",
+     "routeColor": "00beeb",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_08:35_jp-tokyo-rail_JR-East.KeihinTohokuNegishi.863A.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:20:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:29:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "Okachimachi",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Okachimachi",
+       "lat": 35.70713000000001,
+       "lon": 139.77453999999997,
+       "arrival": "2026-12-28T00:22:00Z",
+       "departure": "2026-12-28T00:22:00Z"
+      },
+      {
+       "name": "Akihabara",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Akihabara",
+       "lat": 35.698240000000006,
+       "lon": 139.77286999999998,
+       "arrival": "2026-12-28T00:24:00Z",
+       "departure": "2026-12-28T00:24:00Z"
+      },
+      {
+       "name": "Kanda",
+       "stopId": "jp-tokyo-rail_JR-East.KeihinTohokuNegishi.Kanda",
+       "lat": 35.691570000000006,
+       "lon": 139.77064999999996,
+       "arrival": "2026-12-28T00:26:00Z",
+       "departure": "2026-12-28T00:26:00Z"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "REGIONAL_RAIL",
+     "startTime": "2026-12-28T00:24:00Z",
+     "endTime": "2026-12-28T00:30:00Z",
+     "headsign": "(Local) Atami",
+     "routeShortName": "JU",
+     "routeLongName": "JR Utsunomiya Line",
+     "routeColor": "ff8c27",
+     "routeType": 2,
+     "agencyName": "JR East",
+     "tripId": "20261228_07:37_jp-tokyo-rail_JR-East.Utsunomiya.1547E.Weekday",
+     "from": {
+      "name": "Ueno",
+      "stopId": "jp-tokyo-rail_JR-East.Utsunomiya.Ueno",
+      "lat": 35.71351000000001,
+      "lon": 139.77675999999997,
+      "departure": "2026-12-28T00:24:00Z"
+     },
+     "to": {
+      "name": "Tōkyō",
+      "stopId": "jp-tokyo-rail_JR-East.Utsunomiya.Tokyo",
+      "lat": 35.6813,
+      "lon": 139.76704,
+      "arrival": "2026-12-28T00:30:00Z"
+     }
+    }
+   ]
+  }
+ ]
+}

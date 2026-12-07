@@ -1,0 +1,103 @@
+import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
+import { ChevronDown, Plus } from 'lucide-react';
+import { reducedMotion } from '../../ui/ExitGhost.tsx';
+
+/** How long the fields take to unfold (menu.css), and a little more. */
+const UNFOLD_MS = 240;
+
+/** What one sub-block of a menu is: its name, what it reads when shut, and what opens under it. */
+export interface Sub {
+  /** "when", "booking": names it in the list of open ones, and in ids. */
+  id: string;
+  label: string;
+  /** The readout on its face. Never changes when it opens. */
+  face: ReactNode;
+  /** Nothing is set in it: the face is a dashed "+ Label" that keeps its spot. */
+  empty?: boolean;
+  /** The fields. */
+  body: ReactNode;
+}
+
+function Face({ sub, open, uid, onToggle }: { sub: Sub; open: boolean; uid: string; onToggle: () => void }) {
+  return (
+    <button type="button" className="sb-face" aria-expanded={open} aria-controls={`${uid}-${sub.id}`} onClick={onToggle}>
+      {sub.empty ? (
+        <>
+          <span className="sr-only">{sub.label}, nothing set</span>
+          <span className="sb-gh" aria-hidden>
+            <Plus />
+            {sub.label}
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="sb-lab">{sub.label}</span>
+          <span className="sb-out">{sub.face}</span>
+        </>
+      )}
+      <ChevronDown className="sb-car" aria-hidden />
+    </button>
+  );
+}
+
+/** The fields, unfolding downward: a grid row that grows from nothing, clipped as it goes. */
+function Drop({ sub, open, uid }: { sub: Sub; open: boolean; uid: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Opened by the person where the menu has run out of room, the fields would unfold out of
+  // sight under its foot: once they have unfolded, the menu scrolls just enough to show them.
+  const was = useRef(open);
+  useEffect(() => {
+    const opened = open && !was.current;
+    was.current = open;
+    if (!opened) return;
+    const still = reducedMotion();
+    const timer = setTimeout(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }), still ? 0 : UNFOLD_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
+  return (
+    <div ref={ref} className="sb-drop" data-open={open || undefined}>
+      <div className="sb-clip">
+        <div id={`${uid}-${sub.id}`} role="group" aria-label={sub.label} className="sb-in">
+          {sub.body}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A full-width sub-block that grows down in place. */
+export function SubBlock({ sub, open, uid, onToggle }: { sub: Sub; open: boolean; uid: string; onToggle: () => void }) {
+  return (
+    <div className="sb" data-sb={sub.id} data-open={open || undefined} data-ghost={sub.empty || undefined}>
+      <Face sub={sub} open={open} uid={uid} onToggle={onToggle} />
+      <Drop sub={sub} open={open} uid={uid} />
+    </div>
+  );
+}
+
+/**
+ * Two sub-blocks side by side as tiles. The fields of the one that is open drop down under the
+ * row as a drawer of the full width, and its tile joins the drawer like a tab. One drawer a row.
+ */
+export function SubPair({ subs, open, uid, onToggle }: { subs: [Sub, Sub]; open: string | null; uid: string; onToggle: (id: string) => void }) {
+  return (
+    <div className="sb-row">
+      <div className="sb-tiles">
+        {subs.map((sub) => (
+          <div key={sub.id} className="sb" data-sb={sub.id} data-open={open === sub.id || undefined} data-ghost={sub.empty || undefined}>
+            <Face sub={sub} open={open === sub.id} uid={uid} onToggle={() => onToggle(sub.id)} />
+          </div>
+        ))}
+      </div>
+      {subs.map((sub) => (
+        <Drop key={sub.id} sub={sub} open={open === sub.id} uid={uid} />
+      ))}
+    </div>
+  );
+}
+
+/** A thin rule between two parts of a readout. */
+export function Vr() {
+  return <i className="sb-vr" aria-hidden />;
+}

@@ -1,0 +1,329 @@
+/*
+ * The event menu: a title block, then sub-blocks on a sunken body. A sub-block's face (a
+ * micro caps label over a readout) never changes; its fields unfold under it with a short
+ * downward wipe. Two can share a row as tiles, and then the fields drop under the row as a
+ * drawer of the full width.
+ */
+.menu-head {
+  flex: 0 0 auto;
+  padding: 16px 16px 14px;
+}
+.menu-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.menu-title {
+  margin-top: 2px;
+  font: 600 24px/1.15 var(--ff-display);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.menu-local {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+/* The words as the title, typed in place, on a block with no place. */
+.menu-words {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+.menu-words > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1px 0 2px;
+  border-bottom: 1px dashed var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+  font: 600 24px/1.15 var(--ff-display);
+  letter-spacing: -0.01em;
+}
+.menu-words > input::placeholder {
+  color: var(--text-2);
+  opacity: 1;
+}
+.menu-words > input:focus,
+.menu-words > input:focus-visible {
+  outline: none;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 1px;
+}
+.menu-pen {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  color: var(--text-2);
+}
+.menu-pen > svg {
+  width: 11px;
+  height: 11px;
+}
+.menu-words:focus-within .menu-pen {
+  border-color: var(--signal-ink);
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+/* Category and words, under the title. */
+.menu-what {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  min-width: 0;
+}
+.menu-what > :first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.menu-what > .field,
+.menu-what > input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.menu-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 14px;
+  background: var(--sunken);
+  border-top: 1px solid var(--ink);
+}
+
+/* A sub-block. */
+.sb {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid color-mix(in oklab, var(--rule-strong) 60%, var(--card));
+  transition: border-color 160ms ease-out;
+}
+.sb-face {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 30px 8px 10px;
+  text-align: left;
+  transition: background-color 160ms ease-out;
+}
+@media (hover: hover) {
+  .sb-face:hover {
+    background: color-mix(in oklab, var(--ink) 4%, var(--card));
+  }
+}
+.sb-face:focus-visible {
+  outline-offset: -2px;
+}
+.sb-lab {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.sb-out {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  line-height: 1.4;
+  font-size: 13px;
+}
+.sb-big {
+  font: 600 16px/1.25 var(--ff-display);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sb-sm {
+  color: var(--text-2);
+}
+.sb-wide {
+  flex: 1 0 100%;
+  margin-top: 3px;
+}
+.sb-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.sb-vr {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1px;
+  height: 10px;
+  margin: 0 8px;
+  background: var(--rule-strong);
+}
+.sb-car {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 14px;
+  height: 14px;
+  color: var(--text-2);
+  transition: transform 160ms ease-out;
+}
+.sb[data-open] {
+  border-color: var(--ink);
+}
+.sb[data-open] > .sb-face .sb-car {
+  transform: rotate(180deg);
+  color: var(--ink);
+}
+/* Nothing set: a dashed outline that keeps its spot. */
+.sb-gh {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.sb-gh > svg {
+  width: 12px;
+  height: 12px;
+}
+.sb[data-ghost] .sb-face {
+  min-height: 40px;
+  padding-top: 8px;
+}
+.sb[data-ghost]:not([data-open]) {
+  background: transparent;
+  border: 1px dashed var(--rule-strong);
+}
+.sb[data-ghost]:not([data-open]) .sb-car {
+  display: none;
+}
+@media (hover: hover) {
+  .sb[data-ghost]:not([data-open]):hover {
+    border-style: solid;
+    border-color: var(--ink);
+  }
+  .sb[data-ghost]:not([data-open]):hover .sb-gh {
+    color: var(--ink);
+  }
+}
+
+/* The fields: a grid row that grows from nothing. */
+.sb-drop {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 160ms ease-in;
+}
+.sb-drop[data-open] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 220ms ease-out;
+}
+/*
+ * Shut, the fields are out of reach of the keyboard and of screen readers too. The clip is
+ * positioned so that text kept for screen readers only (placed against the nearest positioned
+ * box) is clipped with the rest, and cannot stretch the menu's scroll from inside a shut drawer.
+ */
+.sb-drop > .sb-clip {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0s 160ms;
+}
+.sb-drop[data-open] > .sb-clip {
+  visibility: visible;
+  transition: visibility 0s;
+}
+.sb-in {
+  padding: 2px 10px 6px;
+}
+.sb > .sb-drop .sb-in {
+  border-top: 1px dashed var(--rule);
+}
+
+/* Two to a row, and the drawer under the row. */
+.sb-tiles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+.sb-tiles .sb-face {
+  min-height: 72px;
+}
+.sb-tiles .sb[data-ghost] .sb-face {
+  min-height: 40px;
+}
+.sb-row > .sb-drop .sb-in {
+  background: var(--card);
+  border: 1px solid var(--ink);
+}
+/* The open tile joins its drawer like a tab: it covers the drawer's top edge under itself. */
+.sb-row .sb-tiles .sb[data-open] {
+  position: relative;
+  z-index: 1;
+  margin-bottom: -1px;
+  border-bottom-color: var(--card);
+}
+
+/* "Or no set time, some time in the": keys in a grid, three to a row. */
+.sb-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 0 1px 1px 0;
+}
+.sb-keys > .chip {
+  justify-content: flex-start;
+  min-width: 0;
+  margin: 0 -1px -1px 0;
+  overflow: hidden;
+}
+.sb-keys > .chip[aria-pressed='true'] {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb,
+  .sb-face,
+  .sb-car,
+  .sb-drop,
+  .sb-drop > .sb-clip {
+    transition: none !important;
+  }
+}
+
+/* Stamps under the title, saying what the thing is now (the transport menu's Suggested, Kept, Booked). */
+.menu-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+/* A line that explains the menu, at the top of the body, above the sub-blocks. */
+.menu-lead {
+  padding: 2px 2px 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+}

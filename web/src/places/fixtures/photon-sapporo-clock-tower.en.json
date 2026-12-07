@@ -1,0 +1,91 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 64747104,
+    "osm_key": "tourism",
+    "osm_value": "museum",
+    "type": "house",
+    "name": "Sapporo Clock Tower",
+    "street": "Sapporo Tokei-dai",
+    "locality": "Kita-1-jo-Nishi 2-chome",
+    "district": "Chuo Ward",
+    "city": "Sapporo",
+    "county": "Ishikari Subprefecture",
+    "state": "Hokkaido",
+    "country": "Japan",
+    "postcode": "060-0001",
+    "countrycode": "JP",
+    "extent": [
+     141.3534179,
+     43.0626622,
+     141.3538731,
+     43.062451
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     141.3536448,
+     43.0625537
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 8701517119,
+    "osm_key": "tourism",
+    "osm_value": "artwork",
+    "type": "house",
+    "housenumber": "209 1",
+    "name": "Sapporo Clock Tower",
+    "street": "Aizunishi-kaido Ave.",
+    "locality": "鬼怒川温泉大原",
+    "city": "Nikko",
+    "state": "Tochigi Prefecture",
+    "country": "Japan",
+    "postcode": "321-2522",
+    "countrycode": "JP"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     139.7118865,
+     36.8077065
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 14272694860,
+    "osm_key": "historic",
+    "osm_value": "machine",
+    "type": "house",
+    "name": "Clock Mechanism of Sapporo Clock Tower",
+    "street": "Sapporo Tokei-dai",
+    "locality": "Kita-1-jo-Nishi 2-chome",
+    "district": "Chuo Ward",
+    "city": "Sapporo",
+    "county": "Ishikari Subprefecture",
+    "state": "Hokkaido",
+    "country": "Japan",
+    "postcode": "060-0001",
+    "countrycode": "JP"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     141.353539,
+     43.0625521
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,727 @@
+[
+ {
+  "type": "STOP",
+  "name": "TOKYO",
+  "id": "jp-japan-rail_1748",
+  "lat": 35.68096,
+  "lon": 139.76799,
+  "modes": [
+   "HIGHSPEED_RAIL",
+   "NIGHT_RAIL",
+   "REGIONAL_RAIL"
+  ],
+  "importance": 2.8446294891182333e-05,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Chiyoda",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Marunouchi",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Marunouchi 1",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tōkyō",
+  "id": "jp-tokyo-rail_Tokyo",
+  "lat": 35.68135,
+  "lon": 139.76685999999998,
+  "modes": [
+   "REGIONAL_RAIL",
+   "SUBWAY"
+  ],
+  "importance": 8.749344851821661e-05,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Chiyoda",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Marunouchi",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Marunouchi 1",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Yaesu",
+  "id": "jp-Limon-Bus_1010_01",
+  "lat": 35.679176000000005,
+  "lon": 139.76884,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 6.03161243173389e-10,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Chuo",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Yaesu",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Yaesu 2",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "TOKYO SKYTREE",
+  "id": "jp-japan-rail_5512",
+  "lat": 35.710693,
+  "lon": 139.81102,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 3.694788688335393e-07,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Sumida",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Oshiage",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Oshiage 1",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Skytree",
+  "id": "jp-tokyo-rail_Tobu.TobuSkytree.TokyoSkytree",
+  "lat": 35.71047,
+  "lon": 139.80939,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 1.040299866872374e-05,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Sumida",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Oshiage",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Oshiage 1",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "TOKYO TELEPORT",
+  "id": "jp-japan-rail_6232",
+  "lat": 35.62709,
+  "lon": 139.77808,
+  "modes": [
+   "REGIONAL_RAIL",
+   "BUS"
+  ],
+  "importance": 4.4191443748786696e-07,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Koto",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Aomi",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Aomi 1",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "TOKYO-BIG-SIGHT",
+  "id": "jp-japan-rail_6225",
+  "lat": 35.63022,
+  "lon": 139.79137,
+  "modes": [
+   "REGIONAL_RAIL",
+   "BUS"
+  ],
+  "importance": 5.184529072721489e-07,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Koto",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Ariake",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Ariake 3",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Teleport",
+  "id": "jp-tokyo-rail_TWR.Rinkai.TokyoTeleport",
+  "lat": 35.62754,
+  "lon": 139.77884999999998,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 8.943143257056363e-06,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Koto",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Aomi",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Aomi 1",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Big Sight",
+  "id": "jp-tokyo-rail_Yurikamome.Yurikamome.TokyoBigSight",
+  "lat": 35.630250000000004,
+  "lon": 139.79134000000002,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 1.4760072190256324e-05,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Koto",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Ariake",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Ariake 3",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Park Hyatt Tokyo",
+  "id": "jp-京王バス_1092_01",
+  "lat": 35.686417,
+  "lon": 139.69014,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 8.859996070142984e-11,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Shinjuku",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Nishi-Shinjuku",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Nishi-Shinjuku 3",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Opera City",
+  "id": "jp-京王バス_0840_01",
+  "lat": 35.68339,
+  "lon": 139.68709,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 1.0921478832415232e-07,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Shinjuku",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Nishi-Shinjuku",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Nishi-Shinjuku 3",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Gas Mae",
+  "id": "jp-くるりんバス_41_01",
+  "lat": 35.69961000000001,
+  "lon": 139.42323000000002,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 5.009305192871238e-10,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Tachikawa",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Akebonocho",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Akebonocho 3",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "TOKYO DISNEY SEA",
+  "id": "jp-japan-rail_7936",
+  "lat": 35.62745,
+  "lon": 139.88957,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 1.428333575859142e-06,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Chiba Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Urayasu",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Maihama",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Maihama",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo geidaimae",
+  "id": "jp-大利根交通バス_1145_01",
+  "lat": 35.88442599999999,
+  "lon": 140.1162,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 2.7077510011963568e-08,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Ibaraki Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Toride",
+    "adminLevel": 7.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Bus Terminal Tokyo Yaesu",
+  "id": "jp-京王バス_1815_53",
+  "lat": 35.678850000000004,
+  "lon": 139.76862,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 5.554535720264653e-10,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Chuo",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Yaesu",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Yaesu 2",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Akita reien",
+  "id": "jp-京王バス_1755_01",
+  "lat": 35.617996,
+  "lon": 139.29676999999998,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 1.1184552306531259e-07,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Hachioji",
+    "adminLevel": 7.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Keizai Univ.",
+  "id": "jp-京王バス_0327_01",
+  "lat": 35.700230000000005,
+  "lon": 139.49173000000002,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 2.534981113910817e-08,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Koganei",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Nukui Minamicho",
+    "adminLevel": 10.0,
+    "default": false
+   },
+   {
+    "name": "Nukui Minamicho 3",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Tekko-mae",
+  "id": "jp-八戸市営バス_507-01",
+  "lat": 40.549643999999994,
+  "lon": 141.49126,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 9.221211350052272e-09,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Aomori Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Hachinohe",
+    "adminLevel": 7.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Opera City-minami",
+  "id": "jp-Toei-Bus_0708",
+  "lat": 35.681563999999995,
+  "lon": 139.68874000000002,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 3.0022778219063184e-07,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Shibuya",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Hatsudai",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Hatsudai 1",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Tokyo Kasei Gakuin",
+  "id": "jp-京王バス_0845_00",
+  "lat": 35.612114000000005,
+  "lon": 139.31091,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 2.509764174263296e-09,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Machida",
+    "adminLevel": 7.0,
+    "default": true
+   }
+  ]
+ }
+]

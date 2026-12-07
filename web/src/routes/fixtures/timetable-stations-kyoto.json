@@ -1,0 +1,348 @@
+[
+ {
+  "type": "STOP",
+  "name": "KYOTO",
+  "id": "jp-japan-rail_2784",
+  "lat": 34.984607999999994,
+  "lon": 135.75842000000003,
+  "modes": [
+   "HIGHSPEED_RAIL",
+   "REGIONAL_RAIL"
+  ],
+  "importance": 2.4156437575584278e-05,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto",
+    "adminLevel": 7.0,
+    "default": false
+   },
+   {
+    "name": "Shimogyo Ward",
+    "adminLevel": 8.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Kyoto Sta.",
+  "id": "jp-Limon-Bus_1002_02",
+  "lat": 34.98396699999999,
+  "lon": 135.75903,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 5.043382378389083e-10,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto",
+    "adminLevel": 7.0,
+    "default": false
+   },
+   {
+    "name": "Minami Ward",
+    "adminLevel": 8.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Kyoto",
+  "id": "fr-arrets-horaires-et-parcours-theoriques-des-reseaux-naq-vie-nva-m-1_MOBIITI:StopPlace:50343",
+  "lat": 46.589912000000005,
+  "lon": 0.38327400000000006,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 9.081495555562924e-09,
+  "areas": [
+   {
+    "name": "France",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Metropolitan France",
+    "adminLevel": 3.0,
+    "default": false
+   },
+   {
+    "name": "Nouvelle-Aquitaine",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Vienne",
+    "adminLevel": 6.0,
+    "default": false
+   },
+   {
+    "name": "Poitiers",
+    "adminLevel": 7.0,
+    "default": false
+   },
+   {
+    "name": "Poitiers",
+    "adminLevel": 8.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "KYOTO-KAWARAMACHI",
+  "id": "jp-japan-rail_10117",
+  "lat": 35.003765,
+  "lon": 135.76959999999997,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 3.774613787754788e-06,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto",
+    "adminLevel": 7.0,
+    "default": false
+   },
+   {
+    "name": "Shimogyo Ward",
+    "adminLevel": 8.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Kyoto Court",
+  "id": "gb-dft-bods_4400LH0443",
+  "lat": 50.785946,
+  "lon": -0.6871616000000002,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 5.62268953618883e-10,
+  "areas": [
+   {
+    "name": "United Kingdom",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "England",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "West Sussex",
+    "adminLevel": 6.0,
+    "default": false
+   },
+   {
+    "name": "Arun",
+    "adminLevel": 8.0,
+    "default": true
+   },
+   {
+    "name": "Bognor Regis",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "GRAN BRETAGNA KYOTO",
+  "id": "it-Toscana-AT_139779",
+  "lat": 43.759785,
+  "lon": 11.295665,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 1.222679468781962e-08,
+  "areas": [
+   {
+    "name": "Italy",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tuscany",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Florence",
+    "adminLevel": 6.0,
+    "default": false
+   },
+   {
+    "name": "Florence",
+    "adminLevel": 8.0,
+    "default": true
+   },
+   {
+    "name": "Quartiere 3",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Richmond Rd at Kyoto",
+  "id": "us-va-williamsburg_1_1007",
+  "lat": 37.29309000000001,
+  "lon": -76.72439,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 8.5192269905221e-11,
+  "areas": [
+   {
+    "name": "United States",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Virginia",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Williamsburg",
+    "adminLevel": 6.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "UMEKOJI-KYOTONISHI",
+  "id": "jp-japan-rail_11141",
+  "lat": 34.98865,
+  "lon": 135.74319999999997,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 1.1598926903388929e-06,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto",
+    "adminLevel": 7.0,
+    "default": false
+   },
+   {
+    "name": "Shimogyo Ward",
+    "adminLevel": 8.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "KYOTOSEIKADAIMAE",
+  "id": "jp-japan-rail_9352",
+  "lat": 35.07311000000001,
+  "lon": 135.76889,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 1.2606751624844037e-06,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto",
+    "adminLevel": 7.0,
+    "default": false
+   },
+   {
+    "name": "Sakyō Ward",
+    "adminLevel": 8.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "KYOTOSHIYAKUSHOMAE",
+  "id": "jp-japan-rail_9336",
+  "lat": 35.0109,
+  "lon": 135.76888,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 3.2444622775074095e-06,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Kyoto",
+    "adminLevel": 7.0,
+    "default": false
+   },
+   {
+    "name": "Nakagyo Ward",
+    "adminLevel": 8.0,
+    "default": true
+   }
+  ]
+ }
+]

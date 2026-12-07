@@ -1,0 +1,257 @@
+/**
+ * The menu for the transport of one stretch of a day: how the plan gets from one stop to the
+ * next (docs/plan.md §9). It is laid out as the event menu is: a title block (the day, the two
+ * stops, stamps saying what it is now), then sub-blocks on a sunken body. Route says how the
+ * stretch is covered and holds the ways to change it: the routes the timetables offer, with
+ * their steps and the schedule behind each ride, a walk, or anything typed by hand. Booking
+ * beside Cost, and Notes, belong to transport that is saved.
+ *
+ * Every change applies at once through the store's actions; there is no Save.
+ */
+import { useId, useState } from 'react';
+import { buildDay, hopIssue, hopOf, openEnd, ownerKey, sameOwner, transportOf } from '@shared';
+import type { DayHop, DayLoose, HopOwner, Transport, TripState } from '@shared';
+import { longDay } from '../plan/format.ts';
+import { issueText } from '../plan/TransportRow.tsx';
+import { travelNeed, useTravelFor } from '../routes/travel.ts';
+import { clearTransport, patchTransport } from '../store/actions.ts';
+import { useUi } from '../store/ui.ts';
+import { Capsule, Notice, Segmented, SheetFrame, Stamp } from '../ui/index.ts';
+import { BookingFace, BookingRows, CostFace, CostRows, noBooking } from './event/BookingSection.tsx';
+import type { BookingEdits } from './event/BookingSection.tsx';
+import { SubBlock, SubPair, type Sub } from './event/SubBlock.tsx';
+import { NotesFace, NotesField, NothingFace, RouteFace } from './transport/Faces.tsx';
+import { Finder } from './transport/Finder.tsx';
+import { ROUTE, isOpenIn, nothingText, savedWay, suggestedWay, toggledIn } from './transport/menu.ts';
+import { OwnForm } from './transport/OwnForm.tsx';
+import './event/menu.css';
+import './transport/transport.css';
+
+type Mode = 'transit' | 'walk' | 'own';
+
+/** What transport with no stretch under it is: which end of the day, and the stop there. */
+type Loose = Pick<DayLoose, 'end' | 'name'>;
+
+export function TransportPanel({ state, owner, onClose }: { state: TripState; owner: HopOwner; onClose: () => void }) {
+  const found = hopOf(state, owner);
+  const transport = transportOf(state, owner);
+  const date = owner.kind === 'day' ? owner.date : state.events[owner.id]?.date;
+  // With no stretch under it: an end of the day that lies outside the plan (the flight in or
+  // home), with or without anything saved yet; or saved transport left with nowhere to run.
+  const end = found ? null : openEnd(state, owner);
+  if (!date || (!found && !transport && !end)) return null;
+  const loose: Loose | null = found ? null : (end ?? buildDay(state, date).loose.find((l) => sameOwner(l.owner, owner)) ?? null);
+  // Keyed by stretch, so drafts, the search and what is open start fresh for each one.
+  return <TransportSheet key={ownerKey(owner)} state={state} owner={owner} date={date} hop={found?.hop ?? null} loose={loose} transport={transport} onClose={onClose} />;
+}
+
+function TransportSheet({
+  state,
+  owner,
+  date,
+  hop,
+  loose,
+  transport,
+  onClose,
+}: {
+  state: TripState;
+  owner: HopOwner;
+  date: string;
+  hop: DayHop | null;
+  loose: Loose | null;
+  transport: Transport | null;
+  onClose: () => void;
+}) {
+  const uid = useId();
+  const clock = useUi((s) => s.clock);
+  const auto = useUi((s) => s.autoTravel);
+  const openIds = useUi((s) => s.menuOpen);
+  const walked = transport?.route?.legs.every((leg) => leg.mode === 'walk') ?? false;
+  const [mode, setMode] = useState<Mode>(transport?.kind === 'own' || !hop ? 'own' : walked ? 'walk' : 'transit');
+  const issue = hop ? hopIssue(hop) : null;
+  // A kept route is listed among the routes while it still runs between the two stops.
+  const kept = transport?.kind === 'route' && hop?.fits ? transport : null;
+  // With nothing saved, the way the plan shows for the stretch: the one found without being asked.
+  const need = hop && !transport && auto ? travelNeed(hop, date, state.trip.tz) : null;
+  const view = useTravelFor(need?.key ?? null);
+
+  const isOpen = (id: string) => isOpenIn(openIds, id);
+  const routeOpen = isOpen(ROUTE);
+  // The routes are looked up once Route has been open, so a menu that opens with it shut asks
+  // the route service nothing.
+  const [looked, setLooked] = useState(routeOpen);
+  if (routeOpen && !looked) setLooked(true);
+
+  const toggle = (sub: Sub) => {
+    const opening = !isOpen(sub.id);
+    useUi.getState().setPrefs({ menuOpen: toggledIn(openIds, sub.id) });
+    // "+ Cost" is pressed to fill it in: start in its first field.
+    if (opening && sub.empty) {
+      requestAnimationFrame(() => document.getElementById(`${uid}-${sub.id}`)?.querySelector<HTMLElement>('input, textarea, button, [role="combobox"]')?.focus());
+    }
+  };
+
+  const title = hop ? (
+    <>
+      {hop.fromName} <span aria-hidden>→</span>
+      <span className="sr-only"> to </span> {hop.toName}
+    </>
+  ) : (
+    transport?.title || (loose?.end === 'arrive' ? `Arriving at ${loose.name}` : loose?.end === 'leave' ? `Leaving ${loose.name}` : 'Transport')
+  );
+  const stamps = [
+    !transport && hop && (
+      <Stamp key="suggested" kind="tentative">
+        Suggested
+      </Stamp>
+    ),
+    transport?.kind === 'route' && (
+      <Stamp key="kept" kind="solid">
+        Kept
+      </Stamp>
+    ),
+    transport?.kind === 'own' && <Stamp key="own">Your own</Stamp>,
+    issue && (
+      <Stamp key="issue" kind="warning">
+        {issue.kind === 'moved' ? 'Plan changed' : issue.kind === 'early' ? 'Leaves early' : 'Arrives late'}
+      </Stamp>
+    ),
+  ].filter(Boolean);
+
+  const route: Sub = {
+    id: ROUTE,
+    label: 'Route',
+    // At an end of the day with nothing typed yet, there is nothing to say: "+ Route".
+    empty: !hop && !transport,
+    face: transport ? (
+      <RouteFace way={savedWay(transport)} clock={clock} />
+    ) : hop && need && view.state === 'found' ? (
+      <RouteFace way={suggestedWay(view.travel, { rough: need.rough, arriveBy: need.query.arriveBy }, hop.arriveBy)} clock={clock} />
+    ) : (
+      hop && <NothingFace km={hop.km} text={nothingText(auto, view.state)} />
+    ),
+    body: (
+      <>
+        {hop && (
+          <div className="pt-2">
+            <Segmented<Mode>
+              label="How to get there"
+              className="flex w-full [&>*]:flex-1"
+              options={[
+                { value: 'transit', label: 'Public transport' },
+                { value: 'walk', label: 'Walk' },
+                { value: 'own', label: 'Your own' },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          </div>
+        )}
+        {hop && mode !== 'own' ? (
+          // Keyed by the two spots and the mode, so moving a place or switching to walking starts the search over.
+          looked && (
+            <Finder
+              key={`${mode}|${hop.from.join()}|${hop.to.join()}|${date}`}
+              owner={owner}
+              hop={hop}
+              date={date}
+              tz={state.trip.tz}
+              clock={clock}
+              kept={kept}
+              onFoot={mode === 'walk'}
+              visible={routeOpen}
+            />
+          )
+        ) : (
+          <OwnForm owner={owner} transport={transport} uid={uid} />
+        )}
+      </>
+    ),
+  };
+
+  const saved = transport ? savedSubs(state, owner, transport, uid, isOpen('tr-notes')) : null;
+  const openInPair = saved?.pair.find((s) => isOpen(s.id))?.id ?? null;
+
+  return (
+    <SheetFrame
+      kind="Transport"
+      head={(titleId) => (
+        <div className="menu-head">
+          <p className="menu-crumb">{longDay(date)}</p>
+          <h3 id={titleId} className="menu-title">
+            {title}
+          </h3>
+          {stamps.length > 0 && <p className="menu-stamps">{stamps}</p>}
+        </div>
+      )}
+      flush
+      onClose={onClose}
+      // Keeps the close button's phone-sized hit area from reaching past the panel's edge.
+      className="overflow-hidden"
+      actions={
+        transport && (
+          <Capsule variant="danger" onClick={() => clearTransport(owner)}>
+            {hop && auto ? 'Back to suggested' : 'Remove'}
+          </Capsule>
+        )
+      }
+    >
+      <div className="menu-body tp-menu">
+        {hop && issue && (
+          <Notice tone="warn" title={issueText(issue, hop.fromName)}>
+            {issue.kind === 'moved'
+              ? 'A stop on one side of this route was moved, added or taken away since it was kept, so it no longer runs between these two. Pick a route again below, or go back to the suggested one.'
+              : 'Kept transport holds its times while the plan moves around it. Pick another below, or change the stops on either side.'}
+          </Notice>
+        )}
+        {!hop && (loose?.end === 'arrive' || loose?.end === 'leave') && (
+          <p className="menu-lead">
+            {loose.end === 'arrive' ? `How the day gets to ${loose.name} from outside the plan: a flight in, a train from home.` : `How the day leaves ${loose.name} for somewhere outside the plan: a flight home.`} Its other end
+            is not a stop, so there are no routes to look up. Type what it is.
+          </p>
+        )}
+        {!hop && loose?.end !== 'arrive' && loose?.end !== 'leave' && (
+          <Notice tone="warn" title="This transport is not between two stops">
+            The stop it left from has no place on the map any more, or the day has no stops. It is kept so nothing typed is lost: put the stop back on the map, or remove this.
+          </Notice>
+        )}
+        <SubBlock sub={route} open={routeOpen} uid={uid} onToggle={() => toggle(route)} />
+        {saved && <SubPair subs={saved.pair} open={openInPair} uid={uid} onToggle={(id) => toggle(saved.pair.find((s) => s.id === id)!)} />}
+        {saved && <SubBlock sub={saved.notes} open={isOpen(saved.notes.id)} uid={uid} onToggle={() => toggle(saved.notes)} />}
+      </div>
+    </SheetFrame>
+  );
+}
+
+/** What belongs to transport that is saved: its booking beside its cost, as tiles, and notes. */
+function savedSubs(state: TripState, owner: HopOwner, transport: Transport, uid: string, notesOpen: boolean): { pair: [Sub, Sub]; notes: Sub } {
+  const edits: BookingEdits = {
+    booking: (patch, field) => patchTransport(owner, { booking: { ...transport.booking, ...patch } }, field ? `booking.${field}` : undefined),
+    cost: (cost) => patchTransport(owner, { cost }),
+  };
+  return {
+    pair: [
+      {
+        id: 'tr-booking',
+        label: 'Booking',
+        empty: noBooking(transport.booking),
+        face: <BookingFace booking={transport.booking} />,
+        body: <BookingRows state={state} booking={transport.booking} edits={edits} uid={uid} last />,
+      },
+      {
+        id: 'tr-cost',
+        label: 'Cost',
+        empty: transport.cost === null,
+        face: <CostFace cost={transport.cost} />,
+        body: <CostRows cost={transport.cost} edits={edits} tripCurrency={state.trip.currency} id={`${uid}-amount`} split />,
+      },
+    ],
+    notes: {
+      id: 'tr-notes',
+      label: 'Notes',
+      empty: transport.notes.trim() === '',
+      face: <NotesFace notes={transport.notes} />,
+      body: <NotesField notes={transport.notes} open={notesOpen} onChange={(text) => patchTransport(owner, { notes: text }, 'notes')} />,
+    },
+  };
+}

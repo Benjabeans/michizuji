@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Trip map demo</title>
+    <style>
+      /* Demo page chrome only. The map itself is styled by src/map/map.css. */
+      :root {
+        color-scheme: light;
+        --canvas: #ececec;
+        --card: #ffffff;
+        --sunken: #f5f5f5;
+        --strip: #191919;
+        --on-strip: #ffffff;
+        --on-strip-2: #a6a6a6;
+        --ink: #191919;
+        --text-2: #595959;
+        --rule: #dadada;
+        --rule-strong: #8a8a8a;
+        --signal: #ffe600;
+        --signal-ink: #191919;
+        --float-shadow: 0 6px 18px rgb(0 0 0 / 0.22);
+        --focus-outline: var(--ink);
+        --focus-halo: var(--signal);
+        --paint-blue: #3c73c5;
+        --paint-rust: #b65329;
+        --paint-teal: #058f80;
+        --paint-violet: #7c60bd;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+        --canvas: #121212;
+        --card: #1c1c1c;
+        --sunken: #171717;
+        --strip: #050505;
+        --on-strip: #ededed;
+        --on-strip-2: #8f8f8f;
+        --ink: #ededed;
+        --text-2: #a3a3a3;
+        --rule: #2c2c2c;
+        --rule-strong: #737373;
+        --focus-outline: var(--signal);
+        --focus-halo: transparent;
+        --paint-blue: #588cda;
+        --paint-rust: #cd6f49;
+        --paint-teal: #05a291;
+        --paint-violet: #927ad2;
+      }
+      html,
+      body,
+      #root {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: var(--canvas);
+        color: var(--ink);
+        font: 13px/1.45 'IBM Plex Sans', system-ui, sans-serif;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      .demo {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      .demo-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px;
+        background: var(--strip);
+        color: var(--on-strip);
+      }
+      .demo-bar .title {
+        font: 600 14px 'Space Grotesk Variable', sans-serif;
+        margin-right: 8px;
+      }
+      .demo-bar button {
+        height: 28px;
+        padding: 0 10px;
+        background: #2a2a2a;
+        border: 1px solid #2e2e2e;
+        color: #fff;
+        cursor: pointer;
+      }
+      .demo-bar button[aria-pressed='true'] {
+        background: var(--signal);
+        color: var(--signal-ink);
+        border-color: var(--signal-ink);
+        font-weight: 600;
+      }
+      .demo-bar .status {
+        margin-left: auto;
+        color: var(--on-strip-2);
+        font: 11.5px 'IBM Plex Mono', ui-monospace, monospace;
+      }
+      .demo-split {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+      .demo-list {
+        flex: none;
+        overflow: auto;
+        background: var(--card);
+        padding: 8px;
+        box-sizing: border-box;
+      }
+      .demo-list button {
+        display: block;
+        width: 100%;
+        min-height: 32px;
+        margin: 0 0 4px;
+        padding: 4px 8px;
+        text-align: left;
+        background: var(--card);
+        border: 1px solid var(--rule);
+        border-left: 4px solid var(--p, var(--ink));
+        cursor: pointer;
+      }
+      .demo-list button[aria-pressed='true'] {
+        background: var(--signal);
+        color: var(--signal-ink);
+        border: 1.5px solid var(--signal-ink);
+        border-left-width: 4px;
+      }
+      .demo-divider {
+        flex: 0 0 9px;
+        background: var(--sunken);
+        border-left: 1px solid var(--rule-strong);
+        border-right: 1px solid var(--rule-strong);
+        cursor: col-resize;
+        touch-action: none;
+      }
+      .demo-divider:focus-visible {
+        outline: 2px solid var(--focus-outline);
+        outline-offset: -2px;
+      }
+      .demo-map {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        display: flex;
+      }
+      .demo-tripmap {
+        flex: 1;
+        min-width: 0;
+      }
+      .demo-float {
+        position: absolute;
+        left: 16px;
+        top: 16px;
+        bottom: 16px;
+        width: 280px;
+        z-index: 10;
+        background: var(--card);
+        border: 1px solid var(--ink);
+        box-shadow: var(--float-shadow);
+        padding: 12px;
+        box-sizing: border-box;
+      }
+      @media (max-width: 600px) {
+        .demo-list,
+        .demo-divider {
+          display: none;
+        }
+        .demo-bar .status {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/map/demo.tsx"></script>
+  </body>
+</html>

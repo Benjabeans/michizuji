@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Panels demo: Trip planner</title>
+    <script>
+      // The demo keeps the trip and this device's choices in memory, so it never replaces the
+      // trip the app has saved in this browser, and other tabs never see its edits.
+      (function () {
+        var mine = {};
+        var own = function (k) {
+          return typeof k === 'string' && k.indexOf('trip-planner:') === 0;
+        };
+        var get = Storage.prototype.getItem;
+        var set = Storage.prototype.setItem;
+        var del = Storage.prototype.removeItem;
+        Storage.prototype.getItem = function (k) {
+          return own(k) ? (k in mine ? mine[k] : null) : get.call(this, k);
+        };
+        Storage.prototype.setItem = function (k, v) {
+          if (own(k)) mine[k] = String(v);
+          else set.call(this, k, v);
+        };
+        Storage.prototype.removeItem = function (k) {
+          if (own(k)) delete mine[k];
+          else del.call(this, k);
+        };
+        var theme = new URLSearchParams(location.search).get('theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/panels/settings/demo.tsx"></script>
+  </body>
+</html>

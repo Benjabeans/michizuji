@@ -1,0 +1,16 @@
+[
+ {
+  "geometry": {
+   "coordinates": [
+    139.767197,
+    35.681561
+   ],
+   "type": "Point"
+  },
+  "type": "Feature",
+  "properties": {
+   "addressCode": "",
+   "title": "東京都千代田区丸の内一丁目"
+  }
+ }
+]

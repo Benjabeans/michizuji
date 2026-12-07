@@ -1,0 +1,351 @@
+[
+ {
+  "type": "STOP",
+  "name": "Asakusa",
+  "id": "jp-japan-rail_5561",
+  "lat": 35.70895800000001,
+  "lon": 139.79656999999997,
+  "modes": [
+   "REGIONAL_RAIL",
+   "SUBWAY"
+  ],
+  "importance": 5.069740836916026e-06,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Taito",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Kaminarimon",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Kaminarimon 2",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "ASAKUSA",
+  "id": "jp-japan-rail_8170",
+  "lat": 35.70895800000001,
+  "lon": 139.79656999999997,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 3.567000419479882e-07,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Taito",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Kaminarimon",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Kaminarimon 2",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Asakusa",
+  "id": "jp-tokyo-rail_Asakusa",
+  "lat": 35.710530000000006,
+  "lon": 139.79755999999998,
+  "modes": [
+   "REGIONAL_RAIL",
+   "SUBWAY"
+  ],
+  "importance": 4.135549534112215e-05,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Taito",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Kaminarimon",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Kaminarimon 2",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Asakusa",
+  "id": "jp-tokyo-rail_MIR.TsukubaExpress.Asakusa",
+  "lat": 35.712963,
+  "lon": 139.79227,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 1.3359511285671033e-05,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Taito",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Nishi Asakusa",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "Nishi-Asakusa 2",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Asakusa",
+  "id": "jp-おでかけ北設（設楽町・東栄町・豊根村）_307_01",
+  "lat": 35.16237600000001,
+  "lon": 137.7216,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 2.0360952923681452e-09,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Aichi Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Kitashitara County",
+    "adminLevel": 6.0,
+    "default": false
+   },
+   {
+    "name": "Toyone",
+    "adminLevel": 7.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Asakusa N.",
+  "id": "jp-名阪近鉄バス_267_01",
+  "lat": 35.313103,
+  "lon": 136.61742,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 1.6401216385020234e-08,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Gifu Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Ogaki",
+    "adminLevel": 7.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Asakusa S.",
+  "id": "jp-名阪近鉄バス_268_01",
+  "lat": 35.309216,
+  "lon": 136.61670999999998,
+  "modes": [
+   "BUS"
+  ],
+  "importance": 1.6401216385020234e-08,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Gifu Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Ogaki",
+    "adminLevel": 7.0,
+    "default": true
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Asakusabashi",
+  "id": "jp-japan-rail_6090",
+  "lat": 35.697390000000006,
+  "lon": 139.78632000000002,
+  "modes": [
+   "REGIONAL_RAIL",
+   "SUBWAY"
+  ],
+  "importance": 4.550408903014613e-06,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Taito",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Asakusabashi",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "浅草橋一丁目",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "Asakusabashi",
+  "id": "jp-tokyo-rail_Asakusabashi",
+  "lat": 35.69745,
+  "lon": 139.78516,
+  "modes": [
+   "REGIONAL_RAIL",
+   "SUBWAY"
+  ],
+  "importance": 2.7435760785010643e-05,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Tokyo",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Taito",
+    "adminLevel": 7.0,
+    "default": true
+   },
+   {
+    "name": "Asakusabashi",
+    "adminLevel": 9.0,
+    "default": false
+   },
+   {
+    "name": "浅草橋一丁目",
+    "adminLevel": 10.0,
+    "default": false
+   }
+  ]
+ },
+ {
+  "type": "STOP",
+  "name": "ASAKURA",
+  "id": "jp-japan-rail_10572",
+  "lat": 33.550723999999995,
+  "lon": 133.48827000000003,
+  "modes": [
+   "REGIONAL_RAIL"
+  ],
+  "importance": 8.331804224326333e-08,
+  "areas": [
+   {
+    "name": "Japan",
+    "adminLevel": 2.0,
+    "default": false
+   },
+   {
+    "name": "Kochi Prefecture",
+    "adminLevel": 4.0,
+    "default": false
+   },
+   {
+    "name": "Kōchi",
+    "adminLevel": 7.0,
+    "default": true
+   }
+  ]
+ }
+]

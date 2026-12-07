@@ -1,0 +1,1268 @@
+/* The planner's own layout pieces. Blocks, tags and controls come from styles.css. */
+
+/*
+ * Sliding between days (pan.ts). While the plan slides, each day's cells are shifted together;
+ * the lengths are on the scroller. At rest nothing is shifted, so nothing is its own layer.
+ */
+[data-panning] .pan {
+  transform: translate3d(calc(var(--pan-base, 0px) + var(--pan-x, 0px)), 0, 0);
+  will-change: transform;
+}
+html.is-panning,
+html.is-panning * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+/* The slot under the pointer is for a press, not for a drag across the grid. */
+html.is-panning .tg-slot {
+  display: none;
+}
+/*
+ * The row above the timeline's grid is as tall as the fullest day in it. While the plan slides
+ * it stays as tall as it was, so the hours don't jump when a fuller day starts to come in; it
+ * takes its new height when the slide is over.
+ */
+[data-panning] .tg-shelf {
+  max-height: var(--pan-keep, none);
+  overflow: hidden;
+}
+
+/* While dragging: the row being moved, the copy under the pointer, and the line where it will land. */
+html.is-dragging,
+html.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+[data-drag-source] {
+  opacity: 0.35;
+}
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  margin: 0;
+  pointer-events: none;
+  box-shadow: var(--float-shadow);
+  will-change: transform;
+}
+.drop-line {
+  position: fixed;
+  z-index: 999;
+  height: 2px;
+  background: var(--ink);
+  pointer-events: none;
+}
+/* Square ends, so the line reads as a slot and not a rule. */
+.drop-line::before,
+.drop-line::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  background: var(--ink);
+}
+.drop-line::before {
+  left: 0;
+}
+.drop-line::after {
+  right: 0;
+}
+
+/* Over the timeline: the time the line stands for, on a strip above its left end. */
+.drop-time {
+  position: absolute;
+  left: 8px;
+  bottom: 3px;
+  padding: 1px 6px;
+  background: var(--strip);
+  color: var(--on-strip);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* An empty part of the day, shown only while something is being dragged. */
+.drop-empty {
+  display: grid;
+  min-height: 26px;
+  place-items: center;
+  border: 1px dashed var(--rule-strong);
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+
+/* A backup is indented under its event; keep it inside the column. */
+.cal-list > .cal-block[data-status='backup'] {
+  width: calc(100% - 16px);
+}
+
+/* Rows can be dragged with a mouse from anywhere; a finger uses the grip so the list still scrolls. */
+.cal-block {
+  touch-action: pan-y;
+}
+.cal-grip {
+  display: none;
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  .cal-grip {
+    display: grid;
+    width: 28px;
+    align-self: stretch;
+    margin: -6px -8px -6px 0;
+  }
+}
+
+/* A place with no event yet, in the tray. Dashed like every "not placed" state. */
+.tray-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px dashed var(--rule-strong);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  white-space: nowrap;
+  touch-action: none;
+}
+.tray-chip[data-unpinned] {
+  color: var(--text-2);
+}
+@media (hover: hover) {
+  .tray-chip:hover {
+    border-style: solid;
+    border-color: var(--ink);
+  }
+}
+@media (pointer: coarse) {
+  .tray-chip {
+    height: 36px;
+  }
+}
+
+/* The divider between plan and map. A 9px grab area around a 1px rule. */
+.split-handle {
+  position: relative;
+  z-index: 20;
+  flex: 0 0 1px;
+  width: 1px;
+  background: var(--rule-strong);
+  cursor: col-resize;
+  touch-action: none;
+}
+.split-handle::before {
+  content: '';
+  position: absolute;
+  inset: 0 -4px;
+}
+/* The grip: a short ink bar, centred. */
+.split-handle::after {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: calc(50% - 16px);
+  width: 3px;
+  height: 32px;
+  background: var(--rule-strong);
+}
+.split-handle:hover,
+.split-handle:focus-visible,
+[data-dragging] > .split-handle {
+  background: var(--ink);
+  outline: none;
+}
+.split-handle:hover::after,
+.split-handle:focus-visible::after,
+[data-dragging] > .split-handle::after {
+  background: var(--ink);
+}
+.split-handle:focus-visible::after {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+[data-dragging],
+[data-dragging] * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+/* The map must not swallow the pointer while the divider is dragged across it. */
+[data-dragging] .map-side {
+  pointer-events: none;
+}
+
+/* Placing a pin by hand: the map shows a crosshair until the click. */
+.map-picking canvas,
+.map-picking .maplibregl-canvas-container {
+  cursor: crosshair !important;
+}
+
+/*
+ * Transport: the block between two stops that says how the day gets from one to the next.
+ * It steps in from the stops and hangs off a rule down the left, so the stops read as the
+ * line of the day and the transport as what joins them.
+ *
+ * Kept: solid, the walks and rides listed. Suggested (found without being asked, not saved):
+ * dashed and faint, like every "not placed" state; it comes forward under the pointer or the
+ * keyboard, and when it would make the next stop late. Your own (typed by hand): sunken.
+ */
+.cal-tr {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: auto;
+  min-height: 36px;
+  margin-left: 16px;
+  border: 1px solid var(--rule-strong);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+/* The rule it hangs off, running into the gaps above and below so it meets both stops. */
+.cal-tr::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: -5px;
+  bottom: -5px;
+  border-left: 1px solid var(--rule-strong);
+}
+.cal-tr::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 17px;
+  width: 8px;
+  border-top: 1px solid var(--rule-strong);
+}
+.cal-tr[data-state='suggested'] {
+  border-style: dashed;
+  background: transparent;
+}
+.cal-tr[data-state='suggested']::before,
+.cal-tr[data-state='suggested']::after {
+  border-style: dashed;
+}
+.cal-tr[data-state='suggested'] > .cal-tr-main {
+  opacity: 0.62;
+}
+.cal-tr[data-state='suggested']:focus-within > .cal-tr-main,
+.cal-tr[data-state='suggested'][data-issue] > .cal-tr-main,
+.cal-tr[data-state='suggested'][data-selected] > .cal-tr-main {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .cal-tr:hover {
+    border-color: var(--ink);
+  }
+  .cal-tr[data-state='suggested']:hover > .cal-tr-main {
+    opacity: 1;
+  }
+}
+/* Its route is pointed at on the map: the block answers, so the eye finds it in the plan. */
+.cal-tr[data-lift]:not(:hover) {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.cal-tr[data-state='suggested'][data-lift] > .cal-tr-main {
+  opacity: 1;
+}
+.cal-tr-bare[data-lift] {
+  color: var(--ink);
+  border-left-color: var(--ink);
+}
+.cal-tr[data-state='own'] {
+  background: var(--sunken);
+}
+.cal-tr[data-issue] {
+  border-color: var(--warn);
+}
+/* The one whose panel is open: an ink border and a bar down its edge. It keeps its own fill, so the lines' colours stay readable. */
+.cal-tr[data-selected] {
+  border: 1.5px solid var(--ink);
+  border-style: solid;
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+.cal-tr-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 8px 6px 10px;
+  text-align: left;
+}
+.cal-tr-title {
+  max-width: 100%;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.cal-tr .cal-body {
+  gap: 3px;
+}
+/* The tick that keeps a suggested route. */
+.cal-tr-keep {
+  display: grid;
+  flex: 0 0 30px;
+  place-items: center;
+  border-left: 1px dashed var(--rule-strong);
+  color: var(--text-2);
+}
+.cal-tr-keep:hover,
+.cal-tr-keep:focus-visible {
+  background: var(--sunken);
+  color: var(--ink);
+}
+/* A stretch with nothing to show yet: one slim row, still a way into the panel. */
+.cal-tr-bare {
+  display: block;
+  width: auto;
+  text-align: left;
+}
+.cal-tr-bare[data-selected] {
+  border-left: 2px solid var(--ink);
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .cal-tr-bare:hover {
+    color: var(--ink);
+    border-left-color: var(--ink);
+  }
+}
+
+/* The chain a route is titled by: Walk, then each line as a badge in its own colour. */
+.tr-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 4px;
+  max-width: 100%;
+  font-weight: 600;
+  line-height: 18px;
+}
+.tr-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.tr-arrow {
+  color: var(--rule-strong);
+  font-weight: 400;
+}
+.tr-walk {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 500;
+}
+/* Three dots, the mark the map draws a walk with. */
+.tr-walk::before {
+  content: '';
+  width: 9px;
+  height: 3px;
+  background-image: radial-gradient(circle, var(--text-2) 1.2px, transparent 1.6px);
+  background-size: 4.5px 3px;
+}
+.tr-line {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  overflow: hidden;
+  font: 600 11px/1 var(--ff-display);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* The route to scale: each walk and ride as wide as its minutes. */
+.tr-strip {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 5px;
+  margin: 2px 0 1px;
+}
+.tr-strip > i {
+  display: block;
+  flex: 1 1 0;
+  min-width: 4px;
+}
+.tr-strip > i[data-walk] {
+  background-image: radial-gradient(circle, var(--text-2) 1.3px, transparent 1.7px);
+  background-size: 5px 5px;
+  background-position: left center;
+}
+/* The walks and rides of a kept route, one to a line, each with the mark the map draws it with. */
+.tr-legs {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  margin-top: 2px;
+  padding-top: 3px;
+  border-top: 1px dashed var(--rule);
+}
+.tr-leg {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  padding: 2px 0 2px 12px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.tr-leg::before {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--c, var(--ink));
+}
+.tr-leg[data-walk] {
+  color: var(--text-2);
+}
+.tr-leg[data-walk]::before {
+  background: none;
+  background-image: radial-gradient(circle, var(--text-2) 1.3px, transparent 1.7px);
+  background-size: 4px 6px;
+  background-repeat: repeat-y;
+  background-position: center top;
+}
+.tr-leg > .tr-line {
+  height: 15px;
+  min-width: 15px;
+  align-self: center;
+  font-size: 10px;
+}
+.tr-leg-name {
+  min-width: 0;
+  flex: 1 1 60px;
+  overflow-wrap: anywhere;
+}
+.tr-leg-time {
+  margin-left: auto;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .cal-tr {
+    min-height: 44px;
+  }
+  .cal-tr-keep {
+    flex-basis: 44px;
+  }
+  .cal-tr-bare {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
+@media print {
+  .cal-tr-keep {
+    display: none;
+  }
+  .cal-tr[data-state='suggested'] > .cal-tr-main {
+    opacity: 1;
+  }
+  .tr-line,
+  .tr-strip > i,
+  .tr-leg::before {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* ---- A block's face: title, then category, the person's words and the facts on one line ---- */
+.cal-title {
+  font-weight: 600;
+}
+/* The place's name in local script, after the title. */
+.cal-local {
+  font-weight: 400;
+}
+/*
+ * The line under the title. A 1x10px rule stands before each item; the row is pulled left by
+ * the rule's own width and clipped, so an item that starts a line (the first, or one that
+ * wrapped) shows no rule.
+ */
+.cal-sub {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cal-sub > span {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -9px;
+}
+.cal-sub > span > span {
+  min-width: 0;
+  padding: 0 8px 0 9px;
+  background: linear-gradient(var(--rule-strong), var(--rule-strong)) left center / 1px 10px no-repeat;
+  white-space: nowrap;
+}
+.cal-sub > span > .cal-words {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cal-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+.cal-cat > i {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  background: var(--paint);
+}
+.cal-fact {
+  color: var(--text-2);
+}
+/* No category: grey where the colour would be. */
+.cal-block[data-plain] {
+  border-color: color-mix(in oklab, var(--rule-strong) 55%, var(--card));
+}
+.cal-block[data-plain]::before {
+  background: var(--rule-strong);
+}
+.cal-block[data-plain][data-status='backup']::before {
+  background: repeating-linear-gradient(180deg, var(--rule-strong) 0 4px, transparent 4px 7px);
+}
+/* Nothing set at all: the dashed outline of every "not there yet" state. */
+.cal-block[data-plain='blank'] {
+  background-color: transparent;
+  border: 1px dashed var(--rule-strong);
+}
+.cal-block[data-plain='blank']::before {
+  background: repeating-linear-gradient(180deg, var(--rule-strong) 0 4px, transparent 4px 7px);
+}
+.cal-block[data-plain='blank'] .cal-title {
+  font-weight: 500;
+  color: var(--text-2);
+}
+/* Where the stop number would be, on a block that is not on the map. */
+.cal-num[data-none] {
+  border: 1px dashed var(--rule-strong);
+  background: transparent;
+}
+
+/* ---- Adding to a day: one small capsule per category, then a box to find the place in ---- */
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.add-cap {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px 0 7px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+.add-cap > svg {
+  width: 12px;
+  height: 12px;
+  color: var(--text-2);
+}
+.add-cap > i {
+  width: 7px;
+  height: 7px;
+  background: var(--paint);
+}
+.add-cap[data-plain] {
+  border-style: dashed;
+  color: var(--text-2);
+}
+.add-cap[aria-pressed='true'] {
+  border-style: solid;
+  border-color: var(--signal-ink);
+  background: var(--signal);
+  color: var(--signal-ink);
+}
+.add-cap[aria-pressed='true'] > svg {
+  color: var(--signal-ink);
+}
+@media (hover: hover) {
+  .add-cap:hover {
+    border-style: solid;
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+}
+@media (pointer: coarse) {
+  .add-cap {
+    height: 36px;
+    padding: 0 14px 0 10px;
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .add-cap {
+    transition: none;
+  }
+}
+
+/* The cell at the left of a place search box that says what is being added. */
+.finder-lead {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 45%;
+  padding: 0 8px 0 10px;
+  border-right: 1px solid var(--rule);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+.finder-lead > i {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  background: var(--paint, var(--rule-strong));
+}
+.finder-lead > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-field:focus-within .finder-lead {
+  background: var(--signal);
+  border-right-color: var(--signal-ink);
+  color: var(--signal-ink);
+}
+.search-field:focus-within .finder-lead > i {
+  outline: 1px solid var(--signal-ink);
+}
+
+/*
+ * ---- The timeline: the days against the clock (docs/plan.md §8) ----
+ * One grid: a column of hours, then a column for each day. Its first row holds what has no
+ * time at all; its second is the hours, a minute to a pixel. Everything in a day's column is
+ * placed by timeline.ts, in a box of its own (.tg-item) that the block fills.
+ */
+.tg {
+  display: grid;
+  align-items: stretch;
+}
+/* The row above the grid: blocks with neither a clock time nor a part of the day, and the buttons that add to the day. */
+.tg-shelf-name,
+.tg-shelf {
+  border-bottom: 1px solid var(--rule-strong);
+}
+.tg-shelf-name {
+  padding: 11px 4px 0 6px;
+  border-right: 1px solid var(--rule);
+  font: 600 11px/14px var(--ff-display);
+}
+/* The column of hours stays where it is, over the days as they slide past it. */
+.tg-shelf-name,
+.tg-gutter {
+  position: relative;
+  z-index: 5;
+  background: var(--card);
+}
+.tg-shelf {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 8px 10px;
+  border-right: 1px solid var(--rule);
+}
+.tg-shelf:last-child {
+  border-right: 0;
+}
+/* The drop hint of an empty row takes the place of the add button: the same height, the row's gap included. */
+.tg-shelf .drop-empty {
+  margin-top: 6px;
+}
+@media (pointer: coarse) {
+  .tg-shelf .drop-empty {
+    min-height: 36px;
+  }
+}
+/* A little room above the first hour and under the last, so their labels are whole. */
+.tg-cell {
+  min-width: 0;
+  padding: 10px 0 16px;
+  border-right: 1px solid var(--rule);
+}
+.tg-cell:last-child,
+.tg-lines {
+  border-right: 0;
+}
+.tg-col {
+  position: relative;
+}
+/* The hours, each label centred on its line, and the parts of the day, each named under the line it starts at. */
+.tg-hour {
+  position: absolute;
+  right: 6px;
+  transform: translateY(-50%);
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tg-part {
+  position: absolute;
+  left: 6px;
+  right: 2px;
+  overflow: hidden;
+  font: 600 11px/14px var(--ff-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Hour lines, dotted half hours, and a stronger line where a part of the day starts. */
+.tg-lines {
+  pointer-events: none;
+}
+.tg-lines i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--rule);
+}
+.tg-lines i[data-half] {
+  border-top-style: dotted;
+}
+.tg-lines i[data-part] {
+  border-top-color: var(--rule-strong);
+}
+/* Now: an ink line with the one magenta dot. */
+.tg-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  border-top: 1px solid var(--ink);
+  pointer-events: none;
+}
+.tg-now::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: -4.5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-magenta);
+  box-shadow: 0 0 0 2px var(--card);
+}
+/* The bare grid takes the pointer wherever no block does. The slot under it: a preview ghost that says its time. */
+.tg-slots {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.tg-slot {
+  --hatch: color-mix(in oklab, var(--ink) 10%, transparent);
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 1.5px dashed var(--ink);
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(135deg, var(--hatch) 0 1.5px, transparent 1.5px 6px);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.tg-slot > svg {
+  width: 12px;
+  height: 12px;
+}
+/* A block's box. The block is drawn 2px short of it, so two that meet are two. */
+.tg-item {
+  position: absolute;
+  z-index: 2;
+  min-width: 0;
+  padding: 0 3px 2px;
+}
+.tg-item[data-indent] {
+  padding-left: 19px;
+}
+/* The focus brackets of a block reach past its box: the block with the focus is drawn over its neighbours. */
+.tg-item:focus-within {
+  z-index: 4;
+}
+/* A block set beside another has half the width or less: its title takes the second line, and the number is left to the map. */
+.tg-item[data-kind='event'] {
+  container-type: inline-size;
+}
+@container (max-width: 150px) {
+  .cal-block[data-fit='two'] .cal-sub,
+  .cal-block[data-fit] > .cal-time > small,
+  .cal-block[data-fit] > .cal-num {
+    display: none;
+  }
+  .cal-block[data-fit='two'] .cal-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+/* A third of the width or less: the title alone. Where the block stands says when it is. */
+@container (max-width: 110px) {
+  .cal-block[data-fit] > .cal-time {
+    display: none;
+  }
+  .cal-block[data-fit] {
+    padding-right: 4px;
+  }
+  .cal-block[data-fit] .cal-title {
+    overflow-wrap: break-word;
+  }
+}
+/* Four or five at once: the room goes to the title. */
+@container (max-width: 70px) {
+  .cal-block[data-fit] .cal-sub,
+  .cal-block[data-fit] .cal-meta {
+    display: none;
+  }
+  .cal-block[data-fit] .cal-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    white-space: normal;
+  }
+}
+.tg-item > * {
+  height: 100%;
+}
+
+/*
+ * The edges of a block (resize.ts): a strip along its top and one along its foot, over the
+ * block and a little outside it. Dragging the top changes when it starts, the foot when it
+ * ends. A short bar shows where the pointer is on one. A short block keeps most of itself for
+ * the press that opens it.
+ */
+.tg-item > .tg-resize {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  z-index: 3;
+  height: min(7px, 30%);
+  cursor: ns-resize;
+  touch-action: none;
+}
+.tg-item[data-indent] > .tg-resize {
+  left: 19px;
+}
+.tg-resize[data-edge='start'] {
+  top: -2px;
+}
+.tg-resize[data-edge='end'] {
+  bottom: 0;
+}
+.tg-resize::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 18px;
+  height: 2px;
+  margin-left: -9px;
+  background: var(--ink);
+  opacity: 0;
+}
+.tg-resize[data-edge='start']::after {
+  top: 3px;
+}
+.tg-resize[data-edge='end']::after {
+  bottom: 3px;
+}
+@media (hover: hover) {
+  .tg-resize:hover::after {
+    opacity: 1;
+  }
+}
+/* While an edge is dragged: the block over its neighbours, its bar on, and what the edge now says beside it. */
+.tg-item[data-resizing] {
+  z-index: 6;
+}
+.tg-item[data-resizing] > .cal-block {
+  box-shadow: var(--float-shadow);
+}
+.tg-item[data-resizing='start'] > .tg-resize[data-edge='start']::after,
+.tg-item[data-resizing='end'] > .tg-resize[data-edge='end']::after {
+  opacity: 1;
+}
+.tg-item > .tg-resize-tip {
+  position: absolute;
+  left: 3px;
+  z-index: 4;
+  height: auto;
+  padding: 1px 6px;
+  background: var(--strip);
+  color: var(--on-strip);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tg-item[data-indent] > .tg-resize-tip {
+  left: 19px;
+}
+.tg-resize-tip[data-edge='start'] {
+  bottom: calc(100% + 3px);
+}
+.tg-resize-tip[data-edge='end'] {
+  top: calc(100% + 1px);
+}
+html.is-resizing,
+html.is-resizing * {
+  cursor: ns-resize !important;
+  user-select: none !important;
+}
+html.is-resizing .tg-slot {
+  display: none;
+}
+/* By touch there is no pointer to bring near an edge: the selected block shows a grip on each, big enough for a finger. */
+@media (pointer: coarse) {
+  .tg-item > .tg-resize {
+    display: none;
+  }
+  .tg-item:has(> .cal-block[data-selected]) > .tg-resize {
+    display: block;
+    left: 50%;
+    right: auto;
+    width: 56px;
+    height: 22px;
+    margin-left: -28px;
+  }
+  .tg-item:has(> .cal-block[data-selected]) > .tg-resize[data-edge='start'] {
+    top: -11px;
+  }
+  .tg-item:has(> .cal-block[data-selected]) > .tg-resize[data-edge='end'] {
+    bottom: -9px;
+  }
+  .tg-resize::after {
+    top: 8px;
+    bottom: auto;
+    width: 28px;
+    height: 6px;
+    margin-left: -14px;
+    border: 1.5px solid var(--card);
+    border-radius: 3px;
+    opacity: 1;
+  }
+  .tg-resize[data-edge='start']::after,
+  .tg-resize[data-edge='end']::after {
+    top: 8px;
+    bottom: auto;
+  }
+}
+
+/*
+ * A block that fills a box (data-fit) shows what fits in it: 'tiny' its words on one small
+ * line, 'line' one line, 'two' a second line under the title, 'full' everything, as in the
+ * list. Its parts are clipped one by one, not the block itself, so the focus brackets round it
+ * still show.
+ */
+.cal-block[data-fit] {
+  min-height: 0;
+  gap: 6px;
+  padding: 2px 6px 2px 9px;
+  line-height: 18px;
+}
+.cal-block[data-fit] > .cal-time,
+.cal-block[data-fit] > .cal-body {
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+}
+.cal-block[data-fit] > .cal-time {
+  flex-basis: auto;
+}
+.cal-block[data-fit] > .cal-time:empty {
+  display: none;
+}
+.cal-block[data-fit] > .cal-time > small {
+  line-height: 15px;
+}
+.cal-block[data-fit] > .cal-body {
+  gap: 0;
+}
+.cal-block[data-fit] .cal-sub {
+  flex: 0 0 auto;
+  line-height: 16px;
+}
+.cal-block[data-fit] .cal-num {
+  min-width: 16px;
+  height: 16px;
+  margin-top: 0;
+  font-size: 10px;
+}
+.cal-block[data-fit='tiny'],
+.cal-block[data-fit='line'] {
+  align-items: center;
+}
+.cal-block[data-fit='tiny'] > .cal-time > small,
+.cal-block[data-fit='line'] > .cal-time > small,
+.cal-block[data-fit='tiny'] .cal-sub,
+.cal-block[data-fit='line'] .cal-sub,
+.cal-block[data-fit]:not([data-fit='full']) .cal-meta,
+.cal-block[data-fit]:not([data-fit='full']) .tag {
+  display: none;
+}
+.cal-block[data-fit]:not([data-fit='full']) .cal-title {
+  flex: 0 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-block[data-fit='two'] .cal-sub > span {
+  flex-wrap: nowrap;
+}
+.cal-block[data-fit='two'] .cal-sub > span > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.cal-block[data-fit='tiny'] {
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 11.5px;
+  line-height: 14px;
+}
+.cal-block[data-fit='tiny'] > .cal-time,
+.cal-block[data-fit='tiny'] > .cal-body,
+.cal-block[data-fit='line'] > .cal-time,
+.cal-block[data-fit='line'] > .cal-body {
+  align-self: center;
+}
+.cal-block[data-fit='tiny'] .cal-num {
+  display: none;
+}
+/* In the row above the grid a block is one line. */
+.tg-shelf .cal-block[data-fit] {
+  height: 24px;
+}
+.tg-shelf .cal-tr[data-fit],
+.tg-shelf .cal-tr-bare[data-fit] {
+  height: 18px;
+}
+/* On the grid with no clock time: the block is hollow, where one fixed on the clock is filled. */
+.cal-block[data-loose]:not([data-selected]):not([data-plain='blank']) {
+  background-color: var(--card);
+}
+/* A start and no known end: the foot is left open. */
+.cal-block[data-open-end] {
+  border-bottom-style: dashed;
+}
+@media (pointer: coarse) {
+  .cal-block[data-fit] > .cal-grip {
+    margin: -2px -6px -2px 0;
+  }
+}
+
+/* Transport in its compact form: the route to scale down its left edge, then its chain and how long it takes on one line. */
+.cal-tr[data-fit] {
+  min-height: 0;
+  margin-left: 12px;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 16px;
+}
+.cal-tr[data-fit]::before,
+.cal-tr[data-fit]::after {
+  content: none;
+}
+.cal-tr[data-fit] > .cal-tr-main {
+  align-items: stretch;
+  gap: 6px;
+  padding: 0 6px 0 0;
+}
+/* One line has no room for the route to scale: the words start where it would be. */
+.cal-tr[data-fit='line'] > .cal-tr-main {
+  padding-left: 6px;
+}
+.tg-rail {
+  display: flex;
+  flex: 0 0 4px;
+  flex-direction: column;
+  gap: 1px;
+}
+.tg-rail > i {
+  display: block;
+  flex: 1 1 0;
+  min-height: 2px;
+  background: var(--rule-strong);
+}
+.tg-rail > i[data-walk] {
+  background: none;
+  background-image: radial-gradient(circle, var(--text-2) 1.3px, transparent 1.7px);
+  background-size: 4px 5px;
+  background-position: center top;
+}
+.tg-tr-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tg-tr-line {
+  display: flex;
+  flex: 0 0 16px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 16px;
+  white-space: nowrap;
+}
+.cal-tr[data-fit] .tr-chain {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 16px;
+}
+.cal-tr[data-fit] .tr-step {
+  flex: 0 0 auto;
+}
+/* The rides stand side by side; the arrows between them are left to the full-size block. */
+.cal-tr[data-fit] .tr-arrow {
+  display: none;
+}
+.cal-tr[data-fit] .tr-line {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  font-size: 10px;
+}
+.cal-tr[data-fit] .cal-tr-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tg-tr-len {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.tg-tr-warn {
+  flex: 0 0 auto;
+  color: var(--warn);
+  font-weight: 600;
+}
+.cal-tr[data-fit] .cal-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Too short for words: the strip alone, still a way into the panel. */
+.cal-tr[data-fit='slim'] {
+  border-color: transparent;
+  background: none;
+}
+.cal-tr[data-fit='slim'] .tg-tr-body {
+  display: none;
+}
+.cal-tr[data-fit='slim'][data-selected],
+.cal-tr[data-fit='slim'][data-lift] {
+  border-color: var(--ink);
+}
+@media (hover: hover) {
+  .cal-tr[data-fit='slim']:hover {
+    border-color: var(--ink);
+  }
+}
+.cal-tr-bare[data-fit] {
+  width: calc(100% - 12px);
+  margin-left: 12px;
+  padding: 0 0 0 8px;
+  overflow: hidden;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .cal-tr[data-fit],
+  .cal-tr-bare[data-fit] {
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+@media print {
+  .tg-slots,
+  .tg-now {
+    display: none;
+  }
+  .tg-rail > i {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* On paper: nothing to press, and the category's colour kept. */
+@media print {
+  .add-row,
+  .cal-num[data-none] {
+    display: none;
+  }
+  .cal-cat > i,
+  .cal-block::before {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/*
+ * A flexible time (the event's `flexible`)
+ *
+ * The time is a guide, so it reads quieter than a fixed one. On the timeline the top of the
+ * block, which is the edge that could move, is dashed like the open foot of an event with no end.
+ */
+.cal-block[data-flexible] > .cal-time {
+  font-weight: 400;
+  color: var(--text-2);
+}
+.cal-block[data-fit][data-flexible] {
+  border-top-style: dashed;
+}

@@ -1,0 +1,64 @@
+[
+ {
+  "osm_type": "way",
+  "osm_id": 64747104,
+  "lat": "43.0625537",
+  "lon": "141.3536448",
+  "category": "tourism",
+  "type": "museum",
+  "place_rank": 30,
+  "importance": 0.3592022808514427,
+  "addresstype": "tourism",
+  "name": "Sapporo Clock Tower",
+  "display_name": "Sapporo Clock Tower, Kita-1-jo-Nishi 2-chome, Tanukikoji, Chuo Ward, Sapporo, Ishikari Subprefecture, Hokkaido Prefecture, Hokkaido Region, 060-0001, Japan",
+  "address": {
+   "tourism": "Sapporo Clock Tower",
+   "administrative": "Kita-1-jo-Nishi 2-chome",
+   "hamlet": "Tanukikoji",
+   "suburb": "Chuo Ward",
+   "city": "Sapporo",
+   "subprovince": "Ishikari Subprefecture",
+   "province": "Hokkaido Prefecture",
+   "ISO3166-2-lvl4": "JP-01",
+   "region": "Hokkaido Region",
+   "postcode": "060-0001",
+   "country": "Japan",
+   "country_code": "jp"
+  },
+  "namedetails": {
+   "name": "札幌市時計台",
+   "name:en": "Sapporo Clock Tower",
+   "name:ja": "札幌市時計台"
+  }
+ },
+ {
+  "osm_type": "node",
+  "osm_id": 8701517119,
+  "lat": "36.8077065",
+  "lon": "139.7118865",
+  "category": "tourism",
+  "type": "artwork",
+  "place_rank": 30,
+  "importance": 6.018081940943034e-05,
+  "addresstype": "tourism",
+  "name": "Sapporo Clock Tower",
+  "display_name": "Sapporo Clock Tower, 209-1, Aizunishi-kaido Ave., 鬼怒川温泉大原, Nikkō, Tochigi Prefecture, 321-2522, Japan",
+  "address": {
+   "tourism": "Sapporo Clock Tower",
+   "house_number": "209-1",
+   "road": "Aizunishi-kaido Ave.",
+   "quarter": "鬼怒川温泉大原",
+   "city": "Nikkō",
+   "province": "Tochigi Prefecture",
+   "ISO3166-2-lvl4": "JP-09",
+   "postcode": "321-2522",
+   "country": "Japan",
+   "country_code": "jp"
+  },
+  "namedetails": {
+   "name": "札幌時計台",
+   "name:en": "Sapporo Clock Tower",
+   "name:ja": "札幌時計台"
+  }
+ }
+]

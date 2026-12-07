@@ -1,0 +1,1338 @@
+{
+ "direct": [],
+ "itineraries": [
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:00:00Z",
+     "endTime": "2026-12-28T02:15:00Z",
+     "headsign": "HAKATA",
+     "routeShortName": "のぞみ135号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:00_jp-japan-rail_7278500",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:00:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:15:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:06:00Z",
+       "departure": "2026-12-28T00:07:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:17:00Z",
+       "departure": "2026-12-28T00:18:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:39:00Z",
+       "departure": "2026-12-28T01:41:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:15:00Z",
+     "endTime": "2026-12-28T02:16:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:15:00Z",
+      "departure": "2026-12-28T02:15:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:16:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:00:00Z",
+     "endTime": "2026-12-28T02:15:00Z",
+     "headsign": "HAKATA",
+     "routeShortName": "のぞみ135号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:00_jp-japan-rail_7278500",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:00:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:15:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:06:00Z",
+       "departure": "2026-12-28T00:07:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:17:00Z",
+       "departure": "2026-12-28T00:18:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:39:00Z",
+       "departure": "2026-12-28T01:41:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:15:00Z",
+     "endTime": "2026-12-28T02:16:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:15:00Z",
+      "departure": "2026-12-28T02:15:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:16:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:03:00Z",
+     "endTime": "2026-12-28T02:37:00Z",
+     "headsign": "OKAYAMA",
+     "routeShortName": "ひかり705号",
+     "routeLongName": "",
+     "routeColor": "0000cd",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:03_jp-japan-rail_9892300",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:03:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:37:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:09:00Z",
+       "departure": "2026-12-28T00:10:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:20:00Z",
+       "departure": "2026-12-28T00:21:00Z"
+      },
+      {
+       "name": "MISHIMA",
+       "stopId": "jp-japan-rail_2195",
+       "lat": 35.125877,
+       "lon": 138.91084,
+       "arrival": "2026-12-28T00:45:00Z",
+       "departure": "2026-12-28T00:46:00Z"
+      },
+      {
+       "name": "SHIZUOKA",
+       "stopId": "jp-japan-rail_2207",
+       "lat": 34.97168399999999,
+       "lon": 138.38931000000002,
+       "arrival": "2026-12-28T01:02:00Z",
+       "departure": "2026-12-28T01:07:00Z"
+      },
+      {
+       "name": "HAMAMATSU",
+       "stopId": "jp-japan-rail_2218",
+       "lat": 34.703613000000004,
+       "lon": 137.73494,
+       "arrival": "2026-12-28T01:27:00Z",
+       "departure": "2026-12-28T01:31:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T02:01:00Z",
+       "departure": "2026-12-28T02:03:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:37:00Z",
+     "endTime": "2026-12-28T02:38:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:37:00Z",
+      "departure": "2026-12-28T02:37:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:38:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:09:00Z",
+     "endTime": "2026-12-28T02:21:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ245号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:09_jp-japan-rail_2341610",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:09:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:21:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:16:00Z",
+       "departure": "2026-12-28T00:17:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:28:00Z",
+       "departure": "2026-12-28T00:29:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:45:00Z",
+       "departure": "2026-12-28T01:47:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:21:00Z",
+     "endTime": "2026-12-28T02:22:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:21:00Z",
+      "departure": "2026-12-28T02:21:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:22:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:09:00Z",
+     "endTime": "2026-12-28T02:21:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ245号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:09_jp-japan-rail_2341610",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:09:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:21:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:16:00Z",
+       "departure": "2026-12-28T00:17:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:28:00Z",
+       "departure": "2026-12-28T00:29:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:45:00Z",
+       "departure": "2026-12-28T01:47:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:21:00Z",
+     "endTime": "2026-12-28T02:22:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:21:00Z",
+      "departure": "2026-12-28T02:21:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:22:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:12:00Z",
+     "endTime": "2026-12-28T02:23:00Z",
+     "headsign": "HAKATA",
+     "routeShortName": "のぞみ19号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:12_jp-japan-rail_285760",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:12:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:23:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:18:00Z",
+       "departure": "2026-12-28T00:19:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:30:00Z",
+       "departure": "2026-12-28T00:31:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:48:00Z",
+       "departure": "2026-12-28T01:49:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:23:00Z",
+     "endTime": "2026-12-28T02:24:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:23:00Z",
+      "departure": "2026-12-28T02:23:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:24:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:12:00Z",
+     "endTime": "2026-12-28T02:23:00Z",
+     "headsign": "HAKATA",
+     "routeShortName": "のぞみ19号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:12_jp-japan-rail_285760",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:12:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:23:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:18:00Z",
+       "departure": "2026-12-28T00:19:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:30:00Z",
+       "departure": "2026-12-28T00:31:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:48:00Z",
+       "departure": "2026-12-28T01:49:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:23:00Z",
+     "endTime": "2026-12-28T02:24:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:23:00Z",
+      "departure": "2026-12-28T02:23:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:24:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:18:00Z",
+     "endTime": "2026-12-28T02:29:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ343号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:18_jp-japan-rail_2345570",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:18:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:29:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:24:00Z",
+       "departure": "2026-12-28T00:25:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:36:00Z",
+       "departure": "2026-12-28T00:37:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:54:00Z",
+       "departure": "2026-12-28T01:55:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:29:00Z",
+     "endTime": "2026-12-28T02:30:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:29:00Z",
+      "departure": "2026-12-28T02:29:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:30:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:18:00Z",
+     "endTime": "2026-12-28T02:29:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ343号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:18_jp-japan-rail_2345570",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:18:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:29:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:24:00Z",
+       "departure": "2026-12-28T00:25:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:36:00Z",
+       "departure": "2026-12-28T00:37:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:54:00Z",
+       "departure": "2026-12-28T01:55:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:29:00Z",
+     "endTime": "2026-12-28T02:30:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:29:00Z",
+      "departure": "2026-12-28T02:29:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:30:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:21:00Z",
+     "endTime": "2026-12-28T02:32:00Z",
+     "headsign": "HAKATA",
+     "routeShortName": "のぞみ137号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:21_jp-japan-rail_6756640",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:21:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:32:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:27:00Z",
+       "departure": "2026-12-28T00:28:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:38:00Z",
+       "departure": "2026-12-28T00:39:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:56:00Z",
+       "departure": "2026-12-28T01:58:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:32:00Z",
+     "endTime": "2026-12-28T02:33:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:32:00Z",
+      "departure": "2026-12-28T02:32:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:33:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:21:00Z",
+     "endTime": "2026-12-28T02:32:00Z",
+     "headsign": "HAKATA",
+     "routeShortName": "のぞみ137号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:21_jp-japan-rail_6756640",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:21:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:32:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:27:00Z",
+       "departure": "2026-12-28T00:28:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:38:00Z",
+       "departure": "2026-12-28T00:39:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T01:56:00Z",
+       "departure": "2026-12-28T01:58:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:32:00Z",
+     "endTime": "2026-12-28T02:33:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:32:00Z",
+      "departure": "2026-12-28T02:32:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:33:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:24:00Z",
+     "endTime": "2026-12-28T02:39:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ345号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:24_jp-japan-rail_2345560",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:24:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:39:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:30:00Z",
+       "departure": "2026-12-28T00:31:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:42:00Z",
+       "departure": "2026-12-28T00:43:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T02:04:00Z",
+       "departure": "2026-12-28T02:05:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:39:00Z",
+     "endTime": "2026-12-28T02:40:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:39:00Z",
+      "departure": "2026-12-28T02:39:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:40:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:24:00Z",
+     "endTime": "2026-12-28T02:39:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ345号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:24_jp-japan-rail_2345560",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:24:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:39:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:30:00Z",
+       "departure": "2026-12-28T00:31:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:42:00Z",
+       "departure": "2026-12-28T00:43:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T02:04:00Z",
+       "departure": "2026-12-28T02:05:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:39:00Z",
+     "endTime": "2026-12-28T02:40:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:39:00Z",
+      "departure": "2026-12-28T02:39:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:40:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:30:00Z",
+     "endTime": "2026-12-28T02:44:00Z",
+     "headsign": "HAKATA",
+     "routeShortName": "のぞみ21号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:30_jp-japan-rail_330340",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:30:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:44:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:36:00Z",
+       "departure": "2026-12-28T00:37:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:47:00Z",
+       "departure": "2026-12-28T00:48:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T02:09:00Z",
+       "departure": "2026-12-28T02:10:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:44:00Z",
+     "endTime": "2026-12-28T02:45:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:44:00Z",
+      "departure": "2026-12-28T02:44:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:45:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:30:00Z",
+     "endTime": "2026-12-28T02:44:00Z",
+     "headsign": "HAKATA",
+     "routeShortName": "のぞみ21号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:30_jp-japan-rail_330340",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:30:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:44:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:36:00Z",
+       "departure": "2026-12-28T00:37:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:47:00Z",
+       "departure": "2026-12-28T00:48:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T02:09:00Z",
+       "departure": "2026-12-28T02:10:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:44:00Z",
+     "endTime": "2026-12-28T02:45:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:44:00Z",
+      "departure": "2026-12-28T02:44:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:45:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:33:00Z",
+     "endTime": "2026-12-28T02:48:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ347号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:33_jp-japan-rail_2345530",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:33:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:48:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:39:00Z",
+       "departure": "2026-12-28T00:40:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:50:00Z",
+       "departure": "2026-12-28T00:51:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T02:13:00Z",
+       "departure": "2026-12-28T02:14:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:48:00Z",
+     "endTime": "2026-12-28T02:49:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:48:00Z",
+      "departure": "2026-12-28T02:48:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:49:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "transfers": 0,
+   "legs": [
+    {
+     "mode": "HIGHSPEED_RAIL",
+     "startTime": "2026-12-28T00:33:00Z",
+     "endTime": "2026-12-28T02:48:00Z",
+     "headsign": "SHIN-OSAKA",
+     "routeShortName": "のぞみ347号",
+     "routeLongName": "",
+     "routeColor": "ff0000",
+     "routeType": 101,
+     "agencyName": "JR",
+     "tripId": "20261228_09:33_jp-japan-rail_2345530",
+     "from": {
+      "name": "TOKYO",
+      "stopId": "jp-japan-rail_1748",
+      "lat": 35.68096,
+      "lon": 139.76799,
+      "departure": "2026-12-28T00:33:00Z"
+     },
+     "to": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:48:00Z"
+     },
+     "intermediateStops": [
+      {
+       "name": "SHINAGAWA",
+       "stopId": "jp-japan-rail_1753",
+       "lat": 35.628647,
+       "lon": 139.74006999999997,
+       "arrival": "2026-12-28T00:39:00Z",
+       "departure": "2026-12-28T00:40:00Z"
+      },
+      {
+       "name": "SHIN-YOKOHAMA",
+       "stopId": "jp-japan-rail_1780",
+       "lat": 35.506832,
+       "lon": 139.61757999999998,
+       "arrival": "2026-12-28T00:50:00Z",
+       "departure": "2026-12-28T00:51:00Z"
+      },
+      {
+       "name": "NAGOYA",
+       "stopId": "jp-japan-rail_2396",
+       "lat": 35.16879300000001,
+       "lon": 136.88240000000005,
+       "arrival": "2026-12-28T02:13:00Z",
+       "departure": "2026-12-28T02:14:00Z"
+      }
+     ]
+    },
+    {
+     "mode": "WALK",
+     "startTime": "2026-12-28T02:48:00Z",
+     "endTime": "2026-12-28T02:49:00Z",
+     "distance": 171.0,
+     "from": {
+      "name": "KYOTO",
+      "stopId": "jp-japan-rail_2784",
+      "lat": 34.984607999999994,
+      "lon": 135.75842000000003,
+      "arrival": "2026-12-28T02:48:00Z",
+      "departure": "2026-12-28T02:48:00Z"
+     },
+     "to": {
+      "name": "END",
+      "lat": 34.9858,
+      "lon": 135.7588,
+      "arrival": "2026-12-28T02:49:00Z"
+     }
+    }
+   ]
+  }
+ ]
+}

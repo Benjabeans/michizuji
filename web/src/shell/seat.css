@@ -1,0 +1,54 @@
+/*
+ * Where a menu sits (docs/plan.md §4, "Where a menu sits"). Opening one moves nothing: over the
+ * map it is a card floating on the map's left, in Plan it has a column that is always there.
+ */
+
+/* The card: under the search box and lined up with it, as tall as the menu and no taller than
+   the map. Past that its body scrolls inside. */
+.menu-card {
+  position: absolute;
+  top: 56px;
+  left: 12px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 68px);
+  border: 1px solid var(--ink);
+  background: var(--card);
+  box-shadow: var(--float-shadow);
+  animation: menu-rise 150ms ease-out;
+}
+@keyframes menu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+/* The panel inside is as tall as what it holds, and gives way when the card runs out of map. */
+.menu-card > section {
+  flex: 0 1 auto;
+  height: auto;
+}
+/* While a spot is picked on the map the card folds to its strip, so the map is free. */
+.menu-card[data-folded] > section > :not(:first-child) {
+  display: none;
+}
+
+/* A menu in its seat changes what it shows in place: nothing wipes in. */
+.menu-card .wipe,
+.menu-column .wipe {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-card {
+    animation: none;
+  }
+}
+@media print {
+  .menu-card {
+    display: none;
+  }
+}
