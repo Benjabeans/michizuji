@@ -2,11 +2,11 @@
  * What the screens ask for, in the planner's own terms ("move this event there", "give it a
  * time"). Each one works out the ops and dispatches them; nothing else builds ops by hand.
  */
-import { NO_BOOKING, groupItems, isBackup, keyAtEnd, keyAtIndex, keyForStart, nameOf, newId, ownTransport, ownerKey, partOf, revertOps, transportOf } from '@shared';
+import { NO_BOOKING, applyOp, groupItems, isBackup, keyAtEnd, keyAtIndex, keyForStart, nameOf, newId, ownTransport, ownerKey, partOf, transportOf } from '@shared';
 import type { Booking, Category, DateStr, DayPart, HopOwner, Id, Minutes, Money, Op, Place, RouteLeg, Stay, Transport, TripEvent, TripPatch, TripState } from '@shared';
 import { chainText } from '../routes/names.ts';
 import { notify } from './notify.ts';
-import { useTrip } from './trip.ts';
+import { routesTakenBy, takeBack, useTrip } from './trip.ts';
 import type { DispatchOptions } from './trip.ts';
 import { SPLIT_MIN_WIDTH, useUi } from './ui.ts';
 
@@ -27,20 +27,17 @@ function dispatch(ops: Op | Op[], options?: DispatchOptions): boolean {
  */
 export function notifyUndoable(text: string, before: TripState, restoreLabel: string): void {
   const after = current();
+  // Kept routes the change left behind went in the same step (the store says so, but this
+  // message covers that one), and come back with the same Undo.
+  const gone = routesTakenBy(after);
+  const also = gone.length === 0 ? '' : gone.length === 1 ? `The kept route to ${gone[0]} no longer fits, so it went too.` : `${gone.length} kept routes no longer fit, so they went too.`;
   notify({
-    text,
-    action: {
-      label: 'Undo',
-      run: () => {
-        const store = useTrip.getState();
-        if (store.state === after && store.past.at(-1)?.state === before) store.undo();
-        else store.dispatch(revertOps(before, after), { label: restoreLabel });
-      },
-    },
+    text: also ? `${text}${/[.!?]$/.test(text) ? '' : '.'} ${also}` : text,
+    action: { label: 'Undo', run: () => takeBack(before, after, restoreLabel) },
   });
 }
 
-/** How an event's time is set: a fixed time, a part of the day, or left open. */
+/** How an event's time is set: a clock time ('fixed', whether that time is a fixed or a flexible one), a part of the day, or left open. */
 export type When =
   | { kind: 'fixed'; start: Minutes; end: Minutes | null }
   | { kind: 'part'; partId: Id }
@@ -107,7 +104,7 @@ export function placeEvent(id: Id, newPlace: Partial<Place> & { name: string }):
 }
 
 /** A field edit from the panel. Typing in one field merges into a single undo step. */
-export function patchEvent(id: Id, patch: Partial<Omit<TripEvent, 'id' | 'onward'>>, field?: string): void {
+export function patchEvent(id: Id, patch: Partial<Omit<TripEvent, 'id' | 'inbound'>>, field?: string): void {
   dispatch({ t: 'event.patch', id, patch }, { label: 'Edit event', merge: field ? `event:${id}:${field}` : undefined });
 }
 
@@ -120,6 +117,8 @@ export function setWhen(id: Id, when: When): void {
   let next: TripEvent;
   if (when.kind === 'fixed') {
     next = { ...ev, start: when.start, end: when.end };
+    // A first time is a flexible one, until the person says it is fixed.
+    if (ev.start === null) next.flexible = true;
   } else if (when.kind === 'part') {
     next = { ...ev, start: null, end: null, partId: when.partId, estMin: length };
   } else {
@@ -136,7 +135,7 @@ export function setWhen(id: Id, when: When): void {
 /** Saves the transport of a stretch, or with null takes it away. True when something changed. */
 export function setTransport(owner: HopOwner, transport: Transport | null, options?: DispatchOptions): boolean {
   return dispatch(
-    owner.kind === 'event' ? { t: 'event.patch', id: owner.id, patch: { onward: transport } } : { t: 'day.patch', date: owner.date, patch: { onward: transport } },
+    owner.kind === 'event' ? { t: 'event.patch', id: owner.id, patch: { inbound: transport } } : { t: 'day.patch', date: owner.date, patch: { outbound: transport } },
     options,
   );
 }
@@ -161,9 +160,10 @@ export interface PickedRoute {
 }
 
 /**
- * Keeps a route as the stretch's transport. From then on it holds its times: the plan can
- * move around it, and it says so when it no longer fits. What was typed for the stretch
- * before (cost, booking, notes) stays.
+ * Keeps a route as the stretch's transport. It holds its times until the stop it is for is
+ * moved, or the stop before is no longer where it leaves from: then it is taken away and the
+ * stretch follows the plan again (kept.ts in shared; one with a booking stays, and says what
+ * is wrong). What was typed for the stretch before (cost, booking, notes) stays.
  */
 export function keepRoute(owner: HopOwner, picked: PickedRoute, options: { quiet?: boolean } = {}): boolean {
   const before = current();
@@ -181,7 +181,7 @@ export function keepRoute(owner: HopOwner, picked: PickedRoute, options: { quiet
     notes: prev?.notes ?? '',
   };
   if (!setTransport(owner, transport, { label: 'Keep route' })) return false;
-  if (!options.quiet) notifyUndoable(picked.keep ? 'Route kept. It holds its times from now on.' : 'Kept with the route\'s times.', before, 'Take back the route');
+  if (!options.quiet) notifyUndoable(picked.keep ? 'Route kept. It stays until its stop is moved.' : 'Kept with the route\'s times.', before, 'Take back the route');
   return true;
 }
 
@@ -333,8 +333,10 @@ export function duplicateEvent(id: Id): Id | null {
   const state = current();
   const ev = state.events[id];
   if (!ev) return null;
-  // A copy is never booked: the booking belongs to the original.
-  const copy: TripEvent = { ...ev, id: newId('ev'), booking: NO_BOOKING };
+  // A copy is never booked: the booking belongs to the original. So does the way there: the
+  // copy comes right after the original, at the same place.
+  const { inbound: _way, ...own } = ev;
+  const copy: TripEvent = { ...own, id: newId('ev'), booking: NO_BOOKING };
   const group = groupItems(state, ev.date, partOf(state, ev)?.id ?? null);
   const at = group.findIndex((it) => it.event.id === (ev.backupOf ?? ev.id));
   if (!isBackup(state, ev)) copy.pos = keyAtIndex(group, at + 1);
@@ -459,6 +461,24 @@ export function patchPlace(id: Id, patch: Partial<Omit<Place, 'id'>>, field?: st
   dispatch({ t: 'place.patch', id, patch }, { label: 'Edit place', merge: field ? `place:${id}:${field}` : undefined });
 }
 
+/**
+ * Gives a place its first name, found for it after it was added (by what is at its spot), as
+ * if it had come with the place: in the trip as it is now, and in every step of the history
+ * that has the place still unnamed at the same spot. It is no step of its own, so one undo
+ * takes back the place, and whatever was added with it, name and all; whatever can be redone
+ * still can; and typing that is going on stays one step. A local name the place already has
+ * is kept.
+ */
+export function nameNewPlace(id: Id, name: string, nameLocal: string): void {
+  const spot = useTrip.getState().state?.places[id];
+  if (!spot) return;
+  useTrip.getState().backfill((s) => {
+    const place = s.places[id];
+    if (!place || place.name.trim() !== '' || place.lat !== spot.lat || place.lng !== spot.lng) return s;
+    return applyOp(s, { t: 'place.patch', id, patch: { name, nameLocal: place.nameLocal || nameLocal } });
+  });
+}
+
 export function deletePlace(id: Id): void {
   const before = current();
   const place = before.places[id];
@@ -468,6 +488,24 @@ export function deletePlace(id: Id): void {
   if (ui.panel?.kind === 'place' && ui.panel.id === id) ui.openPanel(null);
   if (ui.pinFor === id) ui.setPinFor(null);
   notifyUndoable(`Deleted ${place.name || 'the place'}`, before, 'Restore place');
+}
+
+/**
+ * Lets go of a place that was put on the map and then left as it came: with no name, and
+ * nothing using it. True when it went. The message has an Undo, as for any place taken away;
+ * `quiet` says nothing, for a trip that is being closed. False with no trip open.
+ */
+export function dropBlankPlace(id: Id, options: { quiet?: boolean } = {}): boolean {
+  const before = useTrip.getState().state;
+  const place = before?.places[id];
+  if (!before || !place || place.name.trim() !== '') return false;
+  const used = Object.values(before.events).some((e) => e.placeId === id) || Object.values(before.stays).some((s) => s.placeId === id);
+  if (used || !dispatch({ t: 'place.delete', id }, { label: 'Delete place' })) return false;
+  const ui = useUi.getState();
+  if (ui.panel?.kind === 'place' && ui.panel.id === id) ui.openPanel(null);
+  if (ui.pinFor === id) ui.setPinFor(null);
+  if (!options.quiet) notifyUndoable('The new place had no name, so it was not kept.', before, 'Restore place');
+  return true;
 }
 
 /** Turns a candidate place into an event on a day. */
@@ -513,6 +551,13 @@ export function addPlaceForStay(stayId: Id): Id | null {
     ],
     { label: 'Add place' },
   );
+  return place.id;
+}
+
+/** Puts a stay at a place the trip doesn't have yet: the place and the change go in as one step. */
+export function placeStay(id: Id, newPlace: Partial<Place> & { name: string }): Id {
+  const place = { ...blankPlace(newPlace.name), ...newPlace };
+  dispatch([{ t: 'place.put', place }, { t: 'stay.patch', id, patch: { placeId: place.id } }], { label: 'Edit stay' });
   return place.id;
 }
 

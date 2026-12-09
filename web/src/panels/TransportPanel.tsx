@@ -126,7 +126,7 @@ function TransportSheet({
     face: transport ? (
       <RouteFace way={savedWay(transport)} clock={clock} />
     ) : hop && need && view.state === 'found' ? (
-      <RouteFace way={suggestedWay(view.travel, { rough: need.rough, arriveBy: need.query.arriveBy }, hop.arriveBy)} clock={clock} />
+      <RouteFace way={suggestedWay(view.travel, { rough: need.rough, arriveBy: need.query.arriveBy }, hop.arriveBy, hop.leaveAt)} clock={clock} />
     ) : (
       hop && <NothingFace km={hop.km} text={nothingText(auto, view.state)} />
     ),
@@ -201,7 +201,7 @@ function TransportSheet({
           <Notice tone="warn" title={issueText(issue, hop.fromName)}>
             {issue.kind === 'moved'
               ? 'A stop on one side of this route was moved, added or taken away since it was kept, so it no longer runs between these two. Pick a route again below, or go back to the suggested one.'
-              : 'Kept transport holds its times while the plan moves around it. Pick another below, or change the stops on either side.'}
+              : 'This transport keeps its times while the plan moves around it. Pick another below, or change the stops on either side.'}
           </Notice>
         )}
         {!hop && (loose?.end === 'arrive' || loose?.end === 'leave') && (
@@ -212,7 +212,7 @@ function TransportSheet({
         )}
         {!hop && loose?.end !== 'arrive' && loose?.end !== 'leave' && (
           <Notice tone="warn" title="This transport is not between two stops">
-            The stop it left from has no place on the map any more, or the day has no stops. It is kept so nothing typed is lost: put the stop back on the map, or remove this.
+            The stop it goes to has no place on the map any more, or the day has no stops. It is kept so nothing typed is lost: put the stop back on the map, or remove this.
           </Notice>
         )}
         <SubBlock sub={route} open={routeOpen} uid={uid} onToggle={() => toggle(route)} />

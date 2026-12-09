@@ -60,11 +60,13 @@ test('changing "When" moves the row between a fixed time, a part of the day and 
   await expect(rowTitles(part(day1, 'Evening'))).toHaveText([TITLE.pontocho]);
   await expect(chip('Any time')).toHaveAttribute('aria-pressed', 'true');
 
-  // A time typed again: the row goes where the clock puts it, ahead of the 10:00 arrival.
+  // A time typed again: the row goes where the clock puts it, ahead of the 10:00 arrival. Given
+  // to an event with no time, it is a flexible one.
   await start.fill('9:15');
   await start.press('Enter');
   await expect(rowTitles(part(day1, 'Morning'))).toHaveText([TITLE.nijo, TITLE.arrive]);
-  await expect(eventRow(day1, NAME.nijo)).toHaveAccessibleName(/^Nijo Castle, Activity, at 09:15/);
+  await expect(eventRow(day1, NAME.nijo)).toHaveAccessibleName(/^Nijo Castle, Activity, around 09:15/);
+  await expect(when.getByRole('checkbox', { name: 'Flexible' })).toBeChecked();
   await expect(part(day1, 'Any time')).toHaveCount(0);
   await expect(chip('Any time')).toHaveAttribute('aria-pressed', 'false');
 });

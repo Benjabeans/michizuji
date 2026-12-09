@@ -7,12 +7,15 @@ import { notify } from '../store/notify.ts';
 import { tripFileOf, useTrip } from '../store/trip.ts';
 import { resolvedTheme, useUi } from '../store/ui.ts';
 import type { Layout } from '../store/ui.ts';
-import { IconButton, Menu, MenuDivider, MenuItem, Readout, Segmented } from '../ui/index.ts';
+import { IconButton, Menu, MenuDivider, MenuItem, Readout, Segmented, dismissProblems } from '../ui/index.ts';
 
 async function openAnother() {
   try {
     const file = await pickTripFile();
-    if (file) useTrip.getState().open(file);
+    if (!file) return;
+    useTrip.getState().open(file);
+    // A file that would not open before has been put right: what was wrong with it no longer is.
+    dismissProblems();
   } catch (err) {
     notify({ text: err instanceof Error ? err.message : 'Could not open that file', tone: 'error' });
   }

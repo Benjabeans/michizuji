@@ -696,6 +696,36 @@ html.is-dragging * {
   z-index: 5;
   background: var(--card);
 }
+/*
+ * The row above the grid stays in sight under the day headings while the hours scroll under
+ * it (--plan-head-h is the headings' height, set by PlanPane): the grid holds the whole day,
+ * so it always scrolls. Over the blocks on the grid, whatever they are doing.
+ */
+.tg-shelf-name,
+.tg-shelf {
+  position: sticky;
+  top: var(--plan-head-h, 0px);
+}
+/*
+ * What takes the focus under the pinned rows is scrolled clear of them (--plan-pin-h is their
+ * height, set by PlanPane). On what is focused, not as padding on the scroller: padding would
+ * also pull the plan up whenever something in the pinned rows themselves took the focus.
+ */
+.tg-cell :is(button, a, input, [tabindex]),
+.pan > [data-drop-column] :is(button, a, input, textarea, [tabindex]) {
+  scroll-margin-top: var(--plan-pin-h, 0px);
+}
+/* A day with a great deal in the row scrolls it by itself, so the row never takes the grid's room. */
+.tg-shelf {
+  z-index: 7;
+  max-height: min(40vh, 264px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: var(--card);
+}
+.tg-shelf-name {
+  z-index: 8;
+}
 .tg-shelf {
   display: flex;
   min-width: 0;
@@ -729,7 +759,7 @@ html.is-dragging * {
 .tg-col {
   position: relative;
 }
-/* The hours, each label centred on its line, and the parts of the day, each named under the line it starts at. */
+/* The hours, each label centred on its line. */
 .tg-hour {
   position: absolute;
   right: 6px;
@@ -740,16 +770,7 @@ html.is-dragging * {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.tg-part {
-  position: absolute;
-  left: 6px;
-  right: 2px;
-  overflow: hidden;
-  font: 600 11px/14px var(--ff-display);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Hour lines, dotted half hours, and a stronger line where a part of the day starts. */
+/* Hour lines and dotted half hours. */
 .tg-lines {
   pointer-events: none;
 }
@@ -761,9 +782,6 @@ html.is-dragging * {
 }
 .tg-lines i[data-half] {
   border-top-style: dotted;
-}
-.tg-lines i[data-part] {
-  border-top-color: var(--rule-strong);
 }
 /* Now: an ink line with the one magenta dot. */
 .tg-now {

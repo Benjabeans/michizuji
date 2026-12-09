@@ -47,10 +47,11 @@ test('the first day can say how it gets to its first stop from outside the plan,
   await expect(row).toHaveAccessibleName(`Transport: Nozomi 7 from Tokyo. Arriving at ${PLACE.station.name}, 2 h 15`);
   await expect(dayColumn(page, DAY1).getByRole('button', { name: /^Transport: / })).toHaveCount(1);
   await expect(dayColumn(page, DAY1).getByRole('button', { name: /^Transport: |^Arrive at Kyoto Station,/ }).first()).toHaveAccessibleName(/^Transport: Nozomi 7/);
-  // It belongs to the day, not to any stop.
+  // It is how the day gets to its first stop, so it belongs to that stop, not to the day.
   await expect
-    .poll(async () => (await savedTrip(page))?.days[DAY1]?.onward)
+    .poll(async () => (await savedTrip(page))?.events[EVENT.arrive.id]?.inbound)
     .toMatchObject({ kind: 'own', title: 'Nozomi 7 from Tokyo', start: 7 * 60 + 33, end: 9 * 60 + 48, route: null });
+  expect((await savedTrip(page))?.days[DAY1]?.outbound).toBeUndefined();
 
   // The day panel's button now says what it is.
   await page.getByRole('button', { name: 'Edit Mon 7' }).click();
@@ -63,7 +64,7 @@ test('the first day can say how it gets to its first stop from outside the plan,
   await expect(toast(page, /^Removed\./)).toBeVisible();
   await expect(row).toHaveCount(0);
   await expect(sheet).toHaveAccessibleName(`Transport Arriving at ${PLACE.station.name}`);
-  await expect.poll(async () => (await savedTrip(page))?.days[DAY1]?.onward).toBeUndefined();
+  await expect.poll(async () => (await savedTrip(page))?.events[EVENT.arrive.id]?.inbound).toBeUndefined();
 });
 
 test('an end of the day with nothing typed has an empty Route, open on its fields, and no stamp', async ({ page }) => {
@@ -100,7 +101,7 @@ test('an end of the day with nothing typed has an empty Route, open on its field
   await expect(subFace(sheet, 'Booking')).toHaveAccessibleName('Booking, nothing set');
 });
 
-test('the last day can say how it leaves its last stop, kept with that stop', async ({ page }) => {
+test('the last day can say how it leaves its last stop, kept with the day', async ({ page }) => {
   await showDay(page, DAY4);
   await page.getByRole('button', { name: 'Edit Thu 10' }).click();
   const day = panel(page, 'Day');
@@ -119,10 +120,11 @@ test('the last day can say how it leaves its last stop, kept with that stop', as
   const row = endRow(page, 'Haruka to Kansai Airport');
   await expect(row).toHaveAccessibleName(`Transport: Haruka to Kansai Airport. Leaving ${PLACE.station.name}, 1 h 15`);
   await expect(dayColumn(page, DAY4).getByRole('button', { name: /^Transport: / })).toHaveCount(1);
+  // No stay that night: it is the day's last stretch, which belongs to the day.
   await expect
-    .poll(async () => (await savedTrip(page))?.events[EVENT.depart.id]?.onward)
+    .poll(async () => (await savedTrip(page))?.days[DAY4]?.outbound)
     .toMatchObject({ kind: 'own', title: 'Haruka to Kansai Airport', start: 12 * 60 + 16, end: 13 * 60 + 31, route: null });
-  expect((await savedTrip(page))?.days[DAY4]?.onward).toBeUndefined();
+  expect((await savedTrip(page))?.events[EVENT.depart.id]?.inbound).toBeUndefined();
 
   // The block opens its panel again, and the plan keeps its day in view.
   await row.click();
@@ -130,7 +132,7 @@ test('the last day can say how it leaves its last stop, kept with that stop', as
   await expect(row).toBeVisible();
   await sheet.getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(row).toHaveCount(0);
-  await expect.poll(async () => (await savedTrip(page))?.events[EVENT.depart.id]?.onward).toBeUndefined();
+  await expect.poll(async () => (await savedTrip(page))?.days[DAY4]?.outbound).toBeUndefined();
 });
 
 // A panel used to take room from the plan, so opening the last day's panel paged the plan to

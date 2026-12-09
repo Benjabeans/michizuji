@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { TripEvent, TripFile } from '@shared';
 import { DAY1, DAY2, DAY3, DAY4, EVENT, NAME, tripFile } from './fixture.ts';
-import { dayName, eventRow, openPlanner, panel, savedTrip } from './helpers.ts';
+import { bringToMiddle, calmBand, dayName, eventRow, openPlanner, panel, savedTrip } from './helpers.ts';
 import { expect, test } from './test.ts';
 import { hm } from './transit-stub.ts';
 
@@ -67,23 +67,15 @@ async function saved(page: Page, id: string): Promise<{ start: number | null; en
   return { start: ev.start, end: ev.end, estMin: ev.estMin };
 }
 
-/** The stretch of the screen where the grid shows and a drag does not scroll the plan: under the sticky day headers, above the bottom edge. */
-async function calmBand(page: Page): Promise<{ top: number; bottom: number }> {
-  return scroller(page).evaluate((box) => ({
-    top: box.querySelector(':scope > .sticky')!.getBoundingClientRect().bottom + 4,
-    // plan/drag.ts scrolls while the pointer is within 56px of the scroller's edges.
-    bottom: box.getBoundingClientRect().bottom - 60,
-  }));
-}
-
-/** Scrolls the plan so that `target` is in the middle of that stretch, or as near as the plan scrolls. */
-async function bringIn(page: Page, target: Locator): Promise<void> {
+/**
+ * Scrolls the plan so that `target`, and the pull of `dy` px from it, are in the middle of the
+ * grid in view: clear of the pinned day headings and "Any time" row, and of the stretches near
+ * the edges where a pull scrolls the plan (`calmBand` in helpers.ts), or as near as the plan scrolls.
+ */
+async function bringIn(page: Page, target: Locator, dy = 0): Promise<void> {
   await expect(target).toBeAttached();
   const box = (await target.boundingBox())!;
-  await scroller(page).evaluate((s, y) => {
-    const head = s.querySelector(':scope > .sticky')!.getBoundingClientRect().bottom;
-    s.scrollTop += y - (head + s.getBoundingClientRect().bottom) / 2;
-  }, box.y + box.height / 2);
+  await bringToMiddle(page, box.y + box.height / 2 + dy / 2);
 }
 
 /** Notes, from now on, whether the html element was ever marked is-resizing, is-dragging or is-panning, and whether the plan ever slid. */
@@ -104,12 +96,12 @@ async function seen(page: Page): Promise<{ classes: string[]; panning: boolean }
 }
 
 /**
- * Presses the mouse on an edge of a block, in the middle of its strip, with the edge brought
- * into the calm part of the plan first. Returns where it pressed.
+ * Presses the mouse on an edge of a block, in the middle of its strip, with the edge (and a pull
+ * of `dy` px from it) brought into the calm part of the plan first. Returns where it pressed.
  */
-async function grab(page: Page, item: Locator, edge: Edge): Promise<Point> {
+async function grab(page: Page, item: Locator, edge: Edge, dy = 0): Promise<Point> {
   const strip = edgeOf(item, edge);
-  await bringIn(page, strip);
+  await bringIn(page, strip, dy);
   const box = (await strip.boundingBox())!;
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   // Nothing else is drawn over the strip there.
@@ -126,7 +118,7 @@ async function pullTo(page: Page, at: Point, dy: number, dx = 0): Promise<void> 
 
 /** Drags an edge of a block by `dy` pixels (minutes) and lets go. */
 async function pull(page: Page, item: Locator, edge: Edge, dy: number): Promise<void> {
-  const at = await grab(page, item, edge);
+  const at = await grab(page, item, edge, dy);
   const band = await calmBand(page);
   expect(at.y + dy, 'the pull stays where the plan does not scroll').toBeGreaterThanOrEqual(band.top);
   expect(at.y + dy, 'the pull stays where the plan does not scroll').toBeLessThanOrEqual(band.bottom);
@@ -243,13 +235,22 @@ test.describe('dragging an edge', () => {
     await expect.poll(() => saved(page, 'ev-arrive')).toEqual({ start: h(10), end: h(10, 15), estMin: null });
   });
 
-  test('neither edge goes off the grid: the top stops at its first hour, the foot at midnight', async ({ page }) => {
-    // The grid starts at six; the hike starts at half past seven.
+  test('neither edge goes off the grid: the top stops at the midnight the day starts at, the foot at the one it ends at', async ({ page }) => {
+    // The hike starts at half past seven. Its top held just under the pinned rows, the plan
+    // scrolls up to its top, midnight, and the top follows; pulled on over the pinned rows,
+    // where nothing scrolls, it stops at midnight.
     const inari = block(page, DAY3, NAME.inari);
-    await pull(page, itemOf(page, DAY3, NAME.inari), 'start', -140);
-    await expect(inari).toHaveAccessibleName(/, at 06:00,/);
+    const hike = itemOf(page, DAY3, NAME.inari);
+    const top = await grab(page, hike, 'start');
+    const band = await calmBand(page);
+    await page.mouse.move(top.x, band.pinned + 20, { steps: 6 });
+    await expect.poll(() => scroller(page).evaluate((s) => s.scrollTop)).toBe(0);
+    await page.mouse.move(top.x, band.pinned - 10, { steps: 2 });
+    await expect(tipOf(hike)).toHaveText('00:00');
+    await page.mouse.up();
+    await expect(inari).toHaveAccessibleName(/, at 00:00,/);
     await expect(endOf(inari)).toHaveText('09:30');
-    await expect.poll(() => saved(page, 'ev-inari')).toEqual({ start: h(6), end: h(9, 30), estMin: null });
+    await expect.poll(() => saved(page, 'ev-inari')).toEqual({ start: 0, end: h(9, 30), estMin: null });
 
     // The walk ends at a quarter past eleven; the plan is scrolled to its end, so the pointer
     // can go below midnight without scrolling it further.

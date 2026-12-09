@@ -62,6 +62,43 @@ export async function showDay(page: Page, date: string): Promise<Locator> {
   return column;
 }
 
+/** The plan's scroller, which a drag near its top or bottom also scrolls: the list, or the timeline. */
+export function planScroller(page: Page): Locator {
+  return page.locator('[data-drag-scroll]');
+}
+
+/**
+ * The stretch of the screen where the plan shows clear of what stays pinned at its top
+ * (`[data-pinned]`: the day headings and, on the timeline, the "Any time" row), and where a
+ * drag holds the plan still. plan/drag.ts scrolls up while the pointer is within 56px of the
+ * scroller's top or within 56px under the pinned rows, and down within 56px of its bottom.
+ * `pinned` is where the pinned rows end.
+ */
+export async function calmBand(page: Page): Promise<{ pinned: number; top: number; bottom: number }> {
+  return planScroller(page).evaluate((s) => {
+    const box = s.getBoundingClientRect();
+    const pinned = Math.max(box.top, ...[...s.querySelectorAll('[data-pinned]')].map((el) => el.getBoundingClientRect().bottom));
+    return { pinned, top: pinned + 60, bottom: box.bottom - 60 };
+  });
+}
+
+/** Scrolls the plan so that what is now `y` px down the screen is halfway down the plan under its pinned rows, or as near as the plan scrolls. */
+export async function bringToMiddle(page: Page, y: number): Promise<void> {
+  await planScroller(page).evaluate((s, at) => {
+    const box = s.getBoundingClientRect();
+    const pinned = Math.max(box.top, ...[...s.querySelectorAll('[data-pinned]')].map((el) => el.getBoundingClientRect().bottom));
+    s.scrollTop += at - (pinned + box.bottom) / 2;
+  }, y);
+}
+
+/** Scrolls the timeline so that a time of day is halfway down the grid in view, under the pinned rows, at whatever scale it is zoomed to. */
+export async function scrollToTime(page: Page, minutes: number): Promise<void> {
+  const col = page.locator('.tg-col[data-drop-time]').first();
+  const box = (await col.boundingBox())!;
+  const px = Number((await col.getAttribute('data-px')) ?? 1);
+  await bringToMiddle(page, box.y + (minutes - Number(await col.getAttribute('data-from'))) * px);
+}
+
 /** A part of the day inside a column ("Morning", "Any time"). */
 export function part(column: Locator, name: string): Locator {
   return column.getByRole('region', { name, exact: true });
@@ -175,20 +212,25 @@ export interface MapHit {
  * Answers the map search (Photon) from the test: `find` says what each query finds (nothing by
  * default). Returns the requests, as they are made. The add box and the menu's Place field ask
  * it a moment after two characters are typed.
+ *
+ * Photon's reverse endpoint (`/reverse`, asked what is at a point, for a place added on the map
+ * with no name) is answered by `at`: the named things there, as shops (nothing by default).
  */
-export async function stubMapSearch(page: Page, find: (q: string) => MapHit[] = () => []): Promise<URL[]> {
+export async function stubMapSearch(page: Page, find: (q: string) => MapHit[] = () => [], at: (point: { lat: number; lng: number }) => MapHit[] = () => []): Promise<URL[]> {
   const asked: URL[] = [];
   await page.route('https://photon.komoot.io/**', async (route) => {
     const url = new URL(route.request().url());
     asked.push(url);
     const inLocal = url.searchParams.get('lang') === 'default';
-    const features = find(url.searchParams.get('q') ?? '').map((hit, i) => ({
+    const reverse = url.pathname === '/reverse';
+    const hits = reverse ? at({ lat: Number(url.searchParams.get('lat')), lng: Number(url.searchParams.get('lon')) }) : find(url.searchParams.get('q') ?? '');
+    const features = hits.map((hit, i) => ({
       type: 'Feature',
       properties: {
         osm_type: 'N',
         osm_id: 9000 + i,
-        osm_key: 'tourism',
-        osm_value: 'attraction',
+        // What a reverse lookup takes for a place: a shop or the like, not a road or an area.
+        ...(reverse ? { osm_key: 'amenity', osm_value: 'cafe', type: 'house' } : { osm_key: 'tourism', osm_value: 'attraction' }),
         name: inLocal ? (hit.local ?? hit.name) : hit.name,
         city: 'Kyoto',
         country: 'Japan',

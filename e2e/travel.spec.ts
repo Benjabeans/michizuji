@@ -36,21 +36,23 @@ test('the plan shows the way between stops, and to and from the stay, without be
     `Transport to ${PLACE.kiyomizu.name}, suggested: ${SUBWAY.chain}, about ${length}, from ${STAY.lantern.name}`,
   );
   await expect(day2.getByRole('button', { name: `Keep this route to ${PLACE.kiyomizu.name}` })).toHaveCount(0);
-  // To lunch at 12:00. The stroll before it has no place, so the plan can't say when the
-  // stretch starts: the way is the one that gets there in time.
+  // A way is timed for the stop it goes to: to lunch at 12:00, the way that gets there in time.
   await expect(transportRow(day2, PLACE.nishiki.name)).toHaveAccessibleName(`Transport to ${PLACE.nishiki.name}, suggested: ${SUBWAY.chain}, ${length}, ${arriving(h(12))}`);
-  // On from lunch, leaving when it ends; and back to the stay after the last stop.
-  await expect(transportRow(day2, PLACE.gion.name)).toHaveAccessibleName(`Transport to ${PLACE.gion.name}, suggested: ${SUBWAY.chain}, ${length}, ${leaving(h(13))}`);
+  // On from lunch, the way that gets to tea by 15:00 (not the one leaving when lunch ends at 13:00).
+  await expect(transportRow(day2, PLACE.gion.name)).toHaveAccessibleName(`Transport to ${PLACE.gion.name}, suggested: ${SUBWAY.chain}, ${length}, ${arriving(h(15))}`);
+  // Back to the stay after the last stop, which has no start of its own: leaving when tea ends.
   await expect(transportRow(day2, STAY.lantern.name)).toHaveAccessibleName(`Transport to ${STAY.lantern.name}, suggested: ${SUBWAY.chain}, ${length}, ${leaving(h(16))}`);
   await expect(day2.getByRole('button', { name: `Keep this route to ${PLACE.gion.name}` })).toBeVisible();
-  // Travel comes out of the free time after lunch: two hours, less the 25 minutes until it gets in.
+  // Travel comes out of the free time after lunch: two hours, less the 25 minutes from when the
+  // way sets off (14:35) to when tea starts.
   await expect(day2.getByText('1 h 35 free')).toBeVisible();
   await expect(day2.getByText('2 h free')).toHaveCount(0);
 
   // The first day has no stay behind it, and ends at the one it checks into. Dinner has no
   // place and no time but its part of the day, so the way back has a length and no times.
   const day1 = dayColumn(page, DAY1);
-  await expect(transportRow(day1, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}, suggested: ${SUBWAY.chain}, ${length}, ${leaving(h(10, 30))}`);
+  // To the castle at 14:00, though the arrival at the station is over at 10:30.
+  await expect(transportRow(day1, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}, suggested: ${SUBWAY.chain}, ${length}, ${arriving(h(14))}`);
   await expect(transportRow(day1, STAY.lantern.name)).toHaveAccessibleName(`Transport to ${STAY.lantern.name}, suggested: ${SUBWAY.chain}, about ${length}`);
 
   // Eight stretches over the trip, asked about once each, sending the two spots and the time
@@ -60,12 +62,14 @@ test('the plan shows the way between stops, and to and from the stay, without be
     expect([...url.searchParams.keys()].sort()).toEqual(['arriveBy', 'fromPlace', 'language', 'maxDirectTime', 'maxPostTransitTime', 'maxPreTransitTime', 'numItineraries', 'time', 'toPlace']);
     expect(url.href).not.toContain(encodeURIComponent(TRIP_NAME));
   }
-  // Leaving when the stop before ends where the plan says so; else arriving by the next
-  // stop's start; else leaving at the middle of the next stop's part of the day.
+  // Arriving by the next stop's start where it has one; else leaving when the stop before
+  // ends; else leaving at the middle of the next stop's part of the day.
   const [toGion] = askedAbout(transit, PLACE.nishiki, PLACE.gion);
-  expect([toGion?.searchParams.get('time'), toGion?.searchParams.get('arriveBy')]).toEqual([jstParam(DAY2, h(13)), 'false']);
+  expect([toGion?.searchParams.get('time'), toGion?.searchParams.get('arriveBy')]).toEqual([jstParam(DAY2, h(15)), 'true']);
   const [toLunch] = askedAbout(transit, PLACE.kiyomizu, PLACE.nishiki);
   expect([toLunch?.searchParams.get('time'), toLunch?.searchParams.get('arriveBy')]).toEqual([jstParam(DAY2, h(12)), 'true']);
+  const [toStay] = askedAbout(transit, PLACE.gion, PLACE.lantern);
+  expect([toStay?.searchParams.get('time'), toStay?.searchParams.get('arriveBy')]).toEqual([jstParam(DAY2, h(16)), 'false']);
   const [outOfStay] = askedAbout(transit, PLACE.lantern, PLACE.kiyomizu);
   expect([outOfStay?.searchParams.get('time'), outOfStay?.searchParams.get('arriveBy')]).toEqual([jstParam(DAY2, h(8, 30)), 'false']);
 
@@ -79,23 +83,27 @@ test('the plan shows the way between stops, and to and from the stay, without be
   expect(transit.asked).toHaveLength(8);
 });
 
-test('a way found that gets in after the next stop starts says how late', async ({ page }) => {
+test('a way found that has to set off before the stop before is over says how much before', async ({ page }) => {
   await stubTransit(page);
   await openPlanner(page);
-  const row = transportRow(dayColumn(page, DAY2), PLACE.gion.name);
-  await expect(row).toHaveAccessibleName(new RegExp(`${leaving(h(13))}$`));
+  const day2 = dayColumn(page, DAY2);
+  const row = transportRow(day2, PLACE.gion.name);
+  await expect(row).toHaveAccessibleName(new RegExp(`${arriving(h(15))}$`));
+  await expect(row.locator('xpath=..')).not.toHaveAttribute('data-issue');
 
-  // Tea is moved to ten past one. The way found leaving lunch at 13:00 gets in at 13:25.
+  // Tea is moved to ten past one. The way that gets there by then sets off at 12:45, while lunch
+  // goes on until 13:00.
   const when = await openSub(await openMenu(page, NAME.tea), 'When');
   const start = when.getByRole('textbox', { name: 'Start', exact: true });
   await start.fill('13:10');
   await start.press('Enter');
 
-  await expect(row).toHaveAccessibleName(new RegExp(`${leaving(h(13))}\\. Arrives 15 min late$`));
-  await expect(row.getByText('Arrives 15 min late')).toBeVisible();
+  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.gion.name}, suggested: ${SUBWAY.chain}, ${length}, ${arriving(h(13, 10))}. Leaves 15 min before ${PLACE.nishiki.name} ends`);
+  await expect(row.getByText(`Leaves 15 min before ${PLACE.nishiki.name} ends`)).toBeVisible();
+  await expect(row.locator('xpath=..')).toHaveAttribute('data-issue', '');
 });
 
-test('the tick keeps the way found: it holds its times, lists its legs, is saved with the stop it leaves, and is not looked up again', async ({ page }) => {
+test('the tick keeps the way found: it keeps its times until its stop is moved, lists its legs, is saved with the stop it goes to, and is not looked up again', async ({ page }) => {
   const transit = await stubTransit(page);
   await openPlanner(page);
   const day2 = dayColumn(page, DAY2);
@@ -103,21 +111,23 @@ test('the tick keeps the way found: it holds its times, lists its legs, is saved
   await expect(row).toHaveAccessibleName(/, suggested: /);
   await expect(row.locator('xpath=..')).toHaveAttribute('data-state', 'suggested');
 
-  await day2.getByRole('button', { name: `Keep this route to ${PLACE.gion.name}` }).click();
-  await expect(toast(page, 'Route kept. It holds its times from now on.')).toBeVisible();
+  const tick = day2.getByRole('button', { name: `Keep this route to ${PLACE.gion.name}` });
+  await expect(tick).toHaveAttribute('title', 'Keep this route: it stays until its stop is moved');
+  await tick.click();
+  await expect(toast(page, 'Route kept. It stays until its stop is moved.')).toBeVisible();
 
   // Kept: a solid block named by its rides, with its own times, that lists each walk and ride.
-  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.gion.name}: ${SUBWAY.chain}, ${length}, ${leaving(h(13))}`);
+  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.gion.name}: ${SUBWAY.chain}, ${length}, ${arriving(h(15))}`);
   await expect(row.locator('xpath=..')).toHaveAttribute('data-state', 'kept');
   await expect(day2.getByRole('button', { name: `Keep this route to ${PLACE.gion.name}` })).toHaveCount(0);
   // Each ride is listed with where it boards and when; walks of no length are left out.
-  const set = h(13) + SUBWAY.lead;
+  const set = h(15) - SUBWAY.lead - SUBWAY.length;
   // A line's badge shows its code and reads out its whole name.
   await expect(row.locator('.tr-leg')).toHaveText(['Walk 3 min', new RegExp(`^K\\s*Karasuma Line\\s*Kyoto\\b.*Karasuma Oike\\s*${hm(set + 4)}$`), 'Walk 2 min', new RegExp(`^T\\s*Tozai Line\\s*Karasuma Oike\\b.*Nijojo-mae\\s*${hm(set + 14)}$`), 'Walk 4 min']);
 
-  // It belongs to the stop it leaves from, with its route.
+  // It belongs to the stop it goes to, with its route.
   await expect
-    .poll(async () => (await savedTrip(page))?.events[EVENT.nishiki.id]?.onward)
+    .poll(async () => (await savedTrip(page))?.events[EVENT.tea.id]?.inbound)
     .toMatchObject({
       kind: 'route',
       title: '',
@@ -125,7 +135,8 @@ test('the tick keeps the way found: it holds its times, lists its legs, is saved
       end: set + SUBWAY.length,
       route: { source: 'transitous', date: DAY2, from: { lat: PLACE.nishiki.lat, lng: PLACE.nishiki.lng }, to: { lat: PLACE.gion.lat, lng: PLACE.gion.lng } },
     });
-  const legs = (await savedTrip(page))!.events[EVENT.nishiki.id]!.onward!.route!.legs;
+  expect((await savedTrip(page))!.events[EVENT.nishiki.id]!.inbound).toBeUndefined();
+  const legs = (await savedTrip(page))!.events[EVENT.tea.id]!.inbound!.route!.legs;
   expect(legs.map((l) => [l.mode, l.line, l.from, l.to, hm(l.start), hm(l.end)])).toEqual([
     ['walk', '', '', 'Kyoto', hm(set), hm(set + 3)],
     ['subway', 'Karasuma Line', 'Kyoto', 'Karasuma Oike', hm(set + 4), hm(set + 10)],
@@ -139,7 +150,7 @@ test('the tick keeps the way found: it holds its times, lists its legs, is saved
   await page.evaluate((key) => localStorage.removeItem(key), STORE);
   const before = transit.asked.length;
   await page.reload();
-  await expect(transportRow(dayColumn(page, DAY2), PLACE.gion.name)).toHaveAccessibleName(`Transport to ${PLACE.gion.name}: ${SUBWAY.chain}, ${length}, ${leaving(h(13))}`);
+  await expect(transportRow(dayColumn(page, DAY2), PLACE.gion.name)).toHaveAccessibleName(`Transport to ${PLACE.gion.name}: ${SUBWAY.chain}, ${length}, ${arriving(h(15))}`);
   await expect.poll(() => transit.asked.length - before).toBe(7);
   await expect.poll(() => storedCount(page)).toBe(7);
   expect(askedAbout({ ...transit, asked: transit.asked.slice(before) }, PLACE.nishiki, PLACE.gion)).toHaveLength(0);
@@ -179,7 +190,8 @@ test.describe('switched off', () => {
     const sheet = panel(page, 'Transport');
     await expect(sheet).toHaveAccessibleName(`Transport ${PLACE.nishiki.name} to ${PLACE.gion.name}`);
     await expect(row).toHaveAttribute('aria-pressed', 'true');
-    await expect(sheet.getByRole('button', { name: new RegExp(`^${leaving(h(13))}, `) })).toBeVisible();
+    // Its first search is timed as the plan's way would be: to get to tea by 15:00.
+    await expect(sheet.getByRole('button', { name: new RegExp(`^${arriving(h(15))}, `) })).toBeVisible();
     expect(askedFor(transit, 'plan')).toHaveLength(1);
     expect(askedAbout(transit, PLACE.nishiki, PLACE.gion)).toHaveLength(1);
   });

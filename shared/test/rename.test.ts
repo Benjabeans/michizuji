@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renameByPlace } from '../src/rename.ts';
-import type { Place, TripEventV2, TripFile, TripStateV2 } from '../src/types.ts';
+import type { Place, TripEventV2, TripFile, TripFileV3, TripStateV2 } from '../src/types.ts';
 import { readTripFile } from '../src/upgrade.ts';
 import type { UpgradeNote } from '../src/upgrade.ts';
 import { validateState } from '../src/validate.ts';
@@ -565,7 +565,7 @@ describe('renameByPlace: notes', () => {
 });
 
 describe('readTripFile after renameByPlace', () => {
-  it('returns a file it already brought to version 3 as it is', () => {
+  it('returns a file it already brought to the current version as it is', () => {
     const first = readTripFile({
       version: 2,
       state: v2(
@@ -577,7 +577,7 @@ describe('readTripFile after renameByPlace', () => {
         [ARAIYA, KAJO],
       ),
     })!;
-    expect(first.file.version).toBe(3);
+    expect(first.file.version).toBe(4);
     expect(first.file.state.events.a).toMatchObject({ title: 'Dinner 夕食', categoryId: 'meal' });
     expect(first.file.state.events.b).toMatchObject({ title: '', categoryId: null });
     expect(first.file.state.events.c).toMatchObject({ title: 'Walk 散歩' });
@@ -593,13 +593,19 @@ describe('readTripFile after renameByPlace', () => {
     expect(fromDisk.report).toBeNull();
   });
 
-  it('returns a version-3 file as it is even when renaming it again would change it', () => {
+  it('does not rename the blocks of a version-3 file even when renaming them again would change them', () => {
     // Words that happen to be the place's name are the person's own once the file is version 3.
     const state = { ...v2([], [KAJO]), events: { a: { ...ev('a'), title: 'Kajo Park', placeId: KAJO.id } } };
-    const file: TripFile = { version: 3, state };
+    const file: TripFileV3 = { version: 3, state };
     const read = readTripFile(file)!;
-    expect(read.file).toBe(file);
+    // Only the transport moves on from version 3 (see arrive.test.ts); there is none here.
+    expect(read.file.version).toBe(4);
+    expect(read.file.state.events).toEqual(state.events);
     expect(read.file.state.events.a!.title).toBe('Kajo Park');
     expect(read.report).toBeNull();
+    // Nor those of a version-4 file, which is returned as it is.
+    const current: TripFile = { version: 4, state: read.file.state };
+    expect(readTripFile(current)!.file).toBe(current);
+    expect(current.state.events.a!.title).toBe('Kajo Park');
   });
 });

@@ -275,11 +275,14 @@ describe("the day's line", () => {
     const view = buildDay(s, DAY);
     expect(view.wake?.stay.id).toBe('h');
     expect(view.sleep?.stay.id).toBe('h');
+    // Each stretch belongs to the stop it arrives at; the one to the night's stay, to the day.
     expect(view.hops.map((h) => [h.fromName, h.toName, h.stay, h.leaveAt, h.arriveBy, ownerKey(h.owner)])).toEqual([
-      ['h', 'p1', 'from', null, 600, `day:${DAY}`],
-      ['p1', 'p2', null, 660, 780, 'event:a'],
-      ['p2', 'h', 'to', 840, null, 'event:b'],
+      ['h', 'p1', 'from', null, 600, 'event:a'],
+      ['p1', 'p2', null, 660, 780, 'event:b'],
+      ['p2', 'h', 'to', 840, null, `day:${DAY}`],
     ]);
+    // The event each stretch leaves; none when it leaves the stay.
+    expect(view.hops.map((h) => h.fromEvent)).toEqual([null, 'a', 'b']);
     expect(view.hops[0]).toMatchObject({ from: [139, 35], to: [139, 35.01], fromPlace: 'hotel', toPlace: 'p1' });
     expect(view.hops[0]!.km).toBeCloseTo(1.11, 1);
     // Nothing is saved: every stretch is open, and fits.
@@ -288,10 +291,10 @@ describe("the day's line", () => {
       [null, true],
       [null, true],
     ]);
-    // Leaving the stay sits above the first stop; every other stretch sits under the stop it leaves, ahead of its free time.
+    // Each stretch sits above the stop it arrives at; the one to the night's stay sits under the last stop.
     expect(entries(view)).toEqual([
-      ['transport 0', 'a', 'transport 1', 'free 120'],
-      ['b', 'transport 2'],
+      ['transport 0', 'a', 'free 120'],
+      ['transport 1', 'b', 'transport 2'],
     ]);
     expect([view.loose, view.tail]).toEqual([[], []]);
     // The stays are not stops: the numbers are the events' alone.
@@ -342,9 +345,13 @@ describe("the day's line", () => {
   it('starts at the first stop when there is no stay to wake up in', () => {
     const s = withStays([ev('a', { pos: 'b', placeId: 'p1' }), ev('b', { pos: 'c', placeId: 'p2' }), ev('c', { pos: 'd', placeId: 'far' })]);
     const view = buildDay(s, DAY);
-    expect(owners(view)).toEqual(['event:a', 'event:b']);
-    expect(view.hops.map((h) => h.stay)).toEqual([null, null]);
-    expect(entries(view)).toEqual([['a', 'transport 0'], ['b', 'transport 1'], ['c']]);
+    // The first stop has no stretch to it, so nothing for it to hold.
+    expect(owners(view)).toEqual(['event:b', 'event:c']);
+    expect(view.hops.map((h) => [h.stay, h.fromEvent])).toEqual([
+      [null, 'a'],
+      [null, 'b'],
+    ]);
+    expect(entries(view)).toEqual([['a'], ['transport 0', 'b'], ['transport 1', 'c']]);
   });
 
   it('runs past backups and events that are not on the map', () => {
@@ -356,8 +363,8 @@ describe("the day's line", () => {
       ev('b', { pos: 'f', placeId: 'p2' }),
     ]);
     const view = buildDay(s, DAY);
-    expect(view.hops.map((h) => [h.fromPlace, h.toPlace, ownerKey(h.owner)])).toEqual([['p1', 'p2', 'event:a']]);
-    // With events that have no place on the way, the stretch sits above the stop it arrives at, after them.
+    expect(view.hops.map((h) => [h.fromPlace, h.toPlace, h.fromEvent, ownerKey(h.owner)])).toEqual([['p1', 'p2', 'a', 'event:b']]);
+    // With events that have no place on the way, the stretch still sits above the stop it arrives at, after them.
     expect(entries(view)).toEqual([['a', 'or alt'], ['nowhere'], ['unpinned'], ['transport 0', 'b']]);
     expect(titles(view.rows).slice(-7)).toEqual(['# Any time', 'a', 'or alt', 'nowhere', 'unpinned', 'transport 0', 'b']);
     // And the plan no longer says when it starts: they come first and take their time.
@@ -375,7 +382,7 @@ describe("the day's line", () => {
     );
     const view = buildDay(s, DAY);
     expect(view.hops.map((h) => h.km < TRAVEL_MIN_KM)).toEqual([true, false]);
-    expect(entries(view)).toEqual([['breakfast', 'transport 1'], ['a']]);
+    expect(entries(view)).toEqual([['breakfast'], ['transport 1', 'a']]);
   });
 
   it('draws the line at TRAVEL_MIN_KM', () => {
@@ -390,27 +397,30 @@ describe("the day's line", () => {
     expect(view.hops[0]!.km).toBeLessThan(0.3);
     expect(view.hops[2]!.km).toBeLessThan(TRAVEL_MIN_KM);
     expect(view.hops[2]!.km).toBeGreaterThan(0.1);
-    expect(entries(view)).toEqual([['a', 'transport 0'], ['b', 'transport 1'], ['c'], ['d']]);
+    expect(entries(view)).toEqual([['a'], ['transport 0', 'b'], ['transport 1', 'c'], ['d']]);
   });
 
   it('gives a short stretch its row once transport is saved on it', () => {
     const walk = transport({ title: 'Walk' });
     const s = withStays(
-      [ev('breakfast', { pos: 'b', placeId: 'hotel' }), ev('a', { pos: 'c', placeId: 'far', onward: walk }), ev('b', { pos: 'd', placeId: 'inn' })],
+      [
+        ev('breakfast', { pos: 'b', placeId: 'hotel', inbound: transport({ title: 'Lift' }) }),
+        ev('a', { pos: 'c', placeId: 'far' }),
+        ev('b', { pos: 'd', placeId: 'inn', inbound: walk }),
+      ],
       stay('h', { placeId: 'hotel', checkIn: YESTERDAY, nights: 1 }),
     );
-    s.days[DAY] = day({ onward: transport({ title: 'Lift' }) });
     const view = buildDay(s, DAY);
     expect(view.hops.map((h) => [ownerKey(h.owner), h.km < TRAVEL_MIN_KM, h.transport?.title ?? null])).toEqual([
-      [`day:${DAY}`, true, 'Lift'],
-      ['event:breakfast', false, null],
-      ['event:a', true, 'Walk'],
+      ['event:breakfast', true, 'Lift'],
+      ['event:a', false, null],
+      ['event:b', true, 'Walk'],
     ]);
-    expect(entries(view)).toEqual([['transport 0', 'breakfast', 'transport 1'], ['a', 'transport 2'], ['b']]);
+    expect(entries(view)).toEqual([['transport 0', 'breakfast'], ['transport 1', 'a'], ['transport 2', 'b']]);
     expect(view.loose).toEqual([]);
   });
 
-  it("puts the stretch from the morning's stay at the very top of the first stop's entry", () => {
+  it("puts the stretch to a stop at the very top of that stop's entry, above a warning", () => {
     // Too much is planned before b, so b has a warning; the way there still comes first.
     const s = withStays(
       [
@@ -421,6 +431,31 @@ describe("the day's line", () => {
       stay('h', { placeId: 'hotel', checkIn: YESTERDAY, nights: 1 }),
     );
     expect(entries(buildDay(s, DAY))).toEqual([['x'], ['y'], ['transport 0', 'over 120/60', 'b']]);
+    // The same for a stretch from a stop before.
+    const fromStop = withStays([
+      ev('a', { pos: 'a', start: 480, end: 500, placeId: 'p2' }),
+      ev('x', { pos: 'b', start: 540, end: 600 }),
+      ev('y', { pos: 'c', partId: 'morning', estMin: 120 }),
+      ev('b', { pos: 'd', start: 660, placeId: 'p1' }),
+    ]);
+    expect(entries(buildDay(fromStop, DAY))).toEqual([['a', 'free 40'], ['x'], ['y'], ['transport 0', 'over 120/60', 'b']]);
+  });
+
+  it("puts the stretch to the night's stay in the tail when events with no place come after the last stop", () => {
+    const s = withStays(
+      [ev('a', { pos: 'b', start: 600, end: 660, placeId: 'p1' }), ev('b', { pos: 'c', start: 700, end: 760, placeId: 'p2' }), ev('z', { pos: 'd', start: 900 })],
+      hotelBothNights(),
+    );
+    const view = buildDay(s, DAY);
+    expect(view.hops.map((h) => [h.fromName, h.toName, h.fromEvent, ownerKey(h.owner), h.leaveAt])).toEqual([
+      ['h', 'p1', null, 'event:a', null],
+      ['p1', 'p2', 'a', 'event:b', 660],
+      // They come first and take their time, so the plan does not say when it starts.
+      ['p2', 'h', 'b', `day:${DAY}`, null],
+    ]);
+    expect(entries(view)).toEqual([['transport 0', 'a', 'free 40'], ['transport 1', 'b', 'free 140'], ['z']]);
+    expect(view.tail).toEqual([{ kind: 'transport', hop: 2 }]);
+    expect(titles(view.rows).at(-1)).toBe('transport 2');
   });
 
   it('puts the way from one stay to the next in the tail on a day with no stops', () => {
@@ -453,7 +488,7 @@ describe("the day's line", () => {
     expect(titles(view.rows).filter((t) => !t.startsWith('#'))).toEqual(['x']);
 
     const taxi = transport({ title: 'Taxi round the bay' });
-    s.days[DAY] = day({ onward: taxi });
+    s.days[DAY] = day({ outbound: taxi });
     const saved = buildDay(s, DAY);
     expect(saved.hops[0]!.transport).toBe(taxi);
     expect(saved.tail).toEqual([{ kind: 'transport', hop: 0 }]);
@@ -463,30 +498,37 @@ describe("the day's line", () => {
 });
 
 describe('transport on the line', () => {
-  it("takes each stretch's transport from the stop it leaves, and the first stretch's from the day", () => {
+  it("takes each stretch's transport from the stop it arrives at, and the last stretch's from the day", () => {
     const taxi = transport({ title: 'Taxi' });
     const bus = transport({ title: 'Bus', start: 670, end: 690 });
     const s = withStays(
-      [ev('a', { pos: 'b', start: 600, end: 660, placeId: 'p1', onward: bus }), ev('b', { pos: 'c', start: 780, placeId: 'p2' })],
+      [ev('a', { pos: 'b', start: 600, end: 660, placeId: 'p1', inbound: taxi }), ev('b', { pos: 'c', start: 780, placeId: 'p2', inbound: bus })],
       hotelBothNights(),
     );
-    s.days[DAY] = day({ label: 'Harbour', onward: taxi });
+    s.days[DAY] = day({ label: 'Harbour' });
     const view = buildDay(s, DAY);
-    expect(owners(view)).toEqual([`day:${DAY}`, 'event:a', 'event:b']);
+    expect(owners(view)).toEqual(['event:a', 'event:b', `day:${DAY}`]);
     expect(view.hops[0]!.transport).toBe(taxi);
     expect(view.hops[1]!.transport).toBe(bus);
     expect(view.hops[2]!.transport).toBeNull();
     expect(view.loose).toEqual([]);
     expect(entries(view)).toEqual([
-      ['transport 0', 'a', 'transport 1', 'free 120'],
-      ['b', 'transport 2'],
+      ['transport 0', 'a', 'free 120'],
+      ['transport 1', 'b', 'transport 2'],
     ]);
+    // The way back to the stay is the day's.
+    const walk = transport({ title: 'Walk back' });
+    s.days[DAY] = day({ label: 'Harbour', outbound: walk });
+    const back = buildDay(s, DAY);
+    expect(back.hops.map((h) => h.transport)).toEqual([taxi, bus, walk]);
+    expect(back.loose).toEqual([]);
+    expect(entries(back)).toEqual(entries(view));
   });
 
   it("leaves another day's transport alone", () => {
     const s = withStays([ev('a', { pos: 'b', placeId: 'p1' })], hotelBothNights());
-    s.days[TOMORROW] = day({ onward: transport({ title: 'Tomorrow' }) }, TOMORROW);
-    s.events.other = ev('other', { date: TOMORROW, placeId: 'p2', onward: transport({ title: 'Also tomorrow' }) });
+    s.days[TOMORROW] = day({ outbound: transport({ title: 'Tomorrow' }) }, TOMORROW);
+    s.events.other = ev('other', { date: TOMORROW, placeId: 'p2', inbound: transport({ title: 'Also tomorrow' }) });
     const view = buildDay(s, DAY);
     expect(view.hops.map((h) => h.transport)).toEqual([null, null]);
     expect(view.loose).toEqual([]);
@@ -495,26 +537,27 @@ describe('transport on the line', () => {
   it("says whether a saved route still runs between its stretch's two ends", () => {
     const s = withStays(
       [
-        ev('a', { pos: 'b', placeId: 'p1', onward: transport({ route: route(P.p1, P.p2) }) }),
+        ev('a', { pos: 'b', placeId: 'p1' }),
+        ev('b', { pos: 'c', placeId: 'p2', inbound: transport({ route: route(P.p1, P.p2) }) }),
         // Found between other spots.
-        ev('b', { pos: 'c', placeId: 'p2', onward: transport({ route: route(P.p1, P.far) }) }),
-        // Found for another day.
-        ev('c', { pos: 'd', placeId: 'far', onward: transport({ route: route(P.far, P.hotel, TOMORROW) }) }),
+        ev('c', { pos: 'd', placeId: 'far', inbound: transport({ route: route(P.p1, P.far) }) }),
       ],
       stay('h', { placeId: 'hotel', checkIn: DAY, nights: 1 }),
     );
-    expect(buildDay(s, DAY).hops.map((h) => [h.transport?.kind, h.fits])).toEqual([
-      ['route', true],
-      ['route', false],
-      ['route', false],
+    // Found for another day.
+    s.days[DAY] = day({ outbound: transport({ route: route(P.far, P.hotel, TOMORROW) }) });
+    expect(buildDay(s, DAY).hops.map((h) => [ownerKey(h.owner), h.transport?.kind, h.fits])).toEqual([
+      ['event:b', 'route', true],
+      ['event:c', 'route', false],
+      [`day:${DAY}`, 'route', false],
     ]);
     // The same route on the right day fits.
-    s.events.c = { ...s.events.c!, onward: transport({ route: route(P.far, P.hotel) }) };
+    s.days[DAY] = day({ outbound: transport({ route: route(P.far, P.hotel) }) });
     expect(buildDay(s, DAY).hops[2]!.fits).toBe(true);
   });
 
   it('counts transport typed by hand, and no transport, as fitting', () => {
-    const s = withStays([ev('a', { pos: 'b', placeId: 'p1', onward: transport({ title: 'Taxi' }) }), ev('b', { pos: 'c', placeId: 'p2' }), ev('c', { pos: 'd', placeId: 'far' })]);
+    const s = withStays([ev('a', { pos: 'b', placeId: 'p1' }), ev('b', { pos: 'c', placeId: 'p2', inbound: transport({ title: 'Taxi' }) }), ev('c', { pos: 'd', placeId: 'far' })]);
     expect(buildDay(s, DAY).hops.map((h) => [h.transport?.kind ?? null, h.fits])).toEqual([
       ['own', true],
       [null, true],
@@ -522,24 +565,31 @@ describe('transport on the line', () => {
   });
 
   it('stops fitting when a stop is added or taken away in between, or moves', () => {
-    const s = withStays([
-      ev('a', { pos: 'b', placeId: 'p1', onward: transport({ route: route(P.p1, P.p2) }) }),
-      ev('b', { pos: 'd', placeId: 'p2' }),
-      ev('c', { pos: 'e', placeId: 'far' }),
-    ]);
-    const first = (state: typeof s): DayHop => buildDay(state, DAY).hops[0]!;
-    expect(first(s)).toMatchObject({ toPlace: 'p2', fits: true });
+    const s = withStays(
+      [
+        ev('a', { pos: 'b', placeId: 'p1' }),
+        ev('b', { pos: 'd', placeId: 'p2', inbound: transport({ route: route(P.p1, P.p2) }) }),
+        ev('c', { pos: 'e', placeId: 'far' }),
+      ],
+      stay('h', { placeId: 'hotel', checkIn: YESTERDAY, nights: 1 }),
+    );
+    // The stretch b holds: the one that arrives at it.
+    const toB = (state: typeof s): DayHop => hopOf(state, { kind: 'event', id: 'b' })!.hop;
+    expect(toB(s)).toMatchObject({ fromPlace: 'p1', toPlace: 'p2', fromEvent: 'a', fits: true });
     const added = applyOp(s, { t: 'event.put', event: ev('x', { pos: 'c', placeId: 'corner' }) });
-    expect(first(added)).toMatchObject({ toPlace: 'corner', fits: false });
-    const gone = applyOp(s, { t: 'event.delete', id: 'b' });
-    expect(first(gone)).toMatchObject({ toPlace: 'far', fits: false });
+    expect(toB(added)).toMatchObject({ fromPlace: 'corner', fromEvent: 'x', fits: false });
+    // Without the stop before, it comes from the morning's stay.
+    const gone = applyOp(s, { t: 'event.delete', id: 'a' });
+    expect(toB(gone)).toMatchObject({ fromPlace: 'hotel', fromEvent: null, fits: false });
     const moved = applyOp(s, { t: 'place.patch', id: 'p2', patch: { lat: 35.03 } });
-    expect(first(moved)).toMatchObject({ toPlace: 'p2', fits: false });
+    expect(toB(moved)).toMatchObject({ toPlace: 'p2', fits: false });
+    const movedFrom = applyOp(s, { t: 'place.patch', id: 'p1', patch: { lng: 139.01 } });
+    expect(toB(movedFrom)).toMatchObject({ fromPlace: 'p1', fits: false });
     // Something in between that is not on the map changes nothing.
     const unplaced = applyOp(s, { t: 'event.put', event: ev('y', { pos: 'c' }) });
-    expect(first(unplaced)).toMatchObject({ toPlace: 'p2', fits: true });
+    expect(toB(unplaced)).toMatchObject({ fromPlace: 'p1', toPlace: 'p2', fits: true });
     // The route stays saved through all of it.
-    for (const state of [added, gone, moved, unplaced]) expect(state.events.a?.onward?.route).toEqual(route(P.p1, P.p2));
+    for (const state of [added, gone, moved, movedFrom, unplaced]) expect(state.events.b?.inbound?.route).toEqual(route(P.p1, P.p2));
   });
 });
 
@@ -569,10 +619,10 @@ describe('times of a stretch', () => {
 
   it("assumes the transport's own start when it has one, but keeps the plan's times as they are", () => {
     const s = withStays([
-      ev('a', { pos: 'b', start: 600, end: 660, placeId: 'p1', onward: transport({ start: 700, end: 730 }) }),
-      ev('b', { pos: 'c', start: 900, placeId: 'p2', onward: transport({ start: 0, estMin: 20 }) }),
-      ev('c', { pos: 'd', start: 1000, placeId: 'far', onward: transport({ estMin: 20 }) }),
-      ev('d', { pos: 'e', placeId: 'p1' }),
+      ev('a', { pos: 'b', start: 600, end: 660, placeId: 'p1' }),
+      ev('b', { pos: 'c', start: 900, placeId: 'p2', inbound: transport({ start: 700, end: 730 }) }),
+      ev('c', { pos: 'd', start: 1000, placeId: 'far', inbound: transport({ start: 0, estMin: 20 }) }),
+      ev('d', { pos: 'e', placeId: 'p1', inbound: transport({ estMin: 20 }) }),
     ]);
     expect(buildDay(s, DAY).hops.map((h) => [h.leaveAt, h.arriveBy, h.around])).toEqual([
       [660, 900, 700],
@@ -610,16 +660,76 @@ describe('times of a stretch', () => {
   });
 });
 
+describe('times of a stretch with events that have no place on the way', () => {
+  /** The stretch to the night's stay: when it may leave, and the time assumed for it. */
+  const home = (events: Parameters<typeof stateWith>[0], tweak: (s: ReturnType<typeof withStays>) => void = () => {}) => {
+    const s = withStays(events, hotelBothNights());
+    tweak(s);
+    const hop = buildDay(s, DAY).hops.find((h) => h.owner.kind === 'day')!;
+    return [hop.leaveAt, hop.around];
+  };
+  // The last stop of the day, 14:00 to 16:00.
+  const stop = ev('a', { pos: 'b', start: 840, end: 960, placeId: 'p1' });
+
+  it('assumes the stretch starts once a dinner with no place yet is over', () => {
+    expect(home([stop, ev('dinner', { pos: 'c', start: 1140, end: 1230 })])).toEqual([null, 1230]);
+    // By its rough length when it has no end.
+    expect(home([stop, ev('dinner', { pos: 'c', start: 1140, estMin: 100 })])).toEqual([null, 1240]);
+  });
+
+  it('with only a start to go on, assumes that, but never before the stop it leaves is over', () => {
+    expect(home([stop, ev('dinner', { pos: 'c', start: 1140 })])).toEqual([null, 1140]);
+    expect(home([stop, ev('coffee', { pos: 'c', start: 900 })])).toEqual([null, 960]);
+  });
+
+  it('for one with only a part of the day, or nothing at all, the end of the stop it leaves', () => {
+    // The middle of the afternoon is 15:30, before the stop is over at 17:30.
+    expect(home([ev('a', { pos: 'b', start: 840, end: 1050, placeId: 'p1' }), ev('shop', { pos: 'c', partId: 'afternoon' })])).toEqual([null, 1050]);
+    // The middle of the evening is after it, and is assumed.
+    expect(home([stop, ev('shop', { pos: 'c', partId: 'evening' })])).toEqual([null, 19 * 60]);
+    // No part and no time: once the stop is over, not from when it started.
+    expect(home([stop, ev('shop', { pos: 'c' })])).toEqual([null, 960]);
+  });
+
+  it('goes by the latest that any of them is known to go on to, not only the last', () => {
+    expect(home([stop, ev('show', { pos: 'c', start: 1000, end: 1300 }), ev('dinner', { pos: 'd', start: 1140, end: 1230 })])).toEqual([null, 1300]);
+  });
+
+  it('does the same between two stops, and still assumes a later start of the stop after', () => {
+    const between = (b: Partial<Parameters<typeof ev>[1]>) => {
+      const s = withStays([stop, ev('walk', { pos: 'c', start: 1000, end: 1100 }), ev('b', { pos: 'd', placeId: 'p2', ...b })], hotelBothNights());
+      const hop = buildDay(s, DAY).hops.find((h) => h.owner.kind === 'event' && h.owner.id === 'b')!;
+      return [hop.leaveAt, hop.arriveBy, hop.around];
+    };
+    expect(between({})).toEqual([null, null, 1100]);
+    expect(between({ start: 1200 })).toEqual([null, 1200, 1200]);
+  });
+
+  it('changes nothing with no such events: the stretch leaves when the stop is over, and assumes its start', () => {
+    expect(home([stop])).toEqual([960, 840]);
+  });
+
+  it("keeps the saved transport's own start, and midday when nothing at all is known", () => {
+    expect(home([stop, ev('dinner', { pos: 'c', start: 1140, end: 1230 })], (s) => (s.days[DAY] = day({ outbound: transport({ start: 1000 }) })))).toEqual([null, 1000]);
+    expect(home([ev('shop', { pos: 'c' })])).toEqual([null, 12 * 60]);
+  });
+
+  it('leaves when a stop that runs to midnight or past it is over', () => {
+    expect(home([ev('a', { pos: 'b', start: 1320, end: 1440, placeId: 'p1' })])).toEqual([1440, 1320]);
+    expect(home([ev('a', { pos: 'b', start: 1320, end: 1530, placeId: 'p1' })])).toEqual([1530, 1320]);
+    expect(home([ev('a', { pos: 'b', start: 1320, end: 1440, placeId: 'p1' }), ev('nightcap', { pos: 'c', start: 1380, end: 1500 })])).toEqual([null, 1500]);
+  });
+});
+
 describe('saved transport with no stretch', () => {
   it('is how the day arrives when there is no stay to wake up in, at the top of the first stop', () => {
     const flight = transport({ title: 'Flight in', start: 540, end: 600 });
-    const s = withStays([ev('nowhere', { pos: 'a' }), ev('a', { pos: 'b', placeId: 'p1' }), ev('b', { pos: 'c', placeId: 'p2' })]);
-    s.days[DAY] = day({ onward: flight });
+    const s = withStays([ev('nowhere', { pos: 'a' }), ev('a', { pos: 'b', placeId: 'p1', inbound: flight }), ev('b', { pos: 'c', placeId: 'p2' })]);
     const view = buildDay(s, DAY);
-    expect(view.loose).toEqual([{ owner: DAY_OWNER, transport: flight, end: 'arrive', name: 'p1' }]);
+    expect(view.loose).toEqual([{ owner: { kind: 'event', id: 'a' }, transport: flight, end: 'arrive', name: 'p1' }]);
     expect(view.loose[0]!.transport).toBe(flight);
-    expect(owners(view)).toEqual(['event:a']);
-    expect(entries(view)).toEqual([['nowhere'], ['loose 0', 'a', 'transport 0'], ['b']]);
+    expect(owners(view)).toEqual(['event:b']);
+    expect(entries(view)).toEqual([['nowhere'], ['loose 0', 'a'], ['transport 0', 'b']]);
     expect(view.tail).toEqual([]);
   });
 
@@ -630,9 +740,9 @@ describe('saved transport with no stretch', () => {
       ev('market', { pos: 'd', start: 660, placeId: 'nameless', title: 'Morning market' }),
     ]);
     s.places.nameless = { ...place('nameless', 35.01, 139), name: '' };
-    s.days[DAY] = day({ onward: transport({ title: 'Flight in' }) });
+    s.events.market = { ...s.events.market!, inbound: transport({ title: 'Flight in' }) };
     const view = buildDay(s, DAY);
-    expect(view.loose.map((l) => [l.end, l.name])).toEqual([['arrive', 'Morning market']]);
+    expect(view.loose.map((l) => [ownerKey(l.owner), l.end, l.name])).toEqual([['event:market', 'arrive', 'Morning market']]);
     expect(entries(view)).toEqual([['x'], ['y'], ['loose 0', 'over 120/60', 'market']]);
   });
 
@@ -640,14 +750,14 @@ describe('saved transport with no stretch', () => {
     const flight = transport({ title: 'Flight' });
     // No stay either side and nothing on the map.
     const s = withStays([ev('x', { pos: 'b' })]);
-    s.days[DAY] = day({ onward: flight });
+    s.days[DAY] = day({ outbound: flight });
     const view = buildDay(s, DAY);
     expect(view.loose).toEqual([{ owner: DAY_OWNER, transport: flight, end: 'none', name: '' }]);
     expect(view.tail).toEqual([{ kind: 'loose', loose: 0 }]);
     expect(titles(view.rows)).toEqual(['# Morning', '# Midday', '# Afternoon', '# Evening', '# Night', '# Any time', 'x', 'loose 0']);
     // A stay to wake up in, but nowhere to go and no stay to end in.
     const wakeOnly = withStays([], stay('h', { placeId: 'hotel', checkIn: YESTERDAY, nights: 1 }));
-    wakeOnly.days[DAY] = day({ onward: flight });
+    wakeOnly.days[DAY] = day({ outbound: flight });
     const view2 = buildDay(wakeOnly, DAY);
     expect(view2.hops).toEqual([]);
     // It is how the day leaves that stay: the flight home.
@@ -656,7 +766,7 @@ describe('saved transport with no stretch', () => {
     expect(view2.tail).toEqual([{ kind: 'loose', loose: 0 }]);
     // Only a stay to end in: it is how the day gets there (fly in, go to the hotel).
     const sleepOnly = withStays([], stay('h', { placeId: 'hotel', checkIn: DAY, nights: 1 }));
-    sleepOnly.days[DAY] = day({ onward: flight });
+    sleepOnly.days[DAY] = day({ outbound: flight });
     const view3 = buildDay(sleepOnly, DAY);
     expect(view3.loose.map((l) => [l.end, l.name])).toEqual([['arrive', 'h']]);
     expect(view3.tail).toEqual([{ kind: 'loose', loose: 0 }]);
@@ -667,60 +777,69 @@ describe('saved transport with no stretch', () => {
     const s = withStays(
       [
         ev('a', { pos: 'b', start: 600, end: 660, placeId: 'p1' }),
-        ev('b', { pos: 'c', start: 780, end: 840, placeId: 'p2', onward: home }),
+        ev('b', { pos: 'c', start: 780, end: 840, placeId: 'p2' }),
         ev('z', { pos: 'd', start: 1000 }),
       ],
       stay('h', { placeId: 'hotel', checkIn: YESTERDAY, nights: 1 }),
     );
+    s.days[DAY] = day({ outbound: home });
     const view = buildDay(s, DAY);
-    expect(owners(view)).toEqual([`day:${DAY}`, 'event:a']);
-    expect(view.loose).toEqual([{ owner: { kind: 'event', id: 'b' }, transport: home, end: 'leave', name: 'p2' }]);
-    expect(entries(view)).toEqual([['transport 0', 'a', 'transport 1', 'free 120'], ['b', 'loose 0', 'free 160'], ['z']]);
+    expect(owners(view)).toEqual(['event:a', 'event:b']);
+    expect(view.loose).toEqual([{ owner: DAY_OWNER, transport: home, end: 'leave', name: 'p2' }]);
+    // Under the last stop even with an event that has no place after it.
+    expect(entries(view)).toEqual([['transport 0', 'a', 'free 120'], ['transport 1', 'b', 'loose 0', 'free 160'], ['z']]);
+    expect(view.tail).toEqual([]);
   });
 
-  it('stays under its event when the event is not on the map', () => {
-    const s = withStays([
-      ev('a', { pos: 'b', onward: transport({ title: 'Bus' }) }),
-      ev('b', { pos: 'c', placeId: 'lost', onward: transport({ title: 'Ferry' }) }),
-      ev('c', { pos: 'd', placeId: 'p1' }),
-      ev('d', { pos: 'e', placeId: 'p2' }),
-    ]);
+  it('stays at the top of its event when the event is not on the map', () => {
+    const s = withStays(
+      [
+        ev('a', { pos: 'b', inbound: transport({ title: 'Bus' }) }),
+        ev('b', { pos: 'c', placeId: 'lost', inbound: transport({ title: 'Ferry' }) }),
+        ev('c', { pos: 'd', placeId: 'p1' }),
+        ev('d', { pos: 'e', placeId: 'p2' }),
+      ],
+      hotelBothNights(),
+    );
     const view = buildDay(s, DAY);
     expect(view.loose.map((l) => [ownerKey(l.owner), l.transport.title, l.end, l.name])).toEqual([
       ['event:a', 'Bus', 'none', ''],
       ['event:b', 'Ferry', 'none', ''],
     ]);
-    expect(entries(view)).toEqual([['a', 'loose 0'], ['b', 'loose 1'], ['c', 'transport 0'], ['d']]);
+    expect(owners(view)).toEqual(['event:c', 'event:d', `day:${DAY}`]);
+    expect(entries(view)).toEqual([['loose 0', 'a'], ['loose 1', 'b'], ['transport 0', 'c'], ['transport 1', 'd', 'transport 2']]);
   });
 
-  it("lists the day's first, then the events' in day order", () => {
+  it("lists the events' in day order, then the day's", () => {
     const s = withStays([
-      ev('y', { pos: 'b', partId: 'evening', placeId: 'nameless', title: 'Night market', onward: transport({ title: 'Last train' }) }),
-      ev('x', { pos: 'c', partId: 'morning', onward: transport({ title: 'Bags' }) }),
-      ev('a', { pos: 'd', partId: 'midday', placeId: 'p1' }),
+      ev('y', { pos: 'b', partId: 'evening', placeId: 'nameless', title: 'Night market' }),
+      ev('x', { pos: 'c', partId: 'morning', inbound: transport({ title: 'Bags' }) }),
+      ev('a', { pos: 'd', partId: 'midday', placeId: 'p1', inbound: transport({ title: 'Flight in' }) }),
     ]);
     s.places.nameless = { ...place('nameless', 35.02, 139), name: '' };
-    s.days[DAY] = day({ onward: transport({ title: 'Flight in' }) });
+    s.days[DAY] = day({ outbound: transport({ title: 'Last train' }) });
     const view = buildDay(s, DAY);
     expect(view.loose.map((l) => [ownerKey(l.owner), l.transport.title, l.end, l.name])).toEqual([
-      [`day:${DAY}`, 'Flight in', 'arrive', 'p1'],
       ['event:x', 'Bags', 'none', ''],
-      ['event:y', 'Last train', 'leave', 'Night market'],
+      ['event:a', 'Flight in', 'arrive', 'p1'],
+      [`day:${DAY}`, 'Last train', 'leave', 'Night market'],
     ]);
-    expect(entries(view)).toEqual([['x', 'loose 1'], ['loose 0', 'a', 'transport 0'], ['y', 'loose 2']]);
+    expect(entries(view)).toEqual([['loose 0', 'x'], ['loose 1', 'a'], ['transport 0', 'y', 'loose 2']]);
   });
 });
 
 describe("the day's ends outside the plan", () => {
   it('offers an arrival on a day with no stay the night before, and a departure on a day with no stay that night', () => {
-    // No stays at all: the day arrives at its first stop and leaves its last.
-    const s = withStays([ev('a', { pos: 'b', placeId: 'p1' }), ev('nowhere', { pos: 'c' }), ev('b', { pos: 'd', placeId: 'p2' })]);
+    // No stays at all: the day arrives at its first stop, which holds the way in, and leaves
+    // its last, with the way out held by the day.
+    const s = withStays([ev('a', { pos: 'b', placeId: 'p1' }), ev('nowhere', { pos: 'c' }), ev('m', { pos: 'd', placeId: 'far' }), ev('b', { pos: 'e', placeId: 'p2' })]);
     const view = buildDay(s, DAY);
-    expect(view.ends).toEqual({ arrive: { owner: DAY_OWNER, name: 'p1' }, leave: { owner: { kind: 'event', id: 'b' }, name: 'p2' } });
-    expect(openEnd(s, DAY_OWNER)).toEqual({ end: 'arrive', name: 'p1' });
-    expect(openEnd(s, { kind: 'event', id: 'b' })).toEqual({ end: 'leave', name: 'p2' });
-    // A stop in the middle, an event with no place and an event that is gone are no end.
-    expect(openEnd(s, { kind: 'event', id: 'a' })).toBeNull();
+    expect(view.ends).toEqual({ arrive: { owner: { kind: 'event', id: 'a' }, name: 'p1' }, leave: { owner: DAY_OWNER, name: 'p2' } });
+    expect(openEnd(s, { kind: 'event', id: 'a' })).toEqual({ end: 'arrive', name: 'p1' });
+    expect(openEnd(s, DAY_OWNER)).toEqual({ end: 'leave', name: 'p2' });
+    // A stop in the middle, the last stop, an event with no place and an event that is gone are no end.
+    expect(openEnd(s, { kind: 'event', id: 'm' })).toBeNull();
+    expect(openEnd(s, { kind: 'event', id: 'b' })).toBeNull();
     expect(openEnd(s, { kind: 'event', id: 'nowhere' })).toBeNull();
     expect(openEnd(s, { kind: 'event', id: 'gone' })).toBeNull();
   });
@@ -752,14 +871,18 @@ describe("the day's ends outside the plan", () => {
 
   it('is the same end whether or not transport is saved there', () => {
     const s = withStays([ev('a', { pos: 'b', placeId: 'p1' })]);
-    s.days[DAY] = day({ onward: transport({ title: 'Flight in' }) });
-    s.events.a = { ...s.events.a!, onward: transport({ title: 'Flight home' }) };
+    const bare = buildDay(s, DAY).ends;
+    s.events.a = { ...s.events.a!, inbound: transport({ title: 'Flight in' }) };
+    s.days[DAY] = day({ outbound: transport({ title: 'Flight home' }) });
     const view = buildDay(s, DAY);
-    expect(view.loose.map((l) => [l.end, l.name, l.transport.title])).toEqual([
-      ['arrive', 'p1', 'Flight in'],
-      ['leave', 'p1', 'Flight home'],
+    expect(view.loose.map((l) => [ownerKey(l.owner), l.end, l.name, l.transport.title])).toEqual([
+      ['event:a', 'arrive', 'p1', 'Flight in'],
+      [`day:${DAY}`, 'leave', 'p1', 'Flight home'],
     ]);
-    expect(view.ends).toEqual({ arrive: { owner: DAY_OWNER, name: 'p1' }, leave: { owner: { kind: 'event', id: 'a' }, name: 'p1' } });
+    expect(view.ends).toEqual({ arrive: { owner: { kind: 'event', id: 'a' }, name: 'p1' }, leave: { owner: DAY_OWNER, name: 'p1' } });
+    expect(view.ends).toEqual(bare);
+    // Each loose transport is where its end is.
+    for (const l of view.loose) expect(openEnd(s, l.owner)).toEqual({ end: l.end, name: l.name });
   });
 });
 
@@ -808,55 +931,59 @@ describe('hopIssue', () => {
 
   it("reads a day's stretches as the plan stands", () => {
     const s = withStays([
-      ev('a', { pos: 'b', start: 600, end: 660, placeId: 'p1', onward: transport({ start: 640, end: 650 }) }),
-      ev('b', { pos: 'c', start: 700, end: 760, placeId: 'p2', onward: transport({ start: 770, end: 830 }) }),
-      ev('c', { pos: 'd', start: 800, end: 900, placeId: 'far', onward: transport({ route: route(P.p1, P.p2) }) }),
-      ev('d', { pos: 'e', start: 1000, end: 1060, placeId: 'p1', onward: transport({ start: 1010, end: 1040 }) }),
-      ev('e', { pos: 'f', start: 1200, placeId: 'p2' }),
+      ev('a', { pos: 'b', start: 600, end: 660, placeId: 'p1' }),
+      ev('b', { pos: 'c', start: 700, end: 760, placeId: 'p2', inbound: transport({ start: 640, end: 650 }) }),
+      ev('c', { pos: 'd', start: 800, end: 900, placeId: 'far', inbound: transport({ start: 770, end: 830 }) }),
+      ev('d', { pos: 'e', start: 1000, end: 1060, placeId: 'p1', inbound: transport({ route: route(P.p1, P.p2) }) }),
+      ev('e', { pos: 'f', start: 1200, placeId: 'p2', inbound: transport({ start: 1010, end: 1040 }) }),
     ]);
     expect(buildDay(s, DAY).hops.map(hopIssue)).toEqual([{ kind: 'early', minutes: 20 }, { kind: 'late', minutes: 30 }, { kind: 'moved' }, { kind: 'early', minutes: 50 }]);
   });
 });
 
 describe('hopOf', () => {
-  const s = () => {
-    const state = withStays(
+  const s = () =>
+    withStays(
       [
-        ev('a', { pos: 'b', placeId: 'p1', onward: transport({ title: 'Bus' }) }),
+        ev('a', { pos: 'b', placeId: 'p1', inbound: transport({ title: 'Taxi' }) }),
         ev('alt', { pos: 'c', backupOf: 'a', placeId: 'far' }),
         ev('nowhere', { pos: 'd' }),
-        ev('b', { pos: 'e', placeId: 'p2' }),
+        ev('b', { pos: 'e', placeId: 'p2', inbound: transport({ title: 'Bus' }) }),
         ev('t', { date: TOMORROW, pos: 'b', placeId: 'far' }),
+        ev('u', { date: TOMORROW, pos: 'c', placeId: 'p2' }),
       ],
       stay('h', { placeId: 'hotel', checkIn: YESTERDAY, nights: 1 }),
       stay('h2', { placeId: 'inn', checkIn: TOMORROW, nights: 1 }),
     );
-    state.days[DAY] = day({ onward: transport({ title: 'Taxi' }) });
-    return state;
-  };
 
   it("finds an event's stretch and the day's, in the view of the owner's day", () => {
-    const found = hopOf(s(), { kind: 'event', id: 'a' });
+    const found = hopOf(s(), { kind: 'event', id: 'b' });
     expect(found?.index).toBe(1);
     expect(found?.view.date).toBe(DAY);
     expect(found?.hop).toBe(found?.view.hops[1]);
-    expect(found?.hop).toMatchObject({ fromPlace: 'p1', toPlace: 'p2', transport: { title: 'Bus' } });
-    const morning = hopOf(s(), DAY_OWNER);
+    expect(found?.hop).toMatchObject({ fromPlace: 'p1', toPlace: 'p2', fromEvent: 'a', transport: { title: 'Bus' } });
+    const morning = hopOf(s(), { kind: 'event', id: 'a' });
     expect(morning?.index).toBe(0);
-    expect(morning?.hop).toMatchObject({ fromPlace: 'hotel', toPlace: 'p1', stay: 'from', transport: { title: 'Taxi' } });
+    expect(morning?.hop).toMatchObject({ fromPlace: 'hotel', toPlace: 'p1', fromEvent: null, stay: 'from', transport: { title: 'Taxi' } });
+    const evening = hopOf(s(), { kind: 'day', date: TOMORROW });
+    expect(evening?.view.date).toBe(TOMORROW);
+    expect(evening?.index).toBe(1);
+    expect(evening?.hop).toMatchObject({ fromPlace: 'p2', toPlace: 'inn', fromEvent: 'u', stay: 'to', transport: null });
   });
 
   it("looks on the event's own day", () => {
-    const found = hopOf(s(), { kind: 'event', id: 't' });
+    const found = hopOf(s(), { kind: 'event', id: 'u' });
     expect(found?.view.date).toBe(TOMORROW);
-    expect(found?.hop).toMatchObject({ fromPlace: 'far', toPlace: 'inn', stay: 'to' });
+    expect(found?.hop).toMatchObject({ fromPlace: 'far', toPlace: 'p2', fromEvent: 't', stay: null });
   });
 
   it('finds nothing for an owner with no stretch', () => {
-    // The last stop of a day with no stay to end in; a backup; an event not on the map; one that does not exist.
-    for (const id of ['b', 'alt', 'nowhere', 'gone']) expect(hopOf(s(), { kind: 'event', id })).toBeNull();
-    // A day with no stay to wake up in.
+    // The first stop of a day with no stay to wake up in; a backup; an event not on the map; one that does not exist.
+    for (const id of ['t', 'alt', 'nowhere', 'gone']) expect(hopOf(s(), { kind: 'event', id })).toBeNull();
+    // A day with no stay to end in.
+    expect(hopOf(s(), DAY_OWNER)).toBeNull();
     expect(hopOf(s(), { kind: 'day', date: '2030-05-05' })).toBeNull();
+    // A day that ends in a stay but has nothing before it to come from.
     expect(hopOf(s(), { kind: 'day', date: YESTERDAY })).toBeNull();
   });
 });
@@ -884,8 +1011,8 @@ describe('owners', () => {
   it('finds the transport an owner holds', () => {
     const bus = transport({ title: 'Bus' });
     const taxi = transport({ title: 'Taxi' });
-    const s = stateWith([ev('a', { onward: bus }), ev('b')]);
-    s.days[DAY] = day({ onward: taxi });
+    const s = stateWith([ev('a', { inbound: bus }), ev('b')]);
+    s.days[DAY] = day({ outbound: taxi });
     s.days[TOMORROW] = day({ label: 'Rest' }, TOMORROW);
     expect(transportOf(s, a)).toBe(bus);
     expect(transportOf(s, DAY_OWNER)).toBe(taxi);
@@ -977,8 +1104,8 @@ describe('candidatePlaces', () => {
       [place('used', 35, 139), place('dest', 35.1, 139.1), place('zoo'), place('aquarium'), place('hotel')],
     );
     s.stays.s = { id: 's', name: 's', placeId: 'hotel', checkIn: DAY, nights: 1, cost: null, url: '', notes: '' };
-    // A route saved on the way to a place does not use it: a route holds spots, not places.
-    s.events.a = { ...s.events.a!, onward: transport({ route: route(s.places.used!, s.places.dest!) }) };
+    // A route saved on the way from a place does not use it: a route holds spots, not places.
+    s.events.a = { ...s.events.a!, inbound: transport({ route: route(s.places.dest!, s.places.used!) }) };
     expect(candidatePlaces(s).map((p) => p.id)).toEqual(['aquarium', 'dest', 'zoo']);
   });
 });

@@ -1,23 +1,46 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { boundsOf, buildDay, candidatePlaces, datesInRange, distanceKm, formatTime, nameOf } from '@shared';
+import { boundsOf, buildDay, candidatePlaces, datesInRange, distanceKm, formatTime, nameOf, ownerKey } from '@shared';
 import type { DateStr, DayStay, Place, TripState } from '@shared';
+import { copyText } from '../lib/clipboard.ts';
 import { useWidth } from '../lib/useSize.ts';
 import { boundsOfLines } from '../map/geometry.ts';
 import { TripMap } from '../map/TripMap.tsx';
-import type { MapLine, MapStop } from '../map/types.ts';
+import type { MapLine, MapMenuAsk, MapStop } from '../map/types.ts';
+import { dragStart, placeChip } from '../plan/drag.ts';
 import { shortDay } from '../plan/format.ts';
 import { STAY_PAINT } from '../plan/StayBands.tsx';
 import { openStretch } from '../plan/TransportRow.tsx';
 import { PlaceSearchBox } from '../places/PlaceSearchBox.tsx';
 import { dayLines, legLines, ownerOf } from '../routes/lines.ts';
 import type { DayLinesOptions } from '../routes/lines.ts';
-import { useTravel } from '../routes/travel.ts';
+import { foundRoute, useTravel } from '../routes/travel.ts';
 import type { PlaceHit } from '../places/search.ts';
-import { addPlace, patchPlace, pickOnMap } from '../store/actions.ts';
+import {
+  addBackup,
+  addBlock,
+  addPlace,
+  clearTransport,
+  deleteEvent,
+  deletePlace,
+  duplicateEvent,
+  keepRoute,
+  moveToDay,
+  patchPlace,
+  pickOnMap,
+  schedulePlace,
+  setBackupOf,
+  useBackup,
+} from '../store/actions.ts';
+import { notify } from '../store/notify.ts';
+import { useTrip } from '../store/trip.ts';
 import { resolvedTheme, useUi } from '../store/ui.ts';
 import type { MapScope } from '../store/ui.ts';
 import { Capsule, PAINT_HEX, Readout, Segmented, SheetHeader } from '../ui/index.ts';
+import { MapMenu } from './MapMenu.tsx';
+import { mapMenu } from './mapMenu.ts';
+import type { MenuAction } from './mapMenu.ts';
+import { keepIfNamed, nameFromSpot } from './newPlace.ts';
 import { CARD_GAP, CARD_WIDTH } from './seat.ts';
 
 const paintVar = (paint: string | undefined) => (paint ? `var(--paint-${paint})` : 'var(--ink)');
@@ -155,7 +178,7 @@ function tripData(state: TripState, routes: Routes): MapData {
  * as a card on the map's left (the Split and Map layouts; see shell/seat.css). `floats` says
  * menus sit there, so a pin pressed on the map opens its block's menu like a press in the plan.
  */
-export function MapPane({ state, menu = null, floats = false }: { state: TripState; menu?: ReactNode; floats?: boolean }) {
+export function MapPane({ state, menu = null, floats = false, besidePlan = false }: { state: TripState; menu?: ReactNode; floats?: boolean; besidePlan?: boolean }) {
   const [areaRef, areaWidth] = useWidth<HTMLDivElement>();
   const roomy = areaWidth === 0 || areaWidth >= ROOMY;
   const clearable = areaWidth === 0 || areaWidth >= CLEARABLE;
@@ -178,19 +201,6 @@ export function MapPane({ state, menu = null, floats = false }: { state: TripSta
   const found = autoTravel ? entries : null;
   const theme = useThemeNow();
   const pinPlace = pinFor ? state.places[pinFor] : undefined;
-
-  // Escape gives up on placing a pin before it does anything else.
-  useEffect(() => {
-    if (!pinFor) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      setPinFor(null);
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [pinFor, setPinFor]);
 
   // The stretch whose transport panel is open is drawn in front, with the route open in the
   // panel in place of its own and the one under the pointer beside it.
@@ -225,26 +235,184 @@ export function MapPane({ state, menu = null, floats = false }: { state: TripSta
 
   // A search result under the pointer or the arrow keys shows as a pin too, and the map moves to it.
   const [preview, setPreview] = useState<PlaceHit | null>(null);
-  const stops = useMemo<MapStop[]>(
-    () =>
-      preview
-        ? [...withPlace, { id: PREVIEW, lat: preview.lat, lng: preview.lng, title: preview.name, paint: 'var(--rule-strong)', n: null, state: 'candidate', detail: preview.detail || 'Search result' }]
-        : withPlace,
-    [withPlace, preview],
-  );
+  // With the plan beside the map, the pin of a place can be carried onto it to become an event
+  // there, as its chip in the tray can. Not while a pin is being set: a press then sets it.
+  const carries = besidePlan && !pinFor;
+  const stops = useMemo<MapStop[]>(() => {
+    const own = carries ? withPlace.map((s) => (s.id.startsWith('place:') ? { ...s, carry: true } : s)) : withPlace;
+    return preview
+      ? [...own, { id: PREVIEW, lat: preview.lat, lng: preview.lng, title: preview.name, paint: 'var(--rule-strong)', n: null, state: 'candidate', detail: preview.detail || 'Search result' }]
+      : own;
+  }, [withPlace, preview, carries]);
+  const onPinCarry = (id: string, press: PointerEvent, pin: HTMLElement): boolean => {
+    const place = id.startsWith('place:') ? state.places[id.slice(6)] : undefined;
+    if (!place) return false;
+    return dragStart(press, { kind: 'place', id: place.id }, { source: pin, ghost: () => placeChip(place.name) });
+  };
+
+  // ---- The right-click menu: what was asked about, and where. Null while there is none.
+  const [ask, setAsk] = useState<MapMenuAsk | null>(null);
+
+  // Escape gives up on placing a pin before it does anything else. Not while the right-click
+  // menu is open: then the key closes the menu and the place goes on waiting for its spot.
+  const menuOpen = ask !== null;
+  useEffect(() => {
+    if (!pinFor || menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      setPinFor(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [pinFor, menuOpen, setPinFor]);
+  // "Search near here": the search leans towards that spot until something is picked from it
+  // or the map shows another day.
+  const [searchAt, setSearchAt] = useState<{ lat: number; lng: number } | null>(null);
+  // "Fit the day on the map" asks for the fit again.
+  const [refit, setRefit] = useState(0);
+  const searchHolder = useRef<HTMLDivElement>(null);
+  // The place the open menu is about: its own, or its event's or stay's.
+  const openPlaceId = panel?.kind === 'place' ? panel.id : panel?.kind === 'event' ? (state.events[panel.id]?.placeId ?? null) : panel?.kind === 'stay' ? (state.stays[panel.id]?.placeId ?? null) : null;
+  const menuModel = useMemo(() => {
+    if (!ask) return null;
+    // "Keep this route" is offered on a stretch whose line is a way that was found, and only then.
+    const stretch = ask.spot.kind === 'route' ? ask.spot.stretch : null;
+    const owner = stretch ? ownerOf(stretch) : null;
+    const date = owner?.kind === 'day' ? owner.date : owner ? state.events[owner.id]?.date : undefined;
+    const kept = stretch && owner && date && found && foundRoute(state, owner, date, found) ? [stretch] : [];
+    return mapMenu({ state, day, scope, stops, pinFor, openPlace: openPlaceId, found: new Set(kept) }, ask.spot);
+  }, [ask, state, day, scope, stops, pinFor, openPlaceId, found]);
+  // Nothing to offer any more (what it was about is gone), or the map has gone over to
+  // setting a pin or back: the menu closes.
+  useEffect(() => {
+    if (ask && !menuModel) setAsk(null);
+  }, [ask, menuModel]);
+  useEffect(() => setAsk(null), [pinFor]);
+  useEffect(() => setSearchAt(null), [scope, day]);
+
+  const onAct = (action: MenuAction) => {
+    const ui = useUi.getState();
+    // Six decimals is about 10 cm: finer than a click can mean, and it keeps the saved numbers readable.
+    const round = (v: number) => Math.round(v * 1e6) / 1e6;
+    const linesOf = (stretch: string) => data.lines.filter((line) => line.stretch === stretch && line.strength !== 'preview');
+    switch (action.do) {
+      case 'addPlace': {
+        // It starts with a spot and no name: its menu opens on the name, which is looked up
+        // meanwhile, and the place goes again if it is left with neither a name nor a use.
+        const id = addPlace({ name: '', lat: round(action.lat), lng: round(action.lng), located: 'manual' });
+        ui.openPanel({ kind: 'place', id });
+        keepIfNamed(id, nameFromSpot(id, action));
+        return;
+      }
+      case 'addToDay': {
+        // The place and its event go in as one step, as for a block typed into the day.
+        const id = addBlock({ date: action.date, partId: null }, { name: '', lat: round(action.lat), lng: round(action.lng), located: 'manual' });
+        const placeId = useTrip.getState().state?.events[id]?.placeId;
+        ui.select(id, action.date);
+        ui.openPanel({ kind: 'event', id });
+        if (placeId) nameFromSpot(placeId, action);
+        return;
+      }
+      case 'putHere':
+        patchPlace(action.placeId, { lat: round(action.lat), lng: round(action.lng), located: 'manual' });
+        if (pinFor) setPinFor(null);
+        return;
+      case 'cancelPin':
+        setPinFor(null);
+        return;
+      case 'searchNear':
+        setSearchAt({ lat: action.lat, lng: action.lng });
+        searchHolder.current?.querySelector<HTMLInputElement>('input')?.focus();
+        return;
+      case 'fit':
+        setRefit((n) => n + 1);
+        return;
+      case 'copy':
+        void copyText(action.text).then((ok) => notify({ text: ok ? `Copied ${action.text}` : `The browser would not copy it. The spot is ${action.text}.` }));
+        return;
+      case 'schedule':
+        // The map and the plan go to the day it was added to.
+        if (schedulePlace(action.placeId, { date: action.date, partId: null })) ui.setDay(action.date);
+        return;
+      case 'openPlace':
+        ui.openPanel({ kind: 'place', id: action.placeId });
+        return;
+      case 'movePin':
+        pickOnMap(action.placeId);
+        return;
+      case 'deletePlace':
+        deletePlace(action.placeId);
+        return;
+      case 'openEvent': {
+        const ev = state.events[action.id];
+        if (!ev) return;
+        ui.select(action.id, ev.date);
+        ui.openPanel({ kind: 'event', id: action.id });
+        return;
+      }
+      case 'moveToDay':
+        moveToDay(action.id, action.date);
+        return;
+      case 'addBackup':
+        addBackup(action.id);
+        return;
+      case 'duplicate':
+        duplicateEvent(action.id);
+        return;
+      case 'useBackup':
+        useBackup(action.id);
+        return;
+      case 'freeBackup':
+        setBackupOf(action.id, null);
+        return;
+      case 'deleteEvent':
+        deleteEvent(action.id);
+        return;
+      case 'openStay':
+        ui.openPanel({ kind: 'stay', id: action.id });
+        return;
+      case 'transport':
+        openStretch(action.owner, action.date, linesOf(ownerKey(action.owner)));
+        return;
+      case 'keepRoute': {
+        const owner = ownerOf(action.stretch);
+        const date = owner?.kind === 'day' ? owner.date : owner ? state.events[owner.id]?.date : undefined;
+        const route = owner && date && found ? foundRoute(state, owner, date, found) : null;
+        if (route) keepRoute(route.owner, { start: route.start, end: route.end, legs: route.legs, date: route.date, from: route.from, to: route.to, keep: true });
+        return;
+      }
+      case 'clearTransport':
+        clearTransport(action.owner);
+        return;
+      case 'fitRoute': {
+        const bounds = boundsOfLines(linesOf(action.stretch));
+        if (bounds) ui.setMapFocus({ key: `${action.stretch}@${Date.now()}`, bounds });
+        return;
+      }
+    }
+  };
+
+  // The spot marked on the map: where the menu was opened on the bare map (or anywhere, while
+  // a place waits to be put somewhere), else the spot the search is leaning towards.
+  const marked = ask ? (ask.spot.kind === 'map' || pinFor ? ask.spot : null) : searchAt;
 
   // A pin is an event, a stay or a candidate place; the id says which.
   const selected = preview ? PREVIEW : panel?.kind === 'place' ? placePin : panel?.kind === 'stay' ? `stay:${panel.id}` : selectedId;
 
-  // Search leans towards what the map is about: the middle of the planned stops, else of the trip's places.
-  const near = useMemo(() => {
+  // Search leans towards what the map is about: the middle of the planned stops, else of the
+  // trip's places. "Search near here" has it lean towards a spot picked on the map instead.
+  const about = useMemo(() => {
     const planned = data.stops.filter((s) => s.state !== 'candidate');
     const box = boundsOf(planned) ?? fallback;
     return box ? { lat: (box[0][1] + box[1][1]) / 2, lng: (box[0][0] + box[1][0]) / 2 } : null;
   }, [data.stops, fallback]);
+  const near = searchAt ?? about;
 
   const onPick = (hit: PlaceHit) => {
     setPreview(null);
+    setSearchAt(null);
     const located: Place['located'] = hit.source === 'coords' ? 'manual' : hit.source === 'link' ? 'link' : 'search';
     // Searching while a place waits for its spot gives that place the result's position.
     if (pinFor) {
@@ -273,12 +441,15 @@ export function MapPane({ state, menu = null, floats = false }: { state: TripSta
 
   const onAddByName = (name: string) => {
     setPreview(null);
+    setSearchAt(null);
     const id = addPlace({ name });
     useUi.getState().openPanel({ kind: 'place', id });
     pickOnMap(id);
   };
 
   const onMapClick = ({ lat, lng }: { lat: number; lng: number }) => {
+    // A plain click on the map lets go of the spot the search was leaning towards.
+    setSearchAt(null);
     if (!pinFor) return;
     // Six decimals is about 10 cm: finer than a click can mean, and it keeps the saved numbers readable.
     const round = (v: number) => Math.round(v * 1e6) / 1e6;
@@ -349,7 +520,10 @@ export function MapPane({ state, menu = null, floats = false }: { state: TripSta
           focus={focus}
           selectedId={selected}
           onSelect={onSelect}
-          fitKey={`${state.trip.id}:${scope}:${scope === 'day' ? day : ''}`}
+          onPinCarry={onPinCarry}
+          onMenu={setAsk}
+          spot={marked}
+          fitKey={`${state.trip.id}:${scope}:${scope === 'day' ? day : ''}:${refit}`}
           fallbackBounds={fallback}
           padding={padding}
           // The menu floating beside the pin already says what it is.
@@ -365,8 +539,8 @@ export function MapPane({ state, menu = null, floats = false }: { state: TripSta
           </div>
         )}
         {/* The box positions its own list, so it sits in a holder that places it over the map. */}
-        <div className="no-print absolute top-3 right-3 left-3 z-20 max-w-[380px]">
-          <PlaceSearchBox near={near} onPick={onPick} onPreview={setPreview} onAddByName={onAddByName} />
+        <div ref={searchHolder} className="no-print absolute top-3 right-3 left-3 z-20 max-w-[380px]">
+          <PlaceSearchBox near={near} onPick={onPick} onPreview={setPreview} onAddByName={onAddByName} placeholder={searchAt ? 'Search near the marked spot' : undefined} />
         </div>
         {/* Beside the search box, so the map's left edge is left to the search box and the menu. On a
             narrow map it sits under the search box, and gives way while a menu is open. */}
@@ -387,6 +561,9 @@ export function MapPane({ state, menu = null, floats = false }: { state: TripSta
           <div className="menu-card" data-folded={pinFor ? '' : undefined}>
             {menu}
           </div>
+        )}
+        {ask && menuModel && (
+          <MapMenu key={`${ask.spot.kind}:${ask.x}:${ask.y}`} model={menuModel} at={ask} gap={marked ? 12 : 0} keys={ask.keys} returnTo={ask.from} onAct={onAct} onClose={() => setAsk(null)} />
         )}
       </div>
     </div>

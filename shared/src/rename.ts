@@ -1,5 +1,6 @@
 /**
- * The one-time conversion of a version-2 trip to the current model.
+ * The one-time conversion of a version-2 trip to version 3. (Version 3 to the current model is
+ * in arrive.ts.)
  *
  * In version 2 every event had a title of its own, and most of the time it only repeated the
  * name of the event's place. Now a block is called by its place, and `title` holds a few words
@@ -9,7 +10,7 @@
  * whole. The title in local script goes with the place when that is what it named, and joins
  * the words otherwise. Nothing the person typed is thrown away unless it is on screen anyway.
  */
-import type { Id, Place, TripEvent, TripEventV2, TripState, TripStateV2 } from './types.ts';
+import type { Id, Place, TripEventV2, TripEventV3, TripStateV2, TripStateV3 } from './types.ts';
 import type { UpgradeNote } from './upgrade.ts';
 
 /** The same letters, whatever the case, width, spacing or punctuation. */
@@ -87,10 +88,10 @@ function wordsFor(title: string, place: Place): string {
   return t;
 }
 
-/** Brings a version-2 trip to the current model, and says which blocks are now called differently. */
-export function renameByPlace(old: TripStateV2): { state: TripState; notes: UpgradeNote[] } {
+/** Brings a version-2 trip to version 3, and says which blocks are now called differently. */
+export function renameByPlace(old: TripStateV2): { state: TripStateV3; notes: UpgradeNote[] } {
   const places: Record<Id, Place> = { ...old.places };
-  const events: Record<Id, TripEvent> = {};
+  const events: Record<Id, TripEventV3> = {};
   const notes: UpgradeNote[] = [];
   // Anything in the list that is not a category is left behind, so the rest of the app can count on the list.
   const categories = (Array.isArray(old.trip.categories) ? old.trip.categories : []).filter((c) => c !== null && typeof c === 'object' && typeof c.id === 'string');

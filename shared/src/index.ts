@@ -11,5 +11,8 @@ export * from './revert.ts';
 export * from './route.ts';
 export * from './upgrade.ts';
 export * from './rename.ts';
+export * from './arrive.ts';
+export * from './kept.ts';
+export * from './arrival.ts';
 export * from './face.ts';
 export * from './transport.ts';

@@ -62,7 +62,7 @@ function EventSheet({ state, ev, onClose }: { state: TripState; ev: TripEvent; o
     label: 'Where',
     empty: !place,
     face: place && <WhereFace place={place} stop={stop} paint={paint} backup={backup} />,
-    body: <WhereFields state={state} ev={ev} uid={uid} stop={stop} />,
+    body: <WhereFields state={state} ev={ev} uid={uid} stop={stop} open={isOpen('where')} />,
   };
   const bookingSub: Sub = {
     id: 'booking',

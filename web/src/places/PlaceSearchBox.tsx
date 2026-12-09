@@ -58,11 +58,17 @@ interface Load {
   status: 'loading' | 'done' | 'error';
   hits: PlaceHit[];
 }
-/** What each service answered for one query, and what was showing before it (kept while loading). */
+/** What each service answered for one query near one area, and what was showing before it (kept while loading). */
 interface Results {
   q: string;
+  area: string;
   loads: Partial<Record<Source, Load>>;
   stale: PlaceHit[];
+}
+
+/** The area a search leans towards, as the services are told it (search.ts rounds it to 0.01°). Another area is another search. */
+function areaOf(near: { lat: number; lng: number } | null): string {
+  return near ? `${Math.round(near.lat * 100) / 100},${Math.round(near.lng * 100) / 100}` : '';
 }
 
 const isLoading = (r: Results) => SOURCES.some((s) => r.loads[s]?.status === 'loading');
@@ -93,10 +99,13 @@ export function PlaceSearchBox({
   onPick,
   onPreview,
   onAddByName,
+  placeholder = 'Search places, or paste a Google Maps link',
   className = '',
 }: {
   /** Where to bias results: the area the map is showing. */
   near: { lat: number; lng: number } | null;
+  /** What the empty field says, when the host has something more exact to say than the usual. */
+  placeholder?: string;
   /** The person chose a result. */
   onPick: (hit: PlaceHit) => void;
   /** The result under the pointer or the arrow keys, so the host can show it on the map. Null when none. */
@@ -121,10 +130,10 @@ export function PlaceSearchBox({
     previewRef.current = onPreview;
   });
 
-  // In-flight requests, one per service, all for `activeQ`.
+  // In-flight requests, one per service, all for `activeQ` (the query and its area).
   const ctl = useRef<Partial<Record<Source, AbortController>>>({});
   const activeQ = useRef<string | null>(null);
-  /** The last query Photon was asked, so the pause timer and Enter don't both ask. */
+  /** The last query Photon was asked, and near where, so the pause timer and Enter don't both ask. */
   const photonQ = useRef<string | null>(null);
   const abortAll = useCallback(() => {
     for (const c of Object.values(ctl.current)) c?.abort();
@@ -133,22 +142,25 @@ export function PlaceSearchBox({
 
   const run = useCallback(
     (source: Source, q: string) => {
-      if (activeQ.current !== q) {
+      const area = areaOf(nearRef.current);
+      const asked = `${area}|${q}`;
+      if (activeQ.current !== asked) {
         abortAll();
-        activeQ.current = q;
+        activeQ.current = asked;
       }
-      if (source === 'photon') photonQ.current = q;
+      if (source === 'photon') photonQ.current = asked;
       ctl.current[source]?.abort();
       const c = new AbortController();
       ctl.current[source] = c;
+      const same = (r: Results | null): r is Results => r?.q === q && r.area === area;
       setResults((prev) => {
-        const base: Results = prev?.q === q ? prev : { q, loads: {}, stale: shownHits(prev) };
+        const base: Results = same(prev) ? prev : { q, area, loads: {}, stale: shownHits(prev) };
         return { ...base, loads: { ...base.loads, [source]: { status: 'loading', hits: base.loads[source]?.hits ?? [] } } };
       });
       const settle = (load: Load) => {
         if (c.signal.aborted) return;
         if (ctl.current[source] === c) delete ctl.current[source];
-        setResults((prev) => (prev?.q === q ? { ...prev, loads: { ...prev.loads, [source]: load } } : prev));
+        setResults((prev) => (same(prev) ? { ...prev, loads: { ...prev.loads, [source]: load } } : prev));
       };
       PROVIDERS[source].search(q, { near: nearRef.current, signal: c.signal, limit: LIMIT[source] }).then(
         (hits) => settle({ status: 'done', hits }),
@@ -162,8 +174,10 @@ export function PlaceSearchBox({
 
   const reading = useMemo(() => read(text), [text]);
   const q = reading.kind === 'query' ? reading.q : null;
+  const area = areaOf(near);
 
-  // Photon, 300 ms after the last change. Leaving the query behind cancels everything for it.
+  // Photon, 300 ms after the last change, to the query or to the area it leans towards ("Search
+  // near here" with words already in the box). Leaving the query behind cancels everything for it.
   useEffect(() => {
     if (q === null) {
       abortAll();
@@ -173,13 +187,13 @@ export function PlaceSearchBox({
       return;
     }
     const t = setTimeout(() => {
-      if (photonQ.current !== q) run('photon', q);
+      if (photonQ.current !== `${area}|${q}`) run('photon', q);
     }, DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [q, run, abortAll]);
+  }, [q, area, run, abortAll]);
   useEffect(() => abortAll, [abortAll]);
 
-  const current = results && q !== null && results.q === q ? results : null;
+  const current = results && q !== null && results.q === q && results.area === area ? results : null;
   const loading = q !== null && (!current || isLoading(current));
   const failed = !!current && SOURCES.some((s) => current.loads[s]?.status === 'error');
   const askedMore = !!current?.loads.nominatim;
@@ -269,7 +283,7 @@ export function PlaceSearchBox({
   const searchMore = () => {
     if (q === null) return;
     // Enter before the pause is over asks Photon now too.
-    if (photonQ.current !== q) run('photon', q);
+    if (photonQ.current !== `${area}|${q}`) run('photon', q);
     run('nominatim', q);
     if (looksLikeJapaneseAddress(q)) run('gsi', q);
     setOpen(true);
@@ -350,7 +364,7 @@ export function PlaceSearchBox({
     >
       <SearchField
         label="Search places"
-        placeholder="Search places, or paste a Google Maps link"
+        placeholder={placeholder}
         value={text}
         onChange={change}
         hotkey

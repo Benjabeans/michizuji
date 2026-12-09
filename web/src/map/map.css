@@ -167,6 +167,11 @@
   --pin-line: var(--tm-ink);
 }
 
+/* A pin that can be picked up and carried onto the plan. While it is, it is dimmed where it stands. */
+.trip-map__pin[data-carry] {
+  cursor: grab;
+}
+
 /* A pin that stands for several stops (the ones that share a number, joined into one). Their
    colours share the strip, top to bottom, and a second line under the number says there is
    more than one here. */
@@ -392,6 +397,28 @@
   outline: 2px solid var(--tm-signal);
   outline-offset: 2px;
   box-shadow: none;
+}
+
+/* ---- The spot a menu was opened on: a small dashed square with a dot where the click was. ---- */
+
+.trip-map__spot {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.5px dashed var(--tm-ink);
+  background: color-mix(in oklab, var(--tm-card) 55%, transparent);
+  pointer-events: none;
+}
+
+.trip-map__spot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  background: var(--tm-ink);
 }
 
 /* ---- Controls: round icon buttons, square panels, no MapLibre blue ----------------------- */

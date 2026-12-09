@@ -1,15 +1,20 @@
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { datesInRange, formatMoney } from '@shared';
 import type { Stay, TripState } from '@shared';
+import { PlaceFinder, type FinderPick } from '../places/PlaceFinder.tsx';
+import { nearOf } from '../places/near.ts';
+import { knownPlace, placeFromHit } from '../places/pick.ts';
 import { dateSpan, longDay, monthDay } from '../plan/format.ts';
-import { addPlaceForStay, deleteStay, patchStay } from '../store/actions.ts';
-import { useUi } from '../store/ui.ts';
+import { addPlaceForStay, deleteStay, patchStay, placeStay } from '../store/actions.ts';
 import { AttrRow, Capsule, Checkbox, Field, Notice, SectionHeading, Select, SheetFrame, TextButton } from '../ui/index.ts';
+import { Row } from './event/bits.tsx';
+import { sameNamePlace } from './event/parse.ts';
 import { currencyChoices } from './settings/currency.ts';
 import { checkOutOf, plural, stayOverlaps } from './settings/derive.ts';
 import { BoundText, Line, Notes, useDraft, useRequired } from './settings/fields.tsx';
 import { LinkField } from './settings/LinkField.tsx';
 import { amountText, readAmount, readNights } from './settings/parse.ts';
+import { PlaceEdit, placeNameId } from './settings/PlaceEdit.tsx';
 
 /** Lodging: name, nights, cost per night, place, link and notes. */
 export function StayPanel({ state, id, onClose }: { state: TripState; id: string; onClose: () => void }) {
@@ -17,8 +22,6 @@ export function StayPanel({ state, id, onClose }: { state: TripState; id: string
   if (!stay) return null;
   return <StaySheet key={id} state={state} stay={stay} onClose={onClose} />;
 }
-
-const NEW_PLACE = '__new';
 
 function StaySheet({ state, stay, onClose }: { state: TripState; stay: Stay; onClose: () => void }) {
   const { trip } = state;
@@ -43,12 +46,31 @@ function StaySheet({ state, stay, onClose }: { state: TripState; stay: Stay; onC
   const checkOut = checkOutOf(stay);
   const days = datesInRange(trip.startDate, trip.endDate);
   if (!days.includes(stay.checkIn)) days.unshift(stay.checkIn);
-  const places = Object.values(state.places).sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const overlaps = stayOverlaps(state, stay);
 
-  const pickPlace = (value: string) => {
-    if (value === NEW_PLACE) addPlaceForStay(stay.id);
-    else edit({ placeId: value || null });
+  // Where: the place is found, added and edited right here, as in an event's menu.
+  const place = stay.placeId ? state.places[stay.placeId] : undefined;
+  const near = useMemo(() => nearOf(state, stay.checkIn), [state, stay.checkIn]);
+  const all = useMemo(() => Object.values(state.places), [state.places]);
+  const pick = (choice: FinderPick, text: string) => {
+    if (choice.kind === 'place') {
+      if (choice.place.id !== stay.placeId) edit({ placeId: choice.place.id });
+    } else if (choice.kind === 'hit') {
+      // The same spot found again is the place the trip already has.
+      const known = knownPlace(state.places, choice.hit);
+      if (known) edit({ placeId: known.id });
+      else placeStay(stay.id, placeFromHit(choice.hit));
+    } else if (text.trim()) placeStay(stay.id, { name: text.trim() });
+  };
+  /** A place of its own, named after the stay, with the person started in that name. */
+  const addNew = () => {
+    addPlaceForStay(stay.id);
+    requestAnimationFrame(() => {
+      const field = document.getElementById(placeNameId(ids.place));
+      if (!(field instanceof HTMLInputElement)) return;
+      field.focus();
+      field.select();
+    });
   };
 
   return (
@@ -129,22 +151,36 @@ function StaySheet({ state, stay, onClose }: { state: TripState; stay: Stay; onC
       </AttrRow>
 
       <SectionHeading>Where</SectionHeading>
-      <AttrRow label="Place" labelFor={ids.place}>
-        <Select id={ids.place} value={stay.placeId ?? ''} onChange={(e) => pickPlace(e.target.value)} className="min-w-0">
-          <option value="">No place</option>
-          {places.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name || 'Untitled place'}
-            </option>
-          ))}
-          {stay.name.trim() && <option value={NEW_PLACE}>Add a new place with this name</option>}
-        </Select>
-        {stay.placeId && state.places[stay.placeId] && (
-          <TextButton onClick={() => useUi.getState().openPanel({ kind: 'place', id: stay.placeId! })} aria-label={`Open ${state.places[stay.placeId]!.name || 'the place'}`}>
-            Open
-          </TextButton>
-        )}
-      </AttrRow>
+      <Row label="Place" labelFor={ids.place} grow last={!place}>
+        <PlaceFinder
+          id={ids.place}
+          places={state.places}
+          near={near}
+          value={place ? place.id : null}
+          openOnFocus
+          placeholder="Find a place"
+          textRow={(text) => (text.trim() && !sameNamePlace(all, text) ? `Add "${text.trim()}" as a new place, not on the map yet` : null)}
+          onPick={pick}
+          onLeave={(text) => {
+            // Emptied on purpose: the stay has no place again.
+            if (text !== null && text.trim() === '' && stay.placeId) edit({ placeId: null });
+          }}
+          onClear={() => edit({ placeId: null })}
+          clearLabel="Clear the place"
+        />
+      </Row>
+      {!place && (
+        <p className="pt-1 pb-1 text-[11.5px] leading-[1.35] text-text-2">
+          Type to find it among the trip's places or on the map, or{' '}
+          <TextButton className="align-baseline" onClick={addNew}>
+            add a new place
+          </TextButton>{' '}
+          {stay.name.trim() ? 'with the stay\'s name' : ''} and fill it in here.
+        </p>
+      )}
+      {place && <PlaceEdit state={state} place={place} uid={ids.place} user={{ kind: 'stay', id: stay.id }} />}
+
+      <SectionHeading>Link and notes</SectionHeading>
       <LinkField id={ids.link} value={stay.url} onValue={(url) => edit({ url }, 'url')} />
       <label htmlFor={ids.notes} className="mt-2 mb-1.5 block text-text-2">
         Notes

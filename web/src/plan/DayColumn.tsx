@@ -2,7 +2,7 @@ import { memo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Plus } from 'lucide-react';
 import { UNTITLED, faceFrom, formatDuration, ownerKey } from '@shared';
-import type { Category, Clock, DayRow, DayView, Id, Place, TripEvent } from '@shared';
+import type { Category, Clock, DayHop, DayRow, DayView, Id, Place, TripEvent } from '@shared';
 import { useUi } from '../store/ui.ts';
 import { SectionHeading } from '../ui/index.ts';
 import { AddBox, AddButtons, lastCategory } from './AddBox.tsx';
@@ -10,11 +10,14 @@ import { EventRow } from './EventRow.tsx';
 import { longDay } from './format.ts';
 import { FreeRow, LooseRow, TransportRow } from './TransportRow.tsx';
 
-/** The transport that leaves from an entry's own event: the transport row listed after it. */
-function transportAfter(rows: readonly DayRow[]): number | null {
-  const at = rows.findIndex((r) => r.kind === 'event' && r.main === null);
-  const row = rows.find((r, i) => i > at && r.kind === 'transport');
-  return row?.kind === 'transport' ? row.hop : null;
+/**
+ * The stretch that leaves an event when it ends. Its transport belongs to the stop it arrives
+ * at and is listed there, so it is found on the day's line, not among the event's own rows.
+ * Null when events with no place come first (`leaveAt` is null): the stretch leaves after
+ * them, not out of the free time after this one.
+ */
+function hopFrom(view: DayView, eventId: Id): DayHop | null {
+  return view.hops.find((h) => h.fromEvent === eventId && h.leaveAt !== null) ?? null;
 }
 
 /**
@@ -50,11 +53,8 @@ function DayColumnInner({
   openTransport: string | null;
 }) {
   /** A row that is not an event's own: transport, free time, a warning. */
-  const extra = (row: DayRow, rows: readonly DayRow[]) => {
-    if (row.kind === 'free') {
-      const after = transportAfter(rows);
-      return <FreeRow key="free" minutes={row.minutes} hop={after === null ? null : view.hops[after]!} date={view.date} tz={tz} auto={travel} />;
-    }
+  const extra = (row: DayRow) => {
+    if (row.kind === 'free') return <FreeRow key="free" minutes={row.minutes} hop={hopFrom(view, row.afterId)} date={view.date} tz={tz} auto={travel} />;
     if (row.kind === 'transport') {
       const hop = view.hops[row.hop]!;
       return <TransportRow key={`tr-${row.hop}`} hop={hop} date={view.date} tz={tz} clock={clock} auto={travel} selected={openTransport === ownerKey(hop.owner)} dragging={dragging} />;
@@ -146,7 +146,7 @@ function DayColumnInner({
                         />
                       );
                     }
-                    return extra(row, entry.rows);
+                    return extra(row);
                   })}
                 </div>
               ))}
@@ -170,7 +170,7 @@ function DayColumnInner({
       {view.count === 0 && !dragging && adding === null && <p className="px-1 text-[13px] text-text-2">Nothing planned yet.</p>}
 
       {/* The way from one night's stay to the next on a day with no stops, and transport saved on such a day. */}
-      {view.tail.length > 0 && <div className="cal-list">{view.tail.map((row) => extra(row, view.tail))}</div>}
+      {view.tail.length > 0 && <div className="cal-list">{view.tail.map((row) => extra(row))}</div>}
 
       {adding?.at === '' ? (
         <AddBox

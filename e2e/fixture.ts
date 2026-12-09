@@ -199,5 +199,5 @@ export function tripState(): TripState {
 }
 
 export function tripFile(): TripFile {
-  return { version: 3, state: tripState() };
+  return { version: 4, state: tripState() };
 }

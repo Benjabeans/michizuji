@@ -130,7 +130,8 @@ test('a reload keeps the trip as it was edited', async ({ page }) => {
   await page.reload();
 
   await expect(eventRow(page, NAME.tea)).toHaveAccessibleName(/^Gion, Activity, Tea ceremony in kimono, at 15:00/);
-  await expect(eventRow(part(await showDay(page, DAY1), 'Evening'), 'Night walk')).toHaveAccessibleName('Night walk, at 20:00');
+  // A time typed with the words is a flexible one.
+  await expect(eventRow(part(await showDay(page, DAY1), 'Evening'), 'Night walk')).toHaveAccessibleName('Night walk, around 20:00');
   await expect(eventRow(await showDay(page, DAY4), NAME.depart)).toHaveCount(0);
   const saved = await savedTrip(page);
   expect(saved?.events[EVENT.tea.id]?.title).toBe('Tea ceremony in kimono');

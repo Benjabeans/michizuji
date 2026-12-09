@@ -10,9 +10,12 @@ const h = (hours: number, minutes = 0) => hours * 60 + minutes;
 
 /**
  * The stretch these tests are about: from Kyoto Station, where the first day's arrival now ends
- * at 13:00, to Nijo Castle at 14:00. Both are on the map, so routes can be looked up.
+ * at 13:00, to Nijo Castle at 14:00. Both are on the map, so routes can be looked up. The
+ * transport of a stretch is kept with the stop it goes to, the castle, and a search for it is
+ * timed for that stop: to get there by 14:00.
  */
 const LEAVE = h(13);
+const ARRIVE = h(14);
 function tripLeavingAt13(): TripFile {
   const file = tripFile();
   file.state.events[EVENT.arrive.id] = { ...EVENT.arrive, start: h(12, 30), end: LEAVE };
@@ -36,9 +39,10 @@ const step = (sheet: Locator, line: string) => openRoute(sheet).getByRole('listi
  */
 const stamp = (sheet: Locator, text: string) => sheet.locator('.tag').filter({ hasText: new RegExp(`^${text}$`) });
 
-/** The best route the stub finds leaving at 13:00 sets off at 13:05; the times below count from there. */
-const SET = LEAVE + SUBWAY.lead;
+/** The best route the stub finds to get there by 14:00 sets off at 13:35; the times below count from there. */
+const SET = ARRIVE - SUBWAY.lead - SUBWAY.length;
 const leaving = (t: number) => `${hm(t + SUBWAY.lead)} to ${hm(t + SUBWAY.lead + SUBWAY.length)}`;
+const arriving = (t: number) => `${hm(t - SUBWAY.lead - SUBWAY.length)} to ${hm(t - SUBWAY.lead)}`;
 
 /** Opens the panel for the stretch from its row in the plan: the slim one, or the block of the way found when that is on. */
 async function openStretch(page: Page, row: Locator = bareRow(page, PLACE.nijo.name)): Promise<Locator> {
@@ -48,7 +52,8 @@ async function openStretch(page: Page, row: Locator = bareRow(page, PLACE.nijo.n
   return sheet;
 }
 
-const savedOnward = async (page: Page) => (await savedTrip(page))?.events[EVENT.arrive.id]?.onward;
+/** The transport saved for the stretch: on the castle, the stop it goes to. */
+const savedInbound = async (page: Page) => (await savedTrip(page))?.events[EVENT.nijo.id]?.inbound;
 
 test.beforeEach(async ({ page }) => {
   await openPlanner(page);
@@ -57,7 +62,7 @@ test.beforeEach(async ({ page }) => {
 /**
  * A real answer from the route service for Kyoto Station to Nijo Castle, with its dates moved
  * to the test trip's first day. Four options, each with one change: 13:05 to 13:27, 13:10 to
- * 13:38, 13:22 to 13:44 and 13:25 to 13:49.
+ * 13:38, 13:22 to 13:44 and 13:25 to 13:49. All of them get there before the castle opens at 14:00.
  */
 const REAL: unknown = JSON.parse(readFileSync(new URL('./fixtures/transitous-kyoto-nijo.json', import.meta.url), 'utf8').replaceAll('2026-12-28', DAY1));
 const REAL_CHAIN = 'Walk → E快速207号 → Train → Walk';
@@ -77,25 +82,34 @@ test('the panel lists the routes best first, with the first one open, and saves 
   await expect(stamp(sheet, 'Suggested')).toBeVisible();
   await expect(sheet.getByRole('group', { name: 'How to get there' }).getByRole('button', { name: 'Public transport' })).toHaveAttribute('aria-pressed', 'true');
 
-  // Leaving at a time, the earliest arrival is first; it is also the quickest.
+  // Asked to get there by the time the castle opens, so the search is "Arrive by 14:00".
+  await expect(sheet.getByRole('group', { name: 'Leave at or arrive by' }).getByRole('button', { name: 'Arrive by' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByRole('textbox', { name: 'Arrive by' })).toHaveValue(hm(ARRIVE));
+  // Arriving by a time, the latest to leave is first; of the quickest, the one listed first is "fastest".
   await expect(options(sheet)).toHaveCount(4);
-  await expect(options(sheet).first()).toHaveAccessibleName(`13:05 to 13:27, 22 min, 1 change, ${REAL_CHAIN}, fastest`);
-  await expect(options(sheet).nth(1)).toHaveAccessibleName(/^13:10 to 13:38, 28 min, /);
+  const names = [
+    '13:25 to 13:49, 24 min, 1 change, Walk → Train → Train → Walk',
+    '13:22 to 13:44, 22 min, 1 change, Walk → きのさき7号 → Train → Walk, fastest',
+    '13:10 to 13:38, 28 min, 1 change, Walk → Train → Train → Walk',
+    `13:05 to 13:27, 22 min, 1 change, ${REAL_CHAIN}`,
+  ];
+  for (const [i, name] of names.entries()) await expect(options(sheet).nth(i)).toHaveAccessibleName(name);
   // The first one opens by itself, with its steps and the button to take it.
   await expect(options(sheet).first()).toHaveAttribute('aria-expanded', 'true');
-  await expect(openRoute(sheet)).toContainText('Kyoto to Nijo, arrives 13:12');
+  await expect(openRoute(sheet)).toContainText('Kyoto to Karasumaoike, arrives 13:33');
   await expect(sheet.getByRole('button', { name: 'Use this route' })).toBeVisible();
   await expect(sheet.getByRole('link', { name: 'Routes from Transitous, built on open timetables' })).toHaveAttribute('href', 'https://transitous.org/sources/');
   const google = new URL((await sheet.getByRole('link', { name: 'Open in Google Maps' }).getAttribute('href'))!);
   expect(Object.fromEntries(google.searchParams)).toEqual({ api: '1', origin: spotParam(PLACE.station), destination: spotParam(PLACE.nijo), travelmode: 'transit' });
 
-  // One request, carrying the two positions and the time the arrival ends, and nothing that names the trip.
+  // One request, carrying the two positions and the time the castle opens, to arrive by, and
+  // nothing that names the trip.
   expect(asked).toHaveLength(1);
   expect(Object.fromEntries(asked[0]!.searchParams)).toEqual({
     fromPlace: spotParam(PLACE.station),
     toPlace: spotParam(PLACE.nijo),
-    time: jstParam(DAY1, LEAVE),
-    arriveBy: 'false',
+    time: jstParam(DAY1, ARRIVE),
+    arriveBy: 'true',
     numItineraries: '5',
     maxPreTransitTime: '1800',
     maxPostTransitTime: '1800',
@@ -108,26 +122,30 @@ test('the panel lists the routes best first, with the first one open, and saves 
   await options(sheet).nth(1).click();
   await expect(options(sheet).nth(1)).toHaveAttribute('aria-expanded', 'true');
   await expect(options(sheet).first()).toHaveAttribute('aria-expanded', 'false');
-  expect(await savedOnward(page)).toBeUndefined();
+  expect(await savedInbound(page)).toBeUndefined();
 });
 
-test('"Use this route" keeps it with the stop it leaves from: its times, its legs and its day; the message can take it back', async ({ page }) => {
+test('"Use this route" keeps it with the stop it goes to: its times, its legs and its day; the message can take it back', async ({ page }) => {
   await answerWithReal(page);
   const sheet = await openStretch(page);
+  // The earliest of them, which gets in by 13:27.
+  const earliest = options(sheet).last();
+  await earliest.click();
+  await expect(earliest).toHaveAttribute('aria-expanded', 'true');
   await sheet.getByRole('button', { name: 'Use this route' }).click();
 
-  const message = toast(page, 'Route kept. It holds its times from now on.');
+  const message = toast(page, 'Route kept. It stays until its stop is moved.');
   await expect(message).toBeVisible();
   await expect(stamp(sheet, 'Kept')).toBeVisible();
   // It is listed as the one in the plan, and can't be used twice.
-  await expect(options(sheet).first()).toHaveAccessibleName(`13:05 to 13:27, 22 min, 1 change, ${REAL_CHAIN}, in the plan, fastest`);
+  await expect(earliest).toHaveAccessibleName(`13:05 to 13:27, 22 min, 1 change, ${REAL_CHAIN}, in the plan`);
   await expect(sheet.getByRole('button', { name: 'Use this route' })).toHaveCount(0);
   // The plan has a solid block with its times in place of the slim row.
   await expect(transportRow(page, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${REAL_CHAIN}, 22 min, 13:05 to 13:27`);
   await expect(bareRow(page, PLACE.nijo.name)).toHaveCount(0);
 
   await expect
-    .poll(() => savedOnward(page))
+    .poll(() => savedInbound(page))
     .toMatchObject({
       kind: 'route',
       title: '',
@@ -137,7 +155,9 @@ test('"Use this route" keeps it with the stop it leaves from: its times, its leg
       cost: null,
       route: { source: 'transitous', date: DAY1, from: { lat: PLACE.station.lat, lng: PLACE.station.lng }, to: { lat: PLACE.nijo.lat, lng: PLACE.nijo.lng } },
     });
-  const legs = (await savedOnward(page))!.route!.legs;
+  // Not with the stop it leaves from.
+  expect((await savedTrip(page))!.events[EVENT.arrive.id]!.inbound).toBeUndefined();
+  const legs = (await savedInbound(page))!.route!.legs;
   expect(legs.map((l) => l.mode)).toEqual(['walk', 'rail', 'walk', 'rail', 'walk']);
   expect(legs[1]).toMatchObject({ line: 'E快速207号', from: 'Kyoto', to: 'Nijo', start: h(13, 8), end: h(13, 12) });
   expect(legs.every((l) => l.path.length > 0)).toBe(true);
@@ -146,21 +166,21 @@ test('"Use this route" keeps it with the stop it leaves from: its times, its leg
   await message.getByRole('button', { name: 'Undo' }).click();
   await expect(stamp(sheet, 'Suggested')).toBeVisible();
   await expect(bareRow(page, PLACE.nijo.name)).toBeVisible();
-  await expect.poll(() => savedOnward(page)).toBeUndefined();
+  await expect.poll(() => savedInbound(page)).toBeUndefined();
 });
 
 test('with the lookups off, "Remove" takes a kept route away', async ({ page }) => {
   await stubTransit(page);
   const sheet = await openStretch(page);
   await sheet.getByRole('button', { name: 'Use this route' }).click();
-  await expect.poll(() => savedOnward(page)).toMatchObject({ kind: 'route' });
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'route' });
   // Nothing would be suggested in its place, so it isn't offered as "Back to suggested".
   await expect(sheet.getByRole('button', { name: 'Back to suggested' })).toHaveCount(0);
   await sheet.getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(toast(page, 'Removed. This stretch follows the plan again.')).toBeVisible();
   await expect(stamp(sheet, 'Suggested')).toBeVisible();
   await expect(bareRow(page, PLACE.nijo.name)).toBeVisible();
-  await expect.poll(() => savedOnward(page)).toBeUndefined();
+  await expect.poll(() => savedInbound(page)).toBeUndefined();
 });
 
 test.describe('with the way between stops found automatically', () => {
@@ -169,7 +189,7 @@ test.describe('with the way between stops found automatically', () => {
   test('the face of Route reads the way found as the plan does, stamped "Suggested"', async ({ page }) => {
     await stubTransit(page);
     const row = transportRow(page, PLACE.nijo.name);
-    await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}, suggested: ${SUBWAY.chain}, 20 min, ${leaving(LEAVE)}`);
+    await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}, suggested: ${SUBWAY.chain}, 20 min, ${arriving(ARRIVE)}`);
     const sheet = await openStretch(page, row);
     await expect(sheet.locator('.menu-stamps')).toHaveText('Suggested');
     const face = subFace(sheet, 'Route');
@@ -181,35 +201,37 @@ test.describe('with the way between stops found automatically', () => {
   test('"Back to suggested" takes a kept route away, and the way found shows again', async ({ page }) => {
     await stubTransit(page);
     const row = transportRow(page, PLACE.nijo.name);
-    await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}, suggested: ${SUBWAY.chain}, 20 min, ${leaving(LEAVE)}`);
+    await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}, suggested: ${SUBWAY.chain}, 20 min, ${arriving(ARRIVE)}`);
     const sheet = await openStretch(page, row);
     await sheet.getByRole('button', { name: 'Use this route' }).click();
-    await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${SUBWAY.chain}, 20 min, ${leaving(LEAVE)}`);
-    await expect.poll(() => savedOnward(page)).toMatchObject({ kind: 'route', start: SET });
+    await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${SUBWAY.chain}, 20 min, ${arriving(ARRIVE)}`);
+    await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'route', start: SET });
 
     await sheet.getByRole('button', { name: 'Back to suggested' }).click();
     await expect(toast(page, 'Removed. This stretch follows the plan again.')).toBeVisible();
     await expect(stamp(sheet, 'Suggested')).toBeVisible();
-    await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}, suggested: ${SUBWAY.chain}, 20 min, ${leaving(LEAVE)}`);
-    await expect.poll(() => savedOnward(page)).toBeUndefined();
+    await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}, suggested: ${SUBWAY.chain}, 20 min, ${arriving(ARRIVE)}`);
+    await expect.poll(() => savedInbound(page)).toBeUndefined();
   });
 });
 
 test('Later searches again from just after the last departure showing, and Earlier arriving just before the first arrival', async ({ page }) => {
   const transit = await stubTransit(page);
   const sheet = await openStretch(page);
-  await expect(options(sheet).first()).toHaveAccessibleName(new RegExp(`^${leaving(LEAVE)}, `));
+  // To get there by 14:00: the subway at 13:35, the bus at 13:31, and the subway ten minutes earlier.
+  await expect(options(sheet).first()).toHaveAccessibleName(new RegExp(`^${arriving(ARRIVE)}, `));
+  await expect(options(sheet)).toHaveCount(3);
 
-  // The last to leave is the subway ten minutes later, at 13:15: the search goes from a minute after it.
+  // The last to leave is the first subway, at 13:35: the search goes from a minute after it.
   await sheet.getByRole('button', { name: 'Later', exact: true }).click();
-  const later = SET + LATER + 1;
+  const later = SET + 1;
   await expect.poll(() => askedFor(transit, 'plan').length).toBe(2);
   expect(askedFor(transit, 'plan')[1]!.searchParams.get('time')).toBe(jstParam(DAY1, later));
   expect(askedFor(transit, 'plan')[1]!.searchParams.get('arriveBy')).toBe('false');
   await expect(sheet.getByRole('textbox', { name: 'Leave at' })).toHaveValue(hm(later));
   await expect(options(sheet).first()).toHaveAccessibleName(new RegExp(`^${leaving(later)}, `));
 
-  // The first to arrive now gets in at 13:41: Earlier asks to arrive by a minute before.
+  // The first to arrive now gets in at 14:01: Earlier asks to arrive by a minute before.
   await sheet.getByRole('button', { name: 'Earlier', exact: true }).click();
   const earlier = later + SUBWAY.lead + SUBWAY.length - 1;
   await expect.poll(() => askedFor(transit, 'plan').length).toBe(3);
@@ -284,20 +306,22 @@ test('with a NAVITIME key saved, the panel can ask NAVITIME: the key goes in a h
   expect(asked[0]!.headers['x-rapidapi-key']).toBe(MADE_UP_KEY);
   expect(asked[0]!.headers['x-rapidapi-host']).toBe('navitime-route-totalnavi.p.rapidapi.com');
   expect(asked[0]!.url.href).not.toContain(MADE_UP_KEY);
+  // Asked, as the first search is, to get there by the time the castle opens.
   expect(Object.fromEntries(asked[0]!.url.searchParams)).toMatchObject({
     start: spotParam(PLACE.station),
     goal: spotParam(PLACE.nijo),
-    start_time: `${DAY1}T13:00:00`,
+    goal_time: `${DAY1}T14:00:00`,
     shape: 'true',
   });
+  expect(asked[0]!.url.searchParams.has('start_time')).toBe(false);
 
   await sheet.getByRole('button', { name: 'Use these times' }).click();
   await expect(toast(page, "Kept with the route's times.")).toBeVisible();
   await expect(stamp(sheet, 'Your own')).toBeVisible();
   // NAVITIME's terms don't allow keeping its results: saved as transport of one's own, with
   // the route's times, its lines as words and its fare, and no route. The key isn't saved either.
-  await expect.poll(() => savedOnward(page)).toMatchObject({ kind: 'own', start: h(13), end: h(13, 35), route: null, cost: { amount: 208, currency: 'JPY', perPerson: true } });
-  const saved = (await savedOnward(page))!;
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'own', start: h(13), end: h(13, 35), route: null, cost: { amount: 208, currency: 'JPY', perPerson: true } });
+  const saved = (await savedInbound(page))!;
   expect(saved.title).not.toBe('');
   await expect(transportRow(page, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${saved.title}, 35 min, 13:00 to 13:35`);
   expect(await page.evaluate(() => localStorage.getItem('trip-planner:trip'))).not.toContain(MADE_UP_KEY);
@@ -309,7 +333,7 @@ test('a route is named with its changes and its fare, as its row shows them', as
   await stubTransit(page);
   await page.route(`${NAVITIME}/**`, (route) => route.fulfill({ json: NAVITIME_ANSWER }));
   let sheet = await openStretch(page);
-  await expect(options(sheet).first()).toHaveAccessibleName(new RegExp(`^${leaving(LEAVE)}, .*\\b1 change\\b`));
+  await expect(options(sheet).first()).toHaveAccessibleName(new RegExp(`^${arriving(ARRIVE)}, .*\\b1 change\\b`));
   await saveNavitimeKey(page);
   sheet = await openStretch(page);
   await sheet.getByRole('group', { name: 'Where the routes come from' }).getByRole('button', { name: 'NAVITIME' }).click();
@@ -338,11 +362,13 @@ test('Walk asks for the walk alone, lists the one way on foot, and keeps it', as
   const sent = askedFor(transit, 'walk')[0]!;
   expect(sent.searchParams.get('transitModes')).toBe('');
   expect(sent.searchParams.get('maxDirectTime')).toBe('10800');
-  expect(sent.searchParams.get('time')).toBe(jstParam(DAY1, LEAVE));
+  // Timed as the first search was: to get there by 14:00.
+  expect(sent.searchParams.get('time')).toBe(jstParam(DAY1, ARRIVE));
+  expect(sent.searchParams.get('arriveBy')).toBe('true');
 
   const walk = options(sheet);
   await expect(walk).toHaveCount(1);
-  await expect(walk).toHaveAccessibleName(`${hm(LEAVE)} to ${hm(LEAVE + ON_FOOT.length)}, ${ON_FOOT.length} min, Walk`);
+  await expect(walk).toHaveAccessibleName(`${hm(ARRIVE - ON_FOOT.length)} to ${hm(ARRIVE)}, ${ON_FOOT.length} min, Walk`);
   await expect(walk).toContainText('On foot');
   // Nothing to steer and no other times to page through on foot; Google Maps is asked for a walk.
   await expect(sheet.getByRole('button', { name: /^Search options/ })).toHaveCount(0);
@@ -350,9 +376,9 @@ test('Walk asks for the walk alone, lists the one way on foot, and keeps it', as
   await expect(sheet.getByRole('link', { name: 'Open in Google Maps' })).toHaveAttribute('href', /travelmode=walking/);
 
   await sheet.getByRole('button', { name: 'Use this route' }).click();
-  await expect.poll(() => savedOnward(page)).toMatchObject({ kind: 'route', start: LEAVE, end: LEAVE + ON_FOOT.length });
-  expect((await savedOnward(page))!.route!.legs.map((l) => l.mode)).toEqual(['walk']);
-  await expect(transportRow(page, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Walk, ${ON_FOOT.length} min, ${hm(LEAVE)} to ${hm(LEAVE + ON_FOOT.length)}`);
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'route', start: ARRIVE - ON_FOOT.length, end: ARRIVE });
+  expect((await savedInbound(page))!.route!.legs.map((l) => l.mode)).toEqual(['walk']);
+  await expect(transportRow(page, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Walk, ${ON_FOOT.length} min, ${hm(ARRIVE - ON_FOOT.length)} to ${hm(ARRIVE)}`);
 
   // Opened again, the panel starts on Walk.
   await sheet.getByRole('button', { name: 'Close' }).click();
@@ -368,7 +394,7 @@ test('"Your own": the first thing typed saves it, with its times; a common kind 
 
   await sheet.getByLabel('What', { exact: true }).fill('Hotel shuttle');
   await expect(stamp(sheet, 'Your own')).toBeVisible();
-  await expect.poll(() => savedOnward(page)).toMatchObject({ kind: 'own', title: 'Hotel shuttle', start: null, end: null, route: null });
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'own', title: 'Hotel shuttle', start: null, end: null, route: null });
   await expect(transportRow(page, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Hotel shuttle`);
 
   // An arrival needs a departure first; with both, the length is worked out.
@@ -381,14 +407,14 @@ test('"Your own": the first thing typed saves it, with its times; a common kind 
   await expect(subFields(sheet, 'Route').getByText('30 min', { exact: true })).toBeVisible();
   // The Route sub-block's face reads it as the plan's block does.
   await expect(subFace(sheet, 'Route')).toHaveAccessibleName(/^Route 13:10\s+to 13:40 30 min Hotel shuttle$/);
-  await expect.poll(() => savedOnward(page)).toMatchObject({ title: 'Hotel shuttle', start: h(13, 10), end: h(13, 40) });
+  await expect.poll(() => savedInbound(page)).toMatchObject({ title: 'Hotel shuttle', start: h(13, 10), end: h(13, 40) });
   await expect(transportRow(page, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Hotel shuttle, 30 min, 13:10 to 13:40`);
 
   const kinds = sheet.getByRole('group', { name: 'Common kinds' });
   await kinds.getByRole('button', { name: 'Taxi' }).click();
   await expect(kinds.getByRole('button', { name: 'Taxi' })).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet.getByLabel('What', { exact: true })).toHaveValue('Taxi');
-  await expect.poll(() => savedOnward(page)).toMatchObject({ kind: 'own', title: 'Taxi', start: h(13, 10), end: h(13, 40) });
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'own', title: 'Taxi', start: h(13, 10), end: h(13, 40) });
   await expect(transportRow(page, PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Taxi, 30 min, 13:10 to 13:40`);
 });
 
@@ -433,7 +459,7 @@ test('saved transport has a booking, a cost that counts in the totals, and notes
   await expect(subFace(sheet, 'Notes')).toContainText('Pay the driver in cash');
 
   await expect
-    .poll(() => savedOnward(page))
+    .poll(() => savedInbound(page))
     .toMatchObject({ kind: 'own', title: 'Taxi', booking: { status: 'booked' }, cost: { amount: 1200, currency: 'JPY', perPerson: true }, notes: 'Pay the driver in cash\nAsk for the east gate' });
 });
 
@@ -516,7 +542,7 @@ test.describe('the sub-blocks of the menu', () => {
     await expect(face).toHaveAccessibleName(/^Route \d+(\.\d)? km Nothing chosen$/);
     await sheet.getByRole('group', { name: 'How to get there' }).getByRole('button', { name: 'Walk' }).click();
     await sheet.getByRole('button', { name: 'Use this route' }).click();
-    await expect(face).toHaveAccessibleName(new RegExp(`^Route ${hm(LEAVE)}\\s+to ${hm(LEAVE + ON_FOOT.length)} ${ON_FOOT.length} min Walk$`));
+    await expect(face).toHaveAccessibleName(new RegExp(`^Route ${hm(ARRIVE - ON_FOOT.length)}\\s+to ${hm(ARRIVE)} ${ON_FOOT.length} min Walk$`));
 
     // Typed by hand: its words, then its times once it has them.
     await sheet.getByRole('button', { name: 'Remove', exact: true }).click();
@@ -588,7 +614,7 @@ test.describe('the sub-blocks of the menu', () => {
   test.describe('with a booked taxi saved', () => {
     function trip(): TripFile {
       const file = tripLeavingAt13();
-      file.state.events[EVENT.arrive.id]!.onward = {
+      file.state.events[EVENT.nijo.id]!.inbound = {
         kind: 'own',
         title: 'Taxi',
         start: null,
@@ -684,7 +710,7 @@ test.describe('search options', () => {
     expect(askedFor(transit, 'plan')[2]!.searchParams.get('maxTransfers')).toBe('0');
     expect(askedFor(transit, 'plan')[2]!.searchParams.has('transitModes')).toBe(true);
     await expect(options(sheet)).toHaveCount(1);
-    await expect(options(sheet)).toHaveAccessibleName(`${hm(LEAVE)} to ${hm(LEAVE + ON_FOOT.length)}, ${ON_FOOT.length} min, Walk`);
+    await expect(options(sheet)).toHaveAccessibleName(`${hm(ARRIVE - ON_FOOT.length)} to ${hm(ARRIVE)}, ${ON_FOOT.length} min, Walk`);
   });
 
   test('the walk to a station can be shortened, and clearing the options searches plainly again', async ({ page }) => {
@@ -757,8 +783,8 @@ test.describe('the schedule behind a ride', () => {
     expect(askedFor(transit, 'plan')).toHaveLength(1);
 
     await sheet.getByRole('button', { name: 'Use this route' }).click();
-    await expect.poll(() => savedOnward(page)).toMatchObject({ kind: 'route', start: SET - 5, end: SET + 20 });
-    const legs = (await savedOnward(page))!.route!.legs;
+    await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'route', start: SET - 5, end: SET + 20 });
+    const legs = (await savedInbound(page))!.route!.legs;
     expect(legs.map((l) => [l.line, hm(l.start), hm(l.end)])).toEqual([
       ['', hm(SET - 5), hm(SET - 2)],
       [KARASUMA.name, hm(SET - 1), hm(SET + 5)],
@@ -769,30 +795,86 @@ test.describe('the schedule behind a ride', () => {
   });
 });
 
-test('a kept route holds its times, and says so when the plan moves under it', async ({ page }) => {
+/** Types a new start for an event into its menu's When. */
+async function moveStart(page: Page, name: string, time: string): Promise<void> {
+  const when = await openSub(await openMenu(page, name), 'When');
+  const start = when.getByRole('textbox', { name: 'Start', exact: true });
+  await start.fill(time);
+  await start.press('Enter');
+}
+
+test('a kept route is taken away when the castle is moved to another time, and the message\'s Undo brings back both', async ({ page }) => {
   await stubTransit(page);
   const sheet = await openStretch(page);
   await sheet.getByRole('button', { name: 'Use this route' }).click();
   const row = transportRow(page, PLACE.nijo.name);
-  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${SUBWAY.chain}, 20 min, ${leaving(LEAVE)}`);
+  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${SUBWAY.chain}, 20 min, ${arriving(ARRIVE)}`);
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'route', start: SET });
 
-  // The castle is moved to 13:20; the route kept still gets in at 13:25.
-  const when = await openSub(await openMenu(page, NAME.nijo), 'When');
-  const start = when.getByRole('textbox', { name: 'Start', exact: true });
-  await start.fill('13:20');
-  await start.press('Enter');
-  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${SUBWAY.chain}, 20 min, ${leaving(LEAVE)}, Arrives 5 min late`);
+  // The castle is moved to 13:20. The route was found to get there by 14:00: it is no longer
+  // the way, so it goes in the same step, and the stretch is back to nothing saved.
+  await moveStart(page, NAME.nijo, '13:20');
+  const message = toast(page, `The kept route to ${PLACE.nijo.name} no longer fits the plan, so it was taken away. The way there is found again.`);
+  await expect(message).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await expect(bareRow(page, PLACE.nijo.name)).toBeVisible();
+  await expect.poll(() => savedInbound(page)).toBeUndefined();
+  await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]?.start).toBe(h(13, 20));
+
+  // Its Undo brings back the whole change: the castle's time and the route with it.
+  await message.getByRole('button', { name: 'Undo' }).click();
+  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${SUBWAY.chain}, 20 min, ${arriving(ARRIVE)}`);
+  await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]?.start).toBe(ARRIVE);
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'route', start: SET, end: SET + SUBWAY.length });
+});
+
+test('a kept route with a booking keeps its times, and says so when the plan moves under it', async ({ page }) => {
+  await stubTransit(page);
+  const sheet = await openStretch(page);
+  await sheet.getByRole('button', { name: 'Use this route' }).click();
+  await choose(page, (await openSub(sheet, 'Booking')).getByRole('combobox', { name: 'Status' }), 'Booked');
+  const row = transportRow(page, PLACE.nijo.name);
+  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${SUBWAY.chain}, 20 min, ${arriving(ARRIVE)}, Booked`);
+
+  // The castle is moved to 13:50; the route kept still gets in at 13:55. Booked, it stays.
+  await moveStart(page, NAME.nijo, '13:50');
+  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: ${SUBWAY.chain}, 20 min, ${arriving(ARRIVE)}, Booked, Arrives 5 min late`);
   await expect(row.getByText('Arrives 5 min late')).toBeVisible();
   await expect(row.locator('xpath=..')).toHaveAttribute('data-issue', '');
+  await expect(toast(page, /no longer fits? the plan/)).toHaveCount(0);
   // It kept its times.
-  await expect.poll(() => savedOnward(page)).toMatchObject({ start: SET, end: SET + SUBWAY.length });
-  await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]?.start).toBe(h(13, 20));
+  await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]?.start).toBe(h(13, 50));
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'route', start: SET, end: SET + SUBWAY.length, booking: { status: 'booked' } });
 
   await row.click();
   const kept = panel(page, 'Transport');
   await expect(stamp(kept, 'Arrives late')).toBeVisible();
   const notice = kept.getByRole('status').filter({ hasText: 'Arrives 5 min late' });
-  await expect(notice).toContainText('Kept transport holds its times while the plan moves around it.');
+  await expect(notice).toContainText('This transport keeps its times while the plan moves around it. Pick another below, or change the stops on either side.');
   // The warning heads the menu's body, above Route.
   expect(await notice.evaluate((x, y) => !!(x.compareDocumentPosition(y!) & Node.DOCUMENT_POSITION_FOLLOWING), await subFace(kept, 'Route').elementHandle())).toBe(true);
+});
+
+test('transport typed by hand keeps its times when its stop is moved, and says so', async ({ page }) => {
+  await stubTransit(page);
+  const sheet = await openStretch(page);
+  await sheet.getByRole('group', { name: 'How to get there' }).getByRole('button', { name: 'Your own' }).click();
+  await sheet.getByRole('group', { name: 'Common kinds' }).getByRole('button', { name: 'Taxi' }).click();
+  await sheet.getByLabel('Leaves', { exact: true }).fill('13:10');
+  await sheet.getByLabel('Leaves', { exact: true }).press('Enter');
+  await sheet.getByLabel('Arrives', { exact: true }).fill('13:30');
+  await sheet.getByLabel('Arrives', { exact: true }).press('Enter');
+  const row = transportRow(page, PLACE.nijo.name);
+  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Taxi, 20 min, 13:10 to 13:30`);
+
+  // The castle at 13:20: the taxi stays as it was typed, and gets in ten minutes late.
+  await moveStart(page, NAME.nijo, '13:20');
+  await expect(row).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Taxi, 20 min, 13:10 to 13:30, Arrives 10 min late`);
+  await expect(toast(page, /no longer fits? the plan/)).toHaveCount(0);
+  await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]?.start).toBe(h(13, 20));
+  await expect.poll(() => savedInbound(page)).toMatchObject({ kind: 'own', title: 'Taxi', start: h(13, 10), end: h(13, 30) });
+
+  await row.click();
+  const notice = panel(page, 'Transport').getByRole('status').filter({ hasText: 'Arrives 10 min late' });
+  await expect(notice).toContainText('This transport keeps its times while the plan moves around it.');
 });

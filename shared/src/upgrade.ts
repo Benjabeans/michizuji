@@ -1,11 +1,12 @@
 /**
  * Reading saved trip files of any version, and the one-time conversion of a version-1 trip to
- * version 2. (Version 2 to the current model is in rename.ts.)
+ * version 2. (Version 2 to 3 is in rename.ts, and 3 to the current model in arrive.ts.)
  *
  * In version 1, getting somewhere was an event in the 'transit' or 'flight' category, with a
- * From (`placeId`), an optional To (`toPlaceId`) and an optional saved route. Now a day is a line
- * of stops, and each stretch of it has at most one Transport, kept on the stop it leaves from
- * (see Transport in types.ts). The conversion walks each day's line in display order and turns
+ * From (`placeId`), an optional To (`toPlaceId`) and an optional saved route. From version 2 a
+ * day is a line of stops, and each stretch of it has at most one Transport. This conversion
+ * keeps it on the stop it leaves from, as versions 2 and 3 did; arrive.ts then moves it to the
+ * stop it arrives at (see Transport in types.ts). The conversion walks each day's line in display order and turns
  * each such event into the transport of a stretch, into a stop, or (when no stretch can take it)
  * into a plain event, and says what it did in plain words.
  */
@@ -15,8 +16,9 @@ import { compareKeys, isOrderKey, keyBetween } from './order.ts';
 import { routeFits, tidyRoute } from './route.ts';
 import { addDays } from './time.ts';
 import { NO_BOOKING } from './types.ts';
+import { arriveTransport } from './arrive.ts';
 import { renameByPlace } from './rename.ts';
-import type { Booking, Category, DateStr, Day, DayPart, EventRoute, Id, Minutes, Money, Place, Stay, Transport, TripEventV1, TripEventV2, TripFile, TripStateV1, TripStateV2 } from './types.ts';
+import type { Booking, Category, DateStr, DayPart, DayV3, EventRoute, Id, Minutes, Money, Place, Stay, Transport, TripEventV1, TripEventV2, TripFile, TripStateV1, TripStateV2, TripStateV3 } from './types.ts';
 
 /** One thing the conversion did, for telling the person afterwards. */
 export interface UpgradeNote {
@@ -63,14 +65,14 @@ const EVENT_KEYS: ReadonlySet<string> = new Set<keyof TripEventV2>([
   'url',
   'notes',
 ]);
-const DAY_KEYS: ReadonlySet<string> = new Set<keyof Day>(['date', 'label', 'notes', 'onward']);
+const DAY_KEYS: ReadonlySet<string> = new Set<keyof DayV3>(['date', 'label', 'notes', 'onward']);
 
 /** An event while it is being converted: the old fields, and room for a transport. */
 type WorkEvent = TripEventV1 & { onward?: Transport };
 
 interface Work {
   trip: TripStateV2['trip'];
-  days: Record<DateStr, Day>;
+  days: Record<DateStr, DayV3>;
   events: Record<Id, WorkEvent>;
   places: Record<Id, Place>;
   stays: Record<Id, Stay>;
@@ -683,8 +685,8 @@ export function upgradeState(old: TripStateV1): { state: TripStateV2; report: Up
 }
 
 /** The shape check for a saved trip of any version (the fields everything else relies on). */
-function looksLikeTripFile(value: unknown): value is { version: 1 | 2 | 3; state: Record<string, unknown> } {
-  if (!isRecord(value) || (value.version !== 1 && value.version !== 2 && value.version !== 3) || !isRecord(value.state)) return false;
+function looksLikeTripFile(value: unknown): value is { version: 1 | 2 | 3 | 4; state: Record<string, unknown> } {
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2 && value.version !== 3 && value.version !== 4) || !isRecord(value.state)) return false;
   const { trip, events, places, stays, days } = value.state;
   return (
     isRecord(trip) &&
@@ -706,20 +708,25 @@ function looksLikeTripFile(value: unknown): value is { version: 1 | 2 | 3; state
  */
 export function readTripFile(value: unknown): { file: TripFile; report: UpgradeReport | null } | null {
   if (!looksLikeTripFile(value)) return null;
-  if (value.version === 3) return { file: value as unknown as TripFile, report: null };
+  if (value.version === 4) return { file: value as unknown as TripFile, report: null };
   try {
     const notes: UpgradeNote[] = [];
-    let v2 = value.state as unknown as TripStateV2;
-    if (value.version === 1) {
-      const first = upgradeState(value.state as unknown as TripStateV1);
-      v2 = first.state;
-      notes.push(...first.report.notes);
+    let v3 = value.state as unknown as TripStateV3;
+    if (value.version !== 3) {
+      let v2 = value.state as unknown as TripStateV2;
+      if (value.version === 1) {
+        const first = upgradeState(value.state as unknown as TripStateV1);
+        v2 = first.state;
+        notes.push(...first.report.notes);
+      }
+      const second = renameByPlace(v2);
+      v3 = second.state;
+      notes.push(...second.notes);
     }
-    const second = renameByPlace(v2);
-    notes.push(...second.notes);
     // One list by day, whichever step a note came from (the sort keeps each day's own order).
     notes.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    return { file: { version: 3, state: second.state }, report: notes.length > 0 ? { notes } : null };
+    // Moving each transport to the stop it arrives at changes nothing a person would notice.
+    return { file: { version: 4, state: arriveTransport(v3) }, report: notes.length > 0 ? { notes } : null };
   } catch {
     return null;
   }

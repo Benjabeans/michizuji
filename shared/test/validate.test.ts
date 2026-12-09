@@ -35,12 +35,12 @@ function stay(id: string, over: Partial<Stay> = {}): Stay {
 
 const CAFE = { lat: 38.71, lng: -9.14 };
 const MUSEUM = { lat: 38.7, lng: -9.2 };
-/** The tram from the café after lunch, with the route picked for it. */
-const tram = (): Transport => transport({ route: route(CAFE, MUSEUM, '2030-05-02'), start: 845, end: 875, cost: { amount: 3, currency: 'EUR', perPerson: true } });
-/** The taxi from the stay in the morning, typed by hand. */
+/** The tram from the museum to the café for lunch, with the route picked for it. */
+const tram = (): Transport => transport({ route: route(MUSEUM, CAFE, '2030-05-02'), start: 715, end: 745, cost: { amount: 3, currency: 'EUR', perPerson: true } });
+/** The taxi back to the stay at night, typed by hand. */
 const taxi = (): Transport => transport({ title: 'Taxi', estMin: 15, booking: { ...NO_BOOKING, status: 'booked', ref: 'T-1' } });
 
-/** A small, sound trip: three days, two places, a main event with a backup and transport onward, a day with transport, one stay. */
+/** A small, sound trip: three days, two places, a main event with a backup and transport to it, a day with transport to its stay, one stay. */
 function sound(): TripState {
   return {
     trip: {
@@ -54,9 +54,9 @@ function sound(): TripState {
       parts: DEFAULT_PARTS.map((p) => ({ ...p })),
       categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
     },
-    days: { '2030-05-02': { date: '2030-05-02', label: 'Old town', notes: '', onward: taxi() } },
+    days: { '2030-05-02': { date: '2030-05-02', label: 'Old town', notes: '', outbound: taxi() } },
     events: {
-      lunch: event('lunch', { pos: 'c', categoryId: 'meal', start: 750, end: 840, placeId: 'p-cafe', onward: tram() }),
+      lunch: event('lunch', { pos: 'c', categoryId: 'meal', start: 750, end: 840, placeId: 'p-cafe', inbound: tram() }),
       picnic: event('picnic', { pos: 'd', categoryId: 'meal', backupOf: 'lunch', partId: 'midday' }),
       bar: event('bar', { pos: 'k', placeId: 'p-cafe', start: 1380, end: 1470 }),
       walk: event('walk', { pos: 'i', date: '2030-05-03', partId: 'morning' }),
@@ -108,12 +108,22 @@ describe('validateState', () => {
     expect(problemsAfter((s) => (s.trip.endDate = '2030-04-30')).join('\n')).toContain('before it starts');
   });
 
-  it('rejects events and days outside the trip', () => {
-    expect(problemsAfter((s) => (s.events.walk!.date = '2030-05-04'))).toEqual([expect.stringContaining('outside the trip')]);
+  it('allows events, stays and days outside the trip, as narrowing its dates leaves them', () => {
+    expect(problemsAfter((s) => (s.events.walk!.date = '2030-05-04'))).toEqual([]);
+    expect(problemsAfter((s) => (s.days['2030-06-01'] = { date: '2030-06-01', label: 'Later', notes: '' }))).toEqual([]);
+    expect(problemsAfter((s) => (s.stays.s1!.checkIn = '2030-04-30'))).toEqual([]);
+    expect(
+      problemsAfter((s) => {
+        // The whole trip moved on: nothing planned falls inside it any more.
+        s.trip.startDate = '2030-07-01';
+        s.trip.endDate = '2030-07-02';
+      }),
+    ).toEqual([]);
+  });
+
+  it('rejects event and day dates that are not real', () => {
     expect(problemsAfter((s) => (s.events.walk!.date = '2030-05-32'))).toEqual([expect.stringContaining('not a real date')]);
-    expect(problemsAfter((s) => (s.days['2030-06-01'] = { date: '2030-06-01', label: '', notes: '' }))).toEqual([
-      expect.stringContaining('outside the trip'),
-    ]);
+    expect(problemsAfter((s) => (s.days['2030-02-30'] = { date: '2030-02-30', label: '', notes: '' }))).toEqual([expect.stringContaining('not a real date')]);
     expect(problemsAfter((s) => (s.days['2030-05-02']!.date = '2030-05-03'))).toEqual([expect.stringContaining('says its date is')]);
   });
 
@@ -153,16 +163,16 @@ describe('validateState', () => {
     ).toEqual([expect.stringContaining('marked flexible but has no start')]);
   });
 
-  it('checks transport onward from an event: exactly as tidyTransport would write it', () => {
+  it('checks transport to an event: exactly as tidyTransport would write it', () => {
     const broken: [string, (t: Transport) => void][] = [
       ['an unknown kind', (t) => (t.kind = 'bus' as never)],
       ['a route kind with no route', (t) => (t.route = null)],
       ['a broken route', (t) => (t.route!.legs = [])],
       ['a route on one typed by hand', (t) => (t.kind = 'own')],
-      ['an end before its start', (t) => (t.end = 800)],
+      ['an end before its start', (t) => (t.end = 700)],
       ['an end without a start', (t) => (t.start = null)],
-      ['a start outside the day', (t) => (t.start = 1440)],
-      ['a time that is not a whole minute', (t) => (t.end = 875.5)],
+      ['a start after the night that follows the day', (t) => (t.start = 1800)],
+      ['a time that is not a whole minute', (t) => (t.end = 745.5)],
       ['a rough length of 0', (t) => (t.estMin = 0)],
       ['a title too long', (t) => (t.title = 'x'.repeat(201))],
       ['a cost with no currency', (t) => (t.cost = { amount: 3, currency: '', perPerson: true })],
@@ -171,33 +181,50 @@ describe('validateState', () => {
       ['a field the model does not know', (t) => Object.assign(t, { toPlaceId: 'p-hotel' })],
     ];
     for (const [name, spoil] of broken) {
-      expect(problemsAfter((s) => spoil(s.events.lunch!.onward!)), name).toEqual([expect.stringContaining('event "p-cafe" (lunch) has transport onward that is not well-formed')]);
+      expect(problemsAfter((s) => spoil(s.events.lunch!.inbound!)), name).toEqual([expect.stringContaining('event "p-cafe" (lunch) has transport to it that is not well-formed')]);
     }
-    expect(problemsAfter((s) => (s.events.lunch!.onward = 'Tram' as never))).toEqual([expect.stringContaining('not well-formed')]);
+    expect(problemsAfter((s) => (s.events.lunch!.inbound = 'Tram' as never))).toEqual([expect.stringContaining('not well-formed')]);
   });
 
-  it('checks transport onward from a day the same way', () => {
-    expect(problemsAfter((s) => (s.days['2030-05-02']!.onward!.end = 30))).toEqual(['day 2030-05-02 has transport from its stay that is not well-formed']);
-    expect(problemsAfter((s) => (s.days['2030-05-02']!.onward!.kind = 'route'))).toEqual([expect.stringContaining('not well-formed')]);
-    expect(problemsAfter((s) => delete s.days['2030-05-02']!.onward)).toEqual([]);
+  it("checks a day's transport to its stay the same way", () => {
+    expect(problemsAfter((s) => (s.days['2030-05-02']!.outbound!.end = 30))).toEqual(['day 2030-05-02 has transport to its stay that is not well-formed']);
+    expect(problemsAfter((s) => (s.days['2030-05-02']!.outbound!.kind = 'route'))).toEqual([expect.stringContaining('not well-formed')]);
+    expect(problemsAfter((s) => delete s.days['2030-05-02']!.outbound)).toEqual([]);
   });
 
-  it('does not allow transport onward on a backup', () => {
-    expect(problemsAfter((s) => (s.events.picnic!.onward = taxi()))).toEqual(['event "picnic" (picnic) is a backup but has transport onward']);
+  it('does not allow transport to a backup', () => {
+    expect(problemsAfter((s) => (s.events.picnic!.inbound = taxi()))).toEqual(['event "picnic" (picnic) is a backup but has transport to it']);
     expect(
       problemsAfter((s) => {
-        s.events.picnic!.onward = taxi();
-        s.events.picnic!.onward.estMin = -1;
+        s.events.picnic!.inbound = taxi();
+        s.events.picnic!.inbound.estMin = -1;
       }),
-    ).toEqual([expect.stringContaining('not well-formed'), expect.stringContaining('is a backup but has transport onward')]);
+    ).toEqual([expect.stringContaining('not well-formed'), expect.stringContaining('is a backup but has transport to it')]);
   });
 
-  it('checks order keys: valid, and unique within a day only', () => {
+  it('checks that order keys are valid', () => {
     expect(problemsAfter((s) => (s.events.lunch!.pos = 'c0'))).toEqual([expect.stringContaining('not a valid order key')]);
     expect(problemsAfter((s) => (s.events.lunch!.pos = 'C'))).toEqual([expect.stringContaining('not a valid order key')]);
-    expect(problemsAfter((s) => (s.events.picnic!.pos = 'c'))).toEqual([expect.stringContaining('same position "c"')]);
-    // 'walk' is on another day, so sharing its key is fine.
-    expect(problemsAfter((s) => (s.events.lunch!.pos = 'i'))).toEqual([]);
+  });
+
+  it('allows events on one day to share an order key, as the app gives each part its own keys', () => {
+    // A backup sharing its main's key.
+    expect(problemsAfter((s) => (s.events.picnic!.pos = 'c'))).toEqual([]);
+    // Two events in different parts of the day, each the first in its part.
+    expect(
+      problemsAfter((s) => {
+        s.events.lunch!.pos = 'i';
+        s.events.bar!.pos = 'i';
+      }),
+    ).toEqual([]);
+    // The same two once parts are turned off, so they share the day's one group.
+    expect(
+      problemsAfter((s) => {
+        s.trip.usesParts = false;
+        s.events.lunch!.pos = 'i';
+        s.events.bar!.pos = 'i';
+      }),
+    ).toEqual([]);
   });
 
   it('checks coordinates and the located flag', () => {
@@ -213,7 +240,6 @@ describe('validateState', () => {
   it('checks stays', () => {
     expect(problemsAfter((s) => (s.stays.s1!.nights = 0))).toEqual([expect.stringContaining('at least 1')]);
     expect(problemsAfter((s) => (s.stays.s1!.nights = 1.5))).toEqual([expect.stringContaining('at least 1')]);
-    expect(problemsAfter((s) => (s.stays.s1!.checkIn = '2030-04-30'))).toEqual([expect.stringContaining('outside the trip')]);
     expect(problemsAfter((s) => (s.stays.s1!.checkIn = 'soon'))).toEqual([expect.stringContaining('not a real date')]);
   });
 

@@ -213,14 +213,25 @@ function spot(value: unknown): PathPoint | null {
   return lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
 }
 
-/** The leg's way as saved: the service's own line, thinned; or a straight line between its ends when it gives none. */
+/**
+ * The leg's way as saved: the service's own line, thinned; or a straight line between its ends
+ * when it gives none. It runs the way the leg is travelled: asked for a way that arrives by a
+ * time, the service draws a walk backwards (from where it ends to where it starts), so a line
+ * that starts nearer the leg's end than its start is turned round.
+ */
 function pathOf(leg: Record<string, unknown>): string {
   const geometry = isRecord(leg.legGeometry) ? leg.legGeometry : null;
   const precision = geometry ? (num(geometry.precision) ?? 5) : 5;
   let points: PathPoint[] = geometry && typeof geometry.points === 'string' ? decodePath(geometry.points, precision) : [];
+  const from = spot(leg.from);
+  const to = spot(leg.to);
   if (points.length < 2) {
-    const ends = [spot(leg.from), spot(leg.to)].filter((p): p is PathPoint => p !== null);
-    points = ends;
+    points = [from, to].filter((p): p is PathPoint => p !== null);
+  } else if (from && to) {
+    const km = (a: PathPoint, b: PathPoint) => distanceKm({ lat: a[0], lng: a[1] }, { lat: b[0], lng: b[1] });
+    const first = points[0]!;
+    const last = points[points.length - 1]!;
+    if (km(first, to) + km(last, from) < km(first, from) + km(last, to)) points = [...points].reverse();
   }
   return encodePath(simplifyPath(points, PATH_TOLERANCE_M));
 }

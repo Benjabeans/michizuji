@@ -112,7 +112,7 @@ test.describe('in Split, a menu is a card on the map', () => {
     expect(samePlace((await nijo.boundingBox())!, before.row!)).toBe(true);
   });
 
-  test('a tall menu stays within the map, and its body scrolls to the sub-block just opened', async ({ page }) => {
+test('a tall menu stays within the map, and its body scrolls to the sub-block just opened', async ({ page }) => {
     const sheet = await openMenu(page, NAME.nijo);
     await openSub(sheet, 'When');
     const where = await openSub(sheet, 'Where');

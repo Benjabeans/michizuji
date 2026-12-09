@@ -24,12 +24,11 @@
 import { create } from 'zustand';
 import { formatTime, groupItems } from '@shared';
 import type { DateStr, Id, Minutes } from '@shared';
-import type { PointerEvent as ReactPointerEvent } from 'react';
 import { moveEvent, moveOffClock, moveToDay, moveToTime, schedulePlace } from '../store/actions.ts';
 import { notify } from '../store/notify.ts';
 import { useTrip } from '../store/trip.ts';
 import { useUi } from '../store/ui.ts';
-import { PX_PER_MIN, SLOT_MIN, SNAP_MIN, startAt } from './timeline.ts';
+import { SLOT_MIN, SNAP_MIN, startAt, yOf } from './timeline.ts';
 
 export type DragItem = { kind: 'event'; id: Id } | { kind: 'place'; id: Id };
 
@@ -50,6 +49,8 @@ type Target =
 
 const START_PX = 6;
 const EDGE_PX = 56;
+/** How far inside its top left corner a ghost made for the drag is held. */
+const GHOST_HOLD = 14;
 
 interface Session {
   item: DragItem;
@@ -59,6 +60,8 @@ interface Session {
   x: number;
   y: number;
   source: HTMLElement;
+  /** Makes what follows the pointer, where a copy of the source would not say what is being moved. */
+  makeGhost: (() => HTMLElement) | null;
   started: boolean;
   ghost: HTMLElement | null;
   line: HTMLElement | null;
@@ -76,9 +79,9 @@ function findTarget(s: Session): { target: Target; rect: DOMRect; y: number; lab
   const grid = under?.closest<HTMLElement>('[data-drop-time]');
   if (grid?.dataset.date) {
     const rect = grid.getBoundingClientRect();
-    const range = { from: Number(grid.dataset.from), to: Number(grid.dataset.to) };
+    const range = { from: Number(grid.dataset.from), to: Number(grid.dataset.to), px: Number(grid.dataset.px) || 1 };
     const start = startAt(s.y - s.dy - rect.top, range, SNAP_MIN);
-    return { target: { kind: 'time', date: grid.dataset.date, start }, rect, y: rect.top + (start - range.from) * PX_PER_MIN, label: formatTime(start, useUi.getState().clock) };
+    return { target: { kind: 'time', date: grid.dataset.date, start }, rect, y: rect.top + yOf(start, range), label: formatTime(start, useUi.getState().clock) };
   }
   let group = under?.closest<HTMLElement>('[data-drop-group]') ?? null;
   if (!group) {
@@ -141,17 +144,35 @@ function place(s: Session): void {
   if (found.label && label.textContent !== found.label) label.textContent = found.label;
 }
 
+/** True while something is pressed to be dragged, or being dragged. */
+export function isDragging(): boolean {
+  return session !== null;
+}
+
+/** Where what stays pinned at the top of the plan's scroller ends (`[data-pinned]`), in px down the window. */
+export function pinnedBottom(scroller: HTMLElement): number {
+  let bottom = scroller.getBoundingClientRect().top;
+  for (const el of scroller.querySelectorAll<HTMLElement>('[data-pinned]')) bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+  return bottom;
+}
+
 /**
  * Scrolls the list a little when a pointer that is dragging something rests near its top or
  * bottom. For every frame of the drag. True when the list moved, so what is under the pointer
  * has changed.
+ *
+ * The top is two places: the top of the scroller itself, and just under what stays pinned
+ * there (`[data-pinned]`: the day headings, and on the timeline the "Any time" row), which is
+ * where the plan's own top edge is seen to be. Over the pinned rows in between nothing
+ * scrolls, so a block can be dropped on them with the plan held still.
  */
 export function edgeScroll(x: number, y: number): boolean {
   const scroller = document.querySelector<HTMLElement>('[data-drag-scroll]');
   if (!scroller) return false;
   const box = scroller.getBoundingClientRect();
   const inside = x >= box.left && x <= box.right;
-  const up = box.top + EDGE_PX - y;
+  const pinned = pinnedBottom(scroller);
+  const up = Math.max(box.top + EDGE_PX - y, y >= pinned ? pinned + EDGE_PX - y : 0);
   const down = y - (box.bottom - EDGE_PX);
   const step = inside && up > 0 ? -Math.min(18, up / 3) : inside && down > 0 ? Math.min(18, down / 3) : 0;
   if (step === 0) return false;
@@ -171,14 +192,20 @@ function tick(): void {
 function begin(s: Session): void {
   s.started = true;
   const box = s.source.getBoundingClientRect();
-  s.dx = s.startX - box.left;
-  s.dy = s.startY - box.top;
-
-  const ghost = s.source.cloneNode(true) as HTMLElement;
+  const made = s.makeGhost?.() ?? null;
+  const ghost = made ?? (s.source.cloneNode(true) as HTMLElement);
   ghost.removeAttribute('id');
   ghost.classList.add('drag-ghost');
-  ghost.style.width = `${box.width}px`;
-  ghost.style.height = `${box.height}px`;
+  if (made) {
+    // As big as it makes itself, and held just inside its top left corner.
+    s.dx = GHOST_HOLD;
+    s.dy = GHOST_HOLD;
+  } else {
+    s.dx = s.startX - box.left;
+    s.dy = s.startY - box.top;
+    ghost.style.width = `${box.width}px`;
+    ghost.style.height = `${box.height}px`;
+  }
   ghost.setAttribute('aria-hidden', 'true');
   // The clone must not answer for the original: no ids, no tab stops, no drop markers.
   for (const el of ghost.querySelectorAll('[id]')) el.removeAttribute('id');
@@ -316,19 +343,42 @@ function onKey(e: KeyboardEvent): void {
   end(false);
 }
 
+/** A pointer going down, as React gives it or as the browser does. */
+type Press = Pick<PointerEvent, 'button' | 'isPrimary' | 'pointerType' | 'pointerId' | 'clientX' | 'clientY'> & { target: EventTarget | null; currentTarget: EventTarget | null };
+
+/** Where a drag starts, when that is not simply the element the press was listened for on. */
+export interface DragFrom {
+  /** The thing being dragged: it is dimmed while the drag lasts. */
+  source?: HTMLElement;
+  /** Makes what follows the pointer, in place of a copy of the source. */
+  ghost?: () => HTMLElement;
+}
+
+/**
+ * What follows the pointer while a place is carried from somewhere it has no chip to copy (its
+ * pin on the map): the chip it has in the tray, which is what it is in the plan until it lands.
+ */
+export function placeChip(name: string): HTMLElement {
+  const chip = document.createElement('div');
+  chip.className = 'tray-chip';
+  chip.textContent = name || 'Place';
+  return chip;
+}
+
 /**
  * Put on a row's `onPointerDown`. The drag only starts once the pointer has moved a little,
- * so a plain click still selects.
+ * so a plain click still selects. True when the press was taken as the possible start of one.
  */
-export function dragStart(e: ReactPointerEvent<HTMLElement>, item: DragItem): void {
-  if (session || e.button !== 0 || !e.isPrimary) return;
+export function dragStart(e: Press, item: DragItem, start: DragFrom = {}): boolean {
+  if (session || e.button !== 0 || !e.isPrimary) return false;
+  const source = start.source ?? (e.currentTarget as HTMLElement);
   const from = e.target as HTMLElement;
   const onHandle = !!from.closest('[data-drag-handle]');
-  if (e.pointerType === 'touch' && !onHandle) return;
+  if (e.pointerType === 'touch' && !onHandle) return false;
   // Controls inside the row keep working as controls.
   if (!onHandle && from.closest('button, a, input, select, textarea, [contenteditable="true"]') !== null) {
     const control = from.closest('button, a, input, select, textarea, [contenteditable="true"]');
-    if (control !== e.currentTarget) return;
+    if (control !== source) return false;
   }
   session = {
     item,
@@ -337,7 +387,8 @@ export function dragStart(e: ReactPointerEvent<HTMLElement>, item: DragItem): vo
     startY: e.clientY,
     x: e.clientX,
     y: e.clientY,
-    source: e.currentTarget,
+    source,
+    makeGhost: start.ghost ?? null,
     started: false,
     ghost: null,
     line: null,
@@ -350,4 +401,5 @@ export function dragStart(e: ReactPointerEvent<HTMLElement>, item: DragItem): vo
   window.addEventListener('pointerup', onUp, true);
   window.addEventListener('pointercancel', onCancel, true);
   window.addEventListener('keydown', onKey, true);
+  return true;
 }

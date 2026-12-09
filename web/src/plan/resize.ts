@@ -19,7 +19,7 @@ import { useTrip } from '../store/trip.ts';
 import { useUi } from '../store/ui.ts';
 import { edgeScroll } from './drag.ts';
 import { aboutLength } from './format.ts';
-import { PX_PER_MIN, boxOf, dragEdge } from './timeline.ts';
+import { boxOf, dragEdge } from './timeline.ts';
 import type { Edge, GridRange, Times } from './timeline.ts';
 
 /** A block whose edge is being dragged, as it would be if the pointer were let go now. */
@@ -63,6 +63,11 @@ interface Session {
 
 let session: Session | null = null;
 
+/** True while an edge is pressed to be dragged, or being dragged. */
+export function isResizing(): boolean {
+  return session !== null;
+}
+
 function labelOf(times: Times, edge: Edge): string {
   const clock = useUi.getState().clock;
   if (times.start === null) return aboutLength(times.estMin ?? 0);
@@ -74,8 +79,8 @@ function labelOf(times: Times, edge: Edge): string {
 /** Works out what the edge under the pointer changes, and shows it. */
 function aim(s: Session): void {
   const rect = s.column.getBoundingClientRect();
-  const minute = s.range.from + (s.y - s.grab - rect.top) / PX_PER_MIN;
-  s.patch = dragEdge(s.was, s.edge, minute, s.range, s.range.from + s.top / PX_PER_MIN);
+  const minute = s.range.from + (s.y - s.grab - rect.top) / s.range.px;
+  s.patch = dragEdge(s.was, s.edge, minute, s.range, s.range.from + s.top / s.range.px);
   const times = { ...s.was, ...s.patch };
   const box = boxOf(times, s.range, s.top);
   const label = labelOf(times, s.edge);
@@ -164,7 +169,7 @@ export function resizeStart(e: ReactPointerEvent<HTMLElement>, block: { id: Id; 
     pointerId: e.pointerId,
     was: { start: ev.start, end: ev.end, estMin: ev.estMin },
     column,
-    range: { from: Number(column.dataset.from), to: Number(column.dataset.to) },
+    range: { from: Number(column.dataset.from), to: Number(column.dataset.to), px: Number(column.dataset.px) || 1 },
     top: block.top,
     grab: e.clientY - edgeY,
     startY: e.clientY,

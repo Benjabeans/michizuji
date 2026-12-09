@@ -30,9 +30,9 @@ export function totals(state: TripState): Totals {
   for (const ev of Object.values(state.events)) {
     if (isBackup(state, ev)) continue;
     count(ev);
-    if (ev.onward) count(ev.onward);
+    if (ev.inbound) count(ev.inbound);
   }
-  for (const day of Object.values(state.days)) if (day.onward) count(day.onward);
+  for (const day of Object.values(state.days)) if (day.outbound) count(day.outbound);
   return out;
 }
 

@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_CATEGORIES, DEFAULT_PARTS, NO_BOOKING, encodePath, ownTransport } from '@shared';
+import { DEFAULT_CATEGORIES, DEFAULT_PARTS, NO_BOOKING, buildDay, encodePath, ownTransport } from '@shared';
 import type { DayHop, Place, RouteLeg, Stay, TripEvent, TripState } from '@shared';
-import { configureTravel, flushTravel, hopNeed, pickFastest, resetTravel, restoreTravel, travelNeed, travelView, tripNeeds, useTravel, wantTravel } from './travel.ts';
-import type { TravelNeed } from './travel.ts';
-import { RouteError } from './types.ts';
+import { assumedTime, canLeave, configureTravel, flushTravel, foundRoute, hopNeed, lastFoundEnd, onDay, pickFastest, resetTravel, restoreTravel, travelNeed, travelView, tripNeeds, useTravel, wantTravel } from './travel.ts';
+import type { Travel, TravelNeed } from './travel.ts';
+import { NIGHT_END, RouteError } from './types.ts';
 import type { RouteOption, RouteProvider, RouteQuery } from './types.ts';
 
 const DAY = '2030-05-02';
@@ -15,10 +15,11 @@ function hop(over: Partial<DayHop> = {}): DayHop {
     to: [139.75, 35.65],
     fromPlace: 'a',
     toPlace: 'b',
+    fromEvent: 'a',
     fromName: 'A',
     toName: 'B',
     km: 7,
-    owner: { kind: 'event', id: 'a' },
+    owner: { kind: 'event', id: 'b' },
     transport: null,
     fits: true,
     leaveAt: 600,
@@ -51,15 +52,18 @@ const leg = (over: Partial<RouteLeg> = {}): RouteLeg => ({
 const option = (id: string, start: number, end: number, over: Partial<RouteOption> = {}): RouteOption => ({ id, start, end, transfers: 0, legs: [leg({ start, end })], fare: null, ...over });
 
 describe('travelNeed', () => {
-  it('leaves when the stop before ends', () => {
+  it('arrives by the start of the stop it is for, even when the plan says when the stop before ends', () => {
     const need = travelNeed(hop(), DAY, TZ)!;
-    expect(need.query).toEqual({ from: { lat: 35.6, lng: 139.7 }, to: { lat: 35.65, lng: 139.75 }, date: DAY, time: 600, arriveBy: false, tz: TZ });
+    expect(need.query).toEqual({ from: { lat: 35.6, lng: 139.7 }, to: { lat: 35.65, lng: 139.75 }, date: DAY, time: 720, arriveBy: true, tz: TZ });
     expect(need.rough).toBe(false);
+    expect(travelNeed(hop({ leaveAt: null }), DAY, TZ)!.query).toMatchObject({ time: 720, arriveBy: true });
   });
 
-  it('arrives by the start of the next stop when nothing says when to leave', () => {
-    const need = travelNeed(hop({ leaveAt: null }), DAY, TZ)!;
-    expect([need.query.time, need.query.arriveBy, need.rough]).toEqual([720, true, false]);
+  it('leaves when the stop before ends when the stop it is for has no time, as on the way to the night\'s stay', () => {
+    const need = travelNeed(hop({ arriveBy: null }), DAY, TZ)!;
+    expect([need.query.time, need.query.arriveBy, need.rough]).toEqual([600, false, false]);
+    const home = travelNeed(hop({ owner: { kind: 'day', date: DAY }, stay: 'to', leaveAt: 840, arriveBy: null }), DAY, TZ)!;
+    expect([home.query.time, home.query.arriveBy, home.rough]).toEqual([840, false, false]);
   });
 
   it('assumes a time of day when the plan has none, and says the times are only an example', () => {
@@ -67,10 +71,49 @@ describe('travelNeed', () => {
     expect([need.query.time, need.query.arriveBy, need.rough]).toEqual([660, false, true]);
   });
 
-  it('passes over a time that is not on the day', () => {
-    // The stop before runs past midnight: go by when the next one starts instead.
-    expect(travelNeed(hop({ leaveAt: 1500 }), DAY, TZ)!.query).toMatchObject({ time: 720, arriveBy: true });
-    expect(travelNeed(hop({ leaveAt: 1500, arriveBy: null, around: 2000 }), DAY, TZ)!.query).toMatchObject({ time: 1439, arriveBy: false });
+  it('leaves when the stop before is over even at midnight or after, as on the way back from a late show', () => {
+    for (const leaveAt of [1440, 1530, NIGHT_END - 1]) {
+      const need = travelNeed(hop({ leaveAt, arriveBy: null }), DAY, TZ)!;
+      expect([need.query.time, need.query.arriveBy, need.query.date, need.rough], `${leaveAt}`).toEqual([leaveAt, false, DAY, false]);
+    }
+    // Each is its own question, apart from the same stretch at another time.
+    const keys = [1439, 1440, 1530].map((leaveAt) => travelNeed(hop({ leaveAt, arriveBy: null }), DAY, TZ)!.key);
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it('assumes a time for a stop that ends past the night, or at a time that is no minute', () => {
+    for (const leaveAt of [NIGHT_END, NIGHT_END + 60, -1, 600.5]) {
+      expect(travelNeed(hop({ leaveAt, arriveBy: null }), DAY, TZ)!, `${leaveAt}`).toMatchObject({ query: { time: 660, arriveBy: false }, rough: true });
+    }
+  });
+
+  it('arrives by the start of a stop on the day before it leaves late, and only on the day', () => {
+    expect(travelNeed(hop({ leaveAt: 1530, arriveBy: 720 }), DAY, TZ)!.query).toMatchObject({ time: 720, arriveBy: true });
+    // A start that is not a minute of the day: leave when the stop before ends instead.
+    expect(travelNeed(hop({ arriveBy: 1500 }), DAY, TZ)!.query).toMatchObject({ time: 600, arriveBy: false });
+    expect(travelNeed(hop({ arriveBy: 720.5 }), DAY, TZ)!.query).toMatchObject({ time: 600, arriveBy: false });
+    expect(travelNeed(hop({ arriveBy: 1500, leaveAt: 1530 }), DAY, TZ)!.query).toMatchObject({ time: 1530, arriveBy: false });
+  });
+
+  it('tells a time on the day from one a stretch can leave at', () => {
+    expect([0, 1439, 1440, 1530, NIGHT_END - 1, NIGHT_END, -1, 600.5, null].map((m) => [onDay(m), canLeave(m)])).toEqual([
+      [true, true],
+      [true, true],
+      [false, true],
+      [false, true],
+      [false, true],
+      [false, false],
+      [false, false],
+      [false, false],
+      [false, false],
+    ]);
+    expect(NIGHT_END).toBe(30 * 60);
+  });
+
+  it('assumes a whole minute between midnight and the end of the night after', () => {
+    expect([-30, 0, 659.6, 1500, NIGHT_END - 1, NIGHT_END, 5000].map((around) => assumedTime({ around }))).toEqual([0, 0, 660, 1500, NIGHT_END - 1, NIGHT_END - 1, NIGHT_END - 1]);
+    expect(travelNeed(hop({ leaveAt: null, arriveBy: null, around: 1500 }), DAY, TZ)!).toMatchObject({ query: { time: 1500, arriveBy: false }, rough: true });
+    expect(travelNeed(hop({ leaveAt: null, arriveBy: null, around: 5000 }), DAY, TZ)!.query.time).toBe(NIGHT_END - 1);
   });
 
   it('asks nothing for two points that are one spot', () => {
@@ -80,10 +123,13 @@ describe('travelNeed', () => {
 
   it('names the same question the same way, and a different one differently', () => {
     const key = travelNeed(hop(), DAY, TZ)!.key;
+    // Arriving by 12:00.
+    expect(key.endsWith('|a720')).toBe(true);
     // Positions are compared to about a metre.
     expect(travelNeed(hop({ from: [139.700001, 35.600001] }), DAY, TZ)!.key).toBe(key);
-    expect(travelNeed(hop({ fromName: 'Elsewhere', arriveBy: 800, around: 1 }), DAY, TZ)!.key).toBe(key);
-    const others = [hop({ leaveAt: 601 }), hop({ leaveAt: null, arriveBy: 600 }), hop({ to: [139.76, 35.65] }), hop({ from: [139.71, 35.6] })].map((h) => travelNeed(h, DAY, TZ)!.key);
+    // When the stop before ends does not change the question while there is a time to arrive by.
+    expect(travelNeed(hop({ fromName: 'Elsewhere', leaveAt: 500, around: 1 }), DAY, TZ)!.key).toBe(key);
+    const others = [hop({ arriveBy: 721 }), hop({ arriveBy: null, leaveAt: 720 }), hop({ to: [139.76, 35.65] }), hop({ from: [139.71, 35.6] })].map((h) => travelNeed(h, DAY, TZ)!.key);
     expect(new Set([key, ...others]).size).toBe(5);
     expect(travelNeed(hop(), '2030-05-03', TZ)!.key).not.toBe(key);
     expect(travelNeed(hop(), DAY, 'Europe/Paris')!.key).not.toBe(key);
@@ -117,12 +163,12 @@ function trip(): TripState {
     ev('b', { pos: 'c', start: 780, end: 840, placeId: 'p2' }),
     // The 3rd goes somewhere far with nothing saved for the way there or back.
     ev('away', { date: '2030-05-03', pos: 'b', start: 600, end: 700, placeId: 'far' }),
-    // The 4th has its way there typed by hand, and the way back kept as a route.
-    ev('kept', { date: '2030-05-04', pos: 'b', start: 600, end: 700, placeId: 'p1', onward: { ...ownTransport('Taxi'), start: 700, end: 720 } }),
+    // The 4th has its way there and the way back typed by hand.
+    ev('kept', { date: '2030-05-04', pos: 'b', start: 600, end: 700, placeId: 'p1', inbound: ownTransport('Shuttle') }),
   ];
   return {
     trip: { id: 't', name: 'T', tz: TZ, startDate: '2030-05-01', endDate: '2030-05-05', currency: 'JPY', usesParts: true, parts: DEFAULT_PARTS, categories: DEFAULT_CATEGORIES },
-    days: { '2030-05-04': { date: '2030-05-04', label: '', notes: '', onward: ownTransport('Shuttle') } },
+    days: { '2030-05-04': { date: '2030-05-04', label: '', notes: '', outbound: { ...ownTransport('Taxi'), start: 700, end: 720 } } },
     events: Object.fromEntries(events.map((e) => [e.id, e])),
     places: Object.fromEntries([place('hotel', 35, 139), place('p1', 35.01, 139), place('p2', 35.02, 139), place('far', 36, 140)].map((p) => [p.id, p])),
     stays: { h: stay },
@@ -134,9 +180,10 @@ describe('tripNeeds', () => {
     const needs = tripNeeds(trip(), DAY);
     const said = needs.map((n) => `${n.query.date.slice(8)} ${n.query.from.lat}>${n.query.to.lat} ${n.query.arriveBy ? 'by' : 'at'} ${n.query.time}`);
     expect(said).toEqual([
-      // The day asked about first: hotel to the first stop (arriving for its start), stop to stop, and back to the hotel.
+      // The day asked about first: hotel to the first stop and stop to stop, each arriving for
+      // the stop's start; then back to the hotel, leaving when the last stop ends.
       '02 35>35.01 by 600',
-      '02 35.01>35.02 at 660',
+      '02 35.01>35.02 by 780',
       '02 35.02>35 at 840',
       // Then the days either side. The 3rd wakes in the hotel, goes far, and comes back.
       '03 35>36 by 600',
@@ -156,6 +203,95 @@ describe('tripNeeds', () => {
     expect(hopNeed(state, hop({ transport: ownTransport('Taxi') }), DAY)).toBeNull();
     expect(hopNeed(state, hop({ transport: { ...ownTransport(''), kind: 'route' }, fits: false }), DAY)).toBeNull();
     expect(hopNeed(state, hop(), DAY)).not.toBeNull();
+  });
+});
+
+describe('foundRoute', () => {
+  const B = { kind: 'event', id: 'b' } as const;
+  const way = (start: number): Travel => ({ start, end: start + 25, transfers: 0, legs: [leg({ start, end: start + 25 })] });
+  /** What the travel store holds once every stretch of the trip has been looked up: a way for each. */
+  const lookedUp = (state: TripState) => Object.fromEntries(tripNeeds(state, DAY).map((n, i): [string, { travel: Travel | null }] => [n.key, { travel: way(600 + i) }]));
+
+  it("hands over the way found for a stretch, with the stretch's two ends", () => {
+    const state = trip();
+    const entries = lookedUp(state);
+    const need = hopNeed(state, buildDay(state, DAY).hops.find((h) => h.owner.kind === 'event' && h.owner.id === 'b')!, DAY)!;
+    const { start, end, legs } = entries[need.key]!.travel!;
+    expect(foundRoute(state, B, DAY, entries)).toStrictEqual({ owner: B, start, end, legs, date: DAY, from: { lat: 35.01, lng: 139 }, to: { lat: 35.02, lng: 139 } });
+    // The day's own stretch, from its last stop back to the hotel.
+    expect(foundRoute(state, { kind: 'day', date: DAY }, DAY, entries)).toMatchObject({ owner: { kind: 'day', date: DAY }, date: DAY, from: { lat: 35.02, lng: 139 }, to: { lat: 35, lng: 139 } });
+  });
+
+  it('hands over nothing for a stretch with transport saved, even with a way found for where it runs', () => {
+    const state = trip();
+    // What the 4th's stretches would be asked as with nothing saved.
+    const bare = { ...state, events: { ...state.events, kept: { ...state.events.kept!, inbound: undefined } }, days: {} };
+    const entries = lookedUp(bare);
+    expect(foundRoute(bare, { kind: 'event', id: 'kept' }, '2030-05-04', entries)).not.toBeNull();
+    expect(foundRoute(state, { kind: 'event', id: 'kept' }, '2030-05-04', entries)).toBeNull();
+    expect(foundRoute(bare, { kind: 'day', date: '2030-05-04' }, '2030-05-04', entries)).not.toBeNull();
+    expect(foundRoute(state, { kind: 'day', date: '2030-05-04' }, '2030-05-04', entries)).toBeNull();
+  });
+
+  it('hands over nothing for a stretch that is not in the day', () => {
+    const state = trip();
+    const entries = lookedUp(state);
+    expect(foundRoute(state, B, '2030-05-03', entries)).toBeNull();
+    expect(foundRoute(state, { kind: 'event', id: 'ghost' }, DAY, entries)).toBeNull();
+    expect(foundRoute(state, { kind: 'day', date: '2030-05-02' }, '2030-05-03', entries)).toBeNull();
+  });
+
+  it('hands over nothing before a way is found, when none was, or when the stretch has changed since', () => {
+    const state = trip();
+    expect(foundRoute(state, B, DAY, {})).toBeNull();
+    const none = Object.fromEntries(Object.keys(lookedUp(state)).map((key) => [key, { travel: null }]));
+    expect(foundRoute(state, B, DAY, none)).toBeNull();
+    // The stop now starts an hour later: what was found arrived for the old time.
+    const later = { ...state, events: { ...state.events, b: { ...state.events.b!, start: 840, end: 900 } } };
+    expect(foundRoute(later, B, DAY, lookedUp(state))).toBeNull();
+    expect(foundRoute(later, B, DAY, lookedUp(later))).not.toBeNull();
+  });
+});
+
+describe('lastFoundEnd', () => {
+  const way = (start: number, end: number): { travel: Travel } => ({ travel: { start, end, transfers: 0, legs: [leg({ start, end })] } });
+  /** An answer for each stretch looked up, ending as `end` says for its place in the list. */
+  const answered = (state: TripState, end: (i: number) => number) => Object.fromEntries(tripNeeds(state, null).map((n, i) => [n.key, way(end(i) - 20, end(i))]));
+
+  it('is when the last way found for a stretch with a time is over, past midnight too', () => {
+    const state = trip();
+    expect(lastFoundEnd(state, answered(state, (i) => 600 + i))).toBe(604);
+    const late = answered(state, () => 700);
+    late[tripNeeds(state, null)[2]!.key] = way(1490, 1530);
+    expect(lastFoundEnd(state, late)).toBe(1530);
+  });
+
+  it('is 0 before anything is found, and counts nothing for a stretch where nothing was', () => {
+    const state = trip();
+    expect(lastFoundEnd(state, {})).toBe(0);
+    const none = Object.fromEntries(tripNeeds(state, null).map((n): [string, { travel: Travel | null }] => [n.key, { travel: null }]));
+    expect(lastFoundEnd(state, none)).toBe(0);
+    none[tripNeeds(state, null)[1]!.key] = way(700, 730);
+    expect(lastFoundEnd(state, none)).toBe(730);
+  });
+
+  it('leaves out a stretch the plan gives no time, and one with transport saved', () => {
+    const state = trip();
+    // The 3rd with no times: its two stretches are only an example of the day.
+    const loose = { ...state, events: { ...state.events, away: { ...state.events.away!, start: null, end: null } } };
+    const rough = tripNeeds(loose, null).filter((n) => n.rough);
+    expect(rough.map((n) => n.query.date)).toEqual(['2030-05-03', '2030-05-03']);
+    const entries = answered(loose, () => 700);
+    for (const n of rough) entries[n.key] = way(1600, 1700);
+    expect(lastFoundEnd(loose, entries)).toBe(700);
+    // The 4th's stretches, as they would be asked with nothing saved, answered late.
+    const bare = { ...state, events: { ...state.events, kept: { ...state.events.kept!, inbound: undefined } }, days: {} };
+    const unsaved = tripNeeds(bare, null).filter((n) => n.query.date === '2030-05-04');
+    expect(unsaved).toHaveLength(2);
+    const withSaved = answered(state, () => 700);
+    for (const n of unsaved) withSaved[n.key] = way(1600, 1700);
+    expect(lastFoundEnd(bare, withSaved)).toBe(1700);
+    expect(lastFoundEnd(state, withSaved)).toBe(700);
   });
 });
 
@@ -195,7 +331,8 @@ describe('the queue', () => {
       return answer(query);
     },
   };
-  const need = (time: number): TravelNeed => travelNeed(hop({ leaveAt: time }), DAY, TZ)!;
+  /** A stretch leaving at a time: the stop it is for has none. */
+  const need = (time: number): TravelNeed => travelNeed(hop({ leaveAt: time, arriveBy: null }), DAY, TZ)!;
   const stateOf = (n: TravelNeed) => travelView(useTravel.getState(), n.key);
   /** Lets time pass for the queue's own clock and its timers together. */
   const pass = async (ms: number) => {
@@ -340,6 +477,37 @@ describe('the queue', () => {
     await pass(0);
     expect(asked).toHaveLength(2);
     expect(stateOf(need(600))).toBe('found');
+  });
+
+  it('keeps for the next visit a way found for the night after the day, up to the end of the night', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    const saved = (start: number, end: number) => ({ travel: { start, end, transfers: 0, legs: [leg({ start, end })] }, at: 1 });
+    kept.set(
+      'trip-planner:travel',
+      JSON.stringify({
+        v: 1,
+        entries: { evening: saved(1430, 1450), midnight: saved(1440, 1460), small: saved(1530, 1555), last: saved(NIGHT_END - 1, NIGHT_END + 20), morning: saved(NIGHT_END, NIGHT_END + 20), back: saved(1530, 1500) },
+      }),
+    );
+    restoreTravel();
+    expect(Object.keys(useTravel.getState().entries).sort()).toEqual(['evening', 'last', 'midnight', 'small']);
+    expect(useTravel.getState().entries.small!.travel).toMatchObject({ start: 1530, end: 1555, legs: [{ start: 1530, end: 1555 }] });
+  });
+
+  it('finds for a stop that ends late in the night only a way that leaves before the night is over, and keeps it for the next visit', async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
+    // The first train of the morning would arrive first, but it leaves after the night.
+    answer = async () => [option('morning', NIGHT_END + 5, NIGHT_END + 15), option('night', NIGHT_END - 40, NIGHT_END + 30)];
+    const late = need(NIGHT_END - 50);
+    wantTravel([late]);
+    await pass(2000);
+    expect(useTravel.getState().entries[late.key]?.travel).toMatchObject({ start: NIGHT_END - 40 });
+    flushTravel();
+    useTravel.setState({ entries: {} });
+    restoreTravel();
+    expect(useTravel.getState().entries[late.key]?.travel).toMatchObject({ start: NIGHT_END - 40, end: NIGHT_END + 30 });
   });
 
   it('keeps what it found for the next visit, and throws out what it cannot read', async () => {

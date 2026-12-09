@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pencil } from 'lucide-react';
 import { UNTITLED, faceOf, isBackup, partOf } from '@shared';
 import type { TripEvent, TripState } from '@shared';
@@ -23,6 +23,21 @@ export function TitleBlock({ state, ev, titleId, uid }: { state: TripState; ev: 
   // opens: a block that loses its place later keeps the focus where the person is working.
   const [fresh, setFresh] = useState(() => ev.title === '' && !ev.placeId);
   useEffect(() => setFresh(false), []);
+  // The words have a field in either layout, and a block's place can get its name while the
+  // person types in them (it is looked up after a block is added on the map). The focus, and
+  // the caret, go across to the field that takes over.
+  const caret = useRef<{ start: number | null; end: number | null } | null>(null);
+  const words = useCallback((el: HTMLInputElement) => {
+    const was = caret.current;
+    caret.current = null;
+    if (was && document.activeElement !== el) {
+      el.focus();
+      el.setSelectionRange(was.start, was.end);
+    }
+    return () => {
+      if (document.activeElement === el) caret.current = { start: el.selectionStart, end: el.selectionEnd };
+    };
+  }, []);
 
   const category = (
     <Select aria-label="Category" value={ev.categoryId ?? ''} onChange={(e) => patchEvent(ev.id, { categoryId: e.target.value || null })}>
@@ -62,6 +77,7 @@ export function TitleBlock({ state, ev, titleId, uid }: { state: TripState; ev: 
           <div className="menu-what">
             {category}
             <Field
+              ref={words}
               id={`${uid}-words`}
               aria-label="A few words"
               placeholder="Add a few words"
@@ -79,6 +95,7 @@ export function TitleBlock({ state, ev, titleId, uid }: { state: TripState; ev: 
           </h3>
           <label className="menu-words">
             <input
+              ref={words}
               id={`${uid}-words`}
               aria-label="A few words"
               placeholder={face.category?.name ?? UNTITLED}

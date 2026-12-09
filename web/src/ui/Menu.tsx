@@ -137,6 +137,7 @@ export function MenuItem({
   disabled,
   current,
   checked,
+  quiet,
 }: {
   onClick: () => void;
   children: ReactNode;
@@ -144,6 +145,8 @@ export function MenuItem({
   disabled?: boolean;
   current?: boolean;
   checked?: boolean;
+  /** Not where a menu's focus starts: a row that is beside the point of the menu (its way back, its heading). */
+  quiet?: boolean;
 }) {
   current ||= checked;
   return (
@@ -153,6 +156,7 @@ export function MenuItem({
       aria-checked={checked}
       disabled={disabled}
       aria-current={(checked === undefined && current) || undefined}
+      data-quiet={quiet || undefined}
       onClick={onClick}
       className={`flex h-11 w-full items-center gap-2.5 px-3 text-left text-[13px] focus-visible:outline-offset-[-2px] disabled:opacity-40 lg:h-8 [&>svg]:size-3.5 [&>svg]:shrink-0 ${
         current ? 'on-signal' : `enabled:hover:bg-strip-2 focus-visible:bg-strip-2 ${danger ? 'text-danger' : 'text-ink'}`
@@ -160,6 +164,22 @@ export function MenuItem({
     >
       {children}
     </button>
+  );
+}
+
+/** A menu row that goes somewhere else: a link, opened in a new tab. Looks like the rows beside it. */
+export function MenuLink({ href, onClick, children }: { href: string; onClick?: () => void; children: ReactNode }) {
+  return (
+    <a
+      role="menuitem"
+      href={href}
+      target="_blank"
+      rel="noopener"
+      onClick={onClick}
+      className="flex h-11 w-full items-center gap-2.5 px-3 text-left text-[13px] text-ink no-underline hover:bg-strip-2 focus-visible:bg-strip-2 focus-visible:outline-offset-[-2px] lg:h-8 [&>svg]:size-3.5 [&>svg]:shrink-0"
+    >
+      {children}
+    </a>
   );
 }
 

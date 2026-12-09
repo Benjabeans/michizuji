@@ -3,19 +3,50 @@
  * on a grid of hours.
  *
  * A block with a clock time sits at that time and is as tall as it is long. A block with no
- * clock time that is under a part of the day sits under that part's line, in the day's order,
+ * clock time that is under a part of the day sits where that part starts, in the day's order,
  * after whatever is fixed before it: the list, hung on the clock. A block with neither is not on
  * the grid at all; it goes on the shelf above it. Transport with clock times sits at them;
  * transport without stays beside the block it is listed with.
  *
  * Blocks that would cover each other are set side by side. All of it is plain arithmetic on a
  * day as `buildDay` gives it, tested without a page; TimeGrid.tsx draws it.
+ *
+ * The grid can be zoomed: an hour is `HOUR_PX` tall to start with, and anything from
+ * `HOUR_PX_MIN` to `HOUR_PX_MAX`. The scale is part of the grid's range (`GridRange.px`), so
+ * everything that turns a time into a place on the grid, or back, goes by it.
  */
-import { endOf, transportEnd } from '@shared';
+import { NIGHT_END, endOf, transportEnd } from '@shared';
 import type { DayLoose, DayRow, DaySection, DayView, Minutes, TripEvent, TripState } from '@shared';
 
-/** The height of a minute, in CSS px. One, so every hour line is on a whole pixel. */
-export const PX_PER_MIN = 1;
+/** The height of an hour as the grid first opens, in CSS px: a pixel to the minute. */
+export const HOUR_PX = 60;
+/** How far the grid zooms out (the whole day in under 600px) and in (a quarter of an hour as tall as an hour first is). */
+export const HOUR_PX_MIN = 24;
+export const HOUR_PX_MAX = 240;
+/** The most one turn of the wheel changes the zoom by, as a power of e: a little over a fifth. */
+const ZOOM_STEP_MOST = 0.2;
+
+/** A height the grid can give an hour: within the zoom's range, and even, so every hour and half-hour line is on a whole pixel. */
+export function hourPxOf(value: number): number {
+  if (!Number.isFinite(value)) return HOUR_PX;
+  return Math.min(HOUR_PX_MAX, Math.max(HOUR_PX_MIN, Math.round(value / 2) * 2));
+}
+
+/**
+ * The height of an hour after a turn of the wheel with Ctrl held, or a pinch on a trackpad,
+ * which a browser reports the same way. Away from the person (a negative `deltaY`) zooms in.
+ * It takes and gives the height before it is rounded to one the grid can use, so that many
+ * small steps add up; the caller keeps that and rounds with `hourPxOf`.
+ */
+export function zoomBy(exact: number, deltaY: number, deltaMode = 0): number {
+  // In px, whatever the wheel counts in: lines, or pages.
+  const dy = deltaMode === 1 ? deltaY * 33 : deltaMode === 2 ? deltaY * 300 : deltaY;
+  // A pinch comes as many small steps, each a hundredth of its size; a wheel turns a notch at
+  // a time, a hundred or so, which would be far too much at that rate: no one step counts
+  // for more than `ZOOM_STEP_MOST`. A bigger turn is never a smaller zoom.
+  const turn = Math.max(-ZOOM_STEP_MOST, Math.min(ZOOM_STEP_MOST, dy * 0.01));
+  return Math.min(HOUR_PX_MAX, Math.max(HOUR_PX_MIN, exact * Math.exp(-turn)));
+}
 /** A drop on the grid lands on a multiple of this. */
 export const SNAP_MIN = 15;
 /** The slot a press on the empty grid offers. */
@@ -24,7 +55,7 @@ export const SLOT_MIN = 30;
 /** The room a block needs for one line of words, and the least it is ever given. */
 export const EVENT_LINE = 24;
 export const EVENT_LEAST = 16;
-/** How tall a block with a start and no known end stands. */
+/** How tall a block with a start and no known end stands, and how many minutes it is taken to last. */
 export const EVENT_OPEN = 30;
 /** A block with no clock time, under its part of the day. */
 export const FLOAT_LINE = 26;
@@ -35,47 +66,71 @@ export const TRANSPORT_LEAST = 4;
 /** Two blocks whose boxes overlap by no more than this are not side by side for it. */
 const TOUCH = 2;
 
-/** The grid never starts later than this, so there is room above a late first event to add one. */
+/** The grid never opens later than this, so there is room above a late first event to add one. */
 const DAY_START = 7 * 60;
 /** Nor does it run on past six the next morning. */
-export const MAX_END = 30 * 60;
+export const MAX_END = NIGHT_END;
 
 export interface GridRange {
   /** The first and last minute on the grid, both on the hour. `to` passes 1440 when something runs past midnight. */
   from: Minutes;
   to: Minutes;
+  /** The height of a minute, in CSS px: 1 until the grid is zoomed. */
+  px: number;
 }
 
-/**
- * The hours the grid shows, the same for every day of the trip so that paging through the days
- * moves nothing: from an hour before the trip's earliest clock time (and no later than its
- * first part of the day starts) to midnight, or to the end of whatever runs past it.
- */
-export function gridRange(state: TripState): GridRange {
+/** How tall a block with a start and no known end stands at this scale: half an hour, and never less than when the grid first opens. */
+const openHeight = (range: GridRange): number => Math.max(EVENT_OPEN, Math.round(EVENT_OPEN * range.px));
+
+/** The slot a press on the empty grid offers at this scale: half an hour, or a whole one where half would be too thin to read. */
+export function slotMin(range: GridRange): Minutes {
+  return SLOT_MIN * range.px < 20 ? 60 : SLOT_MIN;
+}
+
+/** The earliest start and the latest end of anything with a clock time in the trip. */
+function clockSpan(state: TripState): { first: number; last: number } {
   let first = Infinity;
   let last = 0;
   const see = (start: Minutes | null, end: Minutes | null): void => {
     if (start === null) return;
     first = Math.min(first, start);
-    last = Math.max(last, end ?? start + EVENT_OPEN / PX_PER_MIN);
+    last = Math.max(last, end ?? start + EVENT_OPEN);
   };
   for (const ev of Object.values(state.events)) {
     see(ev.start, endOf(ev));
-    if (ev.onward) see(ev.onward.start, transportEnd(ev.onward));
+    if (ev.inbound) see(ev.inbound.start, transportEnd(ev.inbound));
   }
-  for (const day of Object.values(state.days)) if (day.onward) see(day.onward.start, transportEnd(day.onward));
+  for (const day of Object.values(state.days)) if (day.outbound) see(day.outbound.start, transportEnd(day.outbound));
+  return { first, last };
+}
+
+/**
+ * The hours the grid shows, the same for every day of the trip so that paging through the days
+ * moves nothing: the whole day, midnight to midnight, and on to the end of whatever runs past
+ * it. That takes in the ways found for the trip's stretches (`foundEnd`: when the last of them
+ * is over), so the way back after a stop that ends at midnight has a place on the grid. The
+ * grid scrolls; it opens at `openingHour`. `hourPx` is how tall the zoom makes an hour.
+ */
+export function gridRange(state: TripState, hourPx: number = HOUR_PX, foundEnd: Minutes = 0): GridRange {
+  const last = Math.max(clockSpan(state).last, foundEnd);
+  return { from: 0, to: Math.min(MAX_END, Math.max(1440, Math.ceil(last / 60) * 60)), px: hourPxOf(hourPx) / 60 };
+}
+
+/**
+ * The hour the grid is scrolled to when it opens, so that the night's empty hours are above
+ * and the day starts at the top: an hour before the trip's earliest clock time, and no later
+ * than its first part of the day starts or seven in the morning.
+ */
+export function openingHour(state: TripState): Minutes {
   const { parts, usesParts } = state.trip;
   const firstPart = usesParts && parts.length > 0 ? Math.min(...parts.map((p) => p.from)) : Infinity;
   const hour = (m: number): number => Math.floor(m / 60) * 60;
-  return {
-    from: Math.max(0, Math.min(DAY_START, hour(firstPart), hour(first) - 60)),
-    to: Math.min(MAX_END, Math.max(1440, Math.ceil(last / 60) * 60)),
-  };
+  return Math.max(0, Math.min(DAY_START, hour(firstPart), hour(clockSpan(state).first) - 60));
 }
 
-/** Where a minute is on the grid, in px from its top. */
+/** Where a minute is on the grid, in px from its top: a whole pixel, whatever the scale. */
 export function yOf(min: Minutes, range: GridRange): number {
-  return (min - range.from) * PX_PER_MIN;
+  return Math.round((min - range.from) * range.px);
 }
 
 /**
@@ -84,8 +139,11 @@ export function yOf(min: Minutes, range: GridRange): number {
  * never past 23:59.
  */
 export function startAt(y: number, range: GridRange, step: number, floor = false): Minutes {
-  const raw = range.from + y / PX_PER_MIN;
-  const snapped = (floor ? Math.floor(raw / step) : Math.round(raw / step)) * step;
+  const raw = range.from + y / range.px;
+  // A pixel divided by a scale that is not a whole number can come out a hair under the
+  // minute it stands for (46 / (46 / 60) is 59.999...): a press on a slot's own line is in
+  // that slot, not the one before.
+  const snapped = (floor ? Math.floor(raw / step + 1e-6) : Math.round(raw / step)) * step;
   return Math.max(range.from, Math.min(Math.min(range.to, 1440) - step, snapped));
 }
 
@@ -162,7 +220,10 @@ interface Box extends GridItem {
  * it has none.
  */
 export function layoutDay(view: DayView, range: GridRange, hopSpans: readonly (Span | null)[]): DayLayout {
-  const total = (range.to - range.from) * PX_PER_MIN;
+  const total = yOf(range.to, range);
+  /** How tall these clock times are on the grid. */
+  const tall = (start: Minutes, end: Minutes): number => Math.max(0, yOf(end, range) - yOf(start, range));
+  const open = openHeight(range);
   const boxes: Box[] = [];
   const shelf: ShelfEntry[] = [];
   const tail: GridRow[] = [];
@@ -196,12 +257,14 @@ export function layoutDay(view: DayView, range: GridRange, hopSpans: readonly (S
 
   /** Transport at its clock times. What follows it in the day's order starts under a whole line of it. */
   const ride = (row: GridRow, span: Span): void => {
-    const natural = span.end !== null ? Math.max(0, span.end - span.start) * PX_PER_MIN : 0;
+    const natural = span.end !== null ? tall(span.start, span.end) : 0;
     const box = put(row, 'transport', yOf(span.start, range), Math.max(natural, TRANSPORT_LINE), { timed: true, natural });
     cursor = Math.max(cursor, box.top + box.height);
   };
 
   for (const section of view.sections) {
+    // Where the blocks so far end, before the part's own line moves the next one down.
+    let reached = cursor;
     // A part of the day with nothing in it moves nothing down.
     if (section.part && section.entries.length > 0) cursor = Math.max(cursor, yOf(section.part.from, range));
     section.entries.forEach((entry, index) => {
@@ -219,6 +282,7 @@ export function layoutDay(view: DayView, range: GridRange, hopSpans: readonly (S
           }
         }
         shelf.push({ id: entry.id, section, index, rows });
+        reached = cursor;
         return;
       }
 
@@ -229,15 +293,15 @@ export function layoutDay(view: DayView, range: GridRange, hopSpans: readonly (S
           const where = { section, index };
           if (ev.start !== null) {
             const end = endOf(ev);
-            const natural = end !== null ? Math.max(0, end - ev.start) * PX_PER_MIN : 0;
-            const box = put(row, 'event', yOf(ev.start, range), Math.max(end !== null ? natural : EVENT_OPEN, EVENT_LINE), { ...where, timed: true, natural: end !== null ? natural : EVENT_OPEN, openEnd: end === null });
+            const natural = end !== null ? tall(ev.start, end) : 0;
+            const box = put(row, 'event', yOf(ev.start, range), Math.max(end !== null ? natural : open, EVENT_LINE), { ...where, timed: true, natural: end !== null ? natural : open, openEnd: end === null });
             cursor = Math.max(cursor, box.top + box.height);
             if (row.main === null) mainBox = box;
           } else if (row.main !== null && mainBox?.timed) {
             // A backup with no time of its own is for its event's time: it stands beside it.
             put(row, 'event', mainBox.top, mainBox.height, { ...where, timed: true, natural: mainBox.natural, openEnd: mainBox.openEnd });
           } else {
-            const box = put(row, 'event', cursor, Math.max((ev.estMin ?? 0) * PX_PER_MIN, FLOAT_LINE), { ...where, indent: row.main !== null });
+            const box = put(row, 'event', cursor, Math.max(Math.round((ev.estMin ?? 0) * range.px), FLOAT_LINE), { ...where, indent: row.main !== null });
             cursor = box.top + box.height;
             if (row.main === null) mainBox = box;
           }
@@ -246,14 +310,17 @@ export function layoutDay(view: DayView, range: GridRange, hopSpans: readonly (S
           if (span) {
             ride(row, span);
           } else if (!mainBox && start !== null) {
-            // No clock times, and listed above the event it arrives at: it ends where that starts.
-            put(row, 'transport', Math.max(cursor, yOf(start, range) - TRANSPORT_LINE), TRANSPORT_LINE);
+            // No clock times, and listed above the event it arrives at: it ends where that
+            // starts. It is the way there, so it may stand above the line of the part of the
+            // day the event is in, as far up as where the blocks before it end.
+            put(row, 'transport', Math.max(reached, yOf(start, range) - TRANSPORT_LINE), TRANSPORT_LINE);
           } else {
             const box = put(row, 'transport', cursor, TRANSPORT_LINE);
             cursor = box.top + box.height;
           }
         }
       }
+      reached = cursor;
     });
   }
   // Transport that belongs under no event: the way to the night's stay after blocks with no
@@ -278,12 +345,12 @@ export function layoutDay(view: DayView, range: GridRange, hopSpans: readonly (S
   for (const box of boxes) {
     if (!box.timed) continue;
     const line = box.kind === 'event' ? EVENT_LINE : TRANSPORT_LINE;
-    const open = box.kind === 'event' && box.openEnd;
-    if (box.natural >= line && !open) continue;
+    const loose = box.kind === 'event' && box.openEnd;
+    if (box.natural >= line && !loose) continue;
     let room = Infinity;
     for (const other of boxes) if (other !== box && other.timed && other.top > box.top) room = Math.min(room, other.top - box.top);
     const least = box.kind === 'event' ? EVENT_LEAST : TRANSPORT_LEAST;
-    box.height = open ? Math.max(least, Math.min(box.height, room)) : Math.max(box.natural, least, Math.min(line, room));
+    box.height = loose ? Math.max(least, Math.min(box.height, room)) : Math.max(box.natural, least, Math.min(line, room));
   }
   for (const box of boxes) {
     // Kept on the grid, top and bottom.
@@ -401,11 +468,11 @@ export function dragEdge(ev: Times, edge: Edge, minute: number, range: GridRange
 
 /** The box a block with these times is drawn in while an edge of it is dragged: its top and height. `top` is where a block with no clock time stands. */
 export function boxOf(times: Times, range: GridRange, top: number): { top: number; height: number } {
-  const total = (range.to - range.from) * PX_PER_MIN;
-  if (times.start === null) return { top, height: Math.min(Math.max((times.estMin ?? 0) * PX_PER_MIN, FLOAT_LINE), Math.max(EVENT_LEAST, total - top)) };
+  const total = yOf(range.to, range);
+  if (times.start === null) return { top, height: Math.min(Math.max(Math.round((times.estMin ?? 0) * range.px), FLOAT_LINE), Math.max(EVENT_LEAST, total - top)) };
   const y = yOf(times.start, range);
   const length = times.end !== null ? times.end - times.start : times.estMin;
-  const height = length !== null ? Math.max(length * PX_PER_MIN, EVENT_LEAST) : EVENT_OPEN;
+  const height = length !== null ? Math.max(yOf(times.start + length, range) - y, EVENT_LEAST) : openHeight(range);
   return { top: y, height: Math.min(height, Math.max(EVENT_LEAST, total - y)) };
 }
 

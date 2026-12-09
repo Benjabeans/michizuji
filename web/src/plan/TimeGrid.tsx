@@ -1,24 +1,25 @@
 /**
  * The timeline: the calendar's second view, the days side by side against the clock
  * (docs/plan.md §8, "The timeline"). Where each block goes is worked out in timeline.ts; this
- * draws it: a column of hours with the parts of the day named beside it, a row above the grid
+ * draws it: a column of hours for the whole day (it scrolls, and opens at the morning), a row above the grid
  * for what has no time at all, and for each day its blocks, its transport in a compact form,
  * and a slot under the pointer that adds an event at that time.
  */
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Plus } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { UNTITLED, faceFrom, formatTime, nowInZone, ownerKey, transportEnd } from '@shared';
 import type { Category, Clock, DateStr, DayView, Id, Minutes, Place, TripEvent, TripState } from '@shared';
-import { travelNeed, useTravel } from '../routes/travel.ts';
+import { lastFoundEnd, travelNeed, useTravel } from '../routes/travel.ts';
 import { addEvent } from '../store/actions.ts';
 import { useUi } from '../store/ui.ts';
 import { AddBox, lastCategory } from './AddBox.tsx';
 import { EventRow } from './EventRow.tsx';
 import { longDay } from './format.ts';
-import { resizeStart, useResize } from './resize.ts';
-import { PX_PER_MIN, SLOT_MIN, edgesOf, fitFor, gridRange, layoutDay, rowKey, startAt, yOf } from './timeline.ts';
+import { isResizing, resizeStart, useResize } from './resize.ts';
+import { isDragging, pinnedBottom } from './drag.ts';
+import { edgesOf, fitFor, gridRange, hourPxOf, layoutDay, openingHour, rowKey, slotMin, startAt, yOf, zoomBy } from './timeline.ts';
 import type { GridItem, GridRange, GridRow, Span } from './timeline.ts';
 import { LooseRow, TransportRow } from './TransportRow.tsx';
 import type { TransportFit } from './TransportRow.tsx';
@@ -71,7 +72,9 @@ function useHopSpans(view: DayView, tz: string, auto: boolean): (Span | null)[] 
  */
 function Slots({ date, range, clock }: { date: DateStr; range: GridRange; clock: Clock }) {
   const [slot, setSlot] = useState<Minutes | null>(null);
-  const at = (e: { clientY: number; currentTarget: HTMLElement }): Minutes => startAt(e.clientY - e.currentTarget.getBoundingClientRect().top, range, SLOT_MIN, true);
+  // Half an hour, or a whole one when the grid is zoomed far out.
+  const step = slotMin(range);
+  const at = (e: { clientY: number; currentTarget: HTMLElement }): Minutes => startAt(e.clientY - e.currentTarget.getBoundingClientRect().top, range, step, true);
   const box = useRef<HTMLDivElement>(null);
   const shown = slot !== null;
   // A slot shown by a tap has no pointer to leave it: a press anywhere else puts it away.
@@ -104,12 +107,12 @@ function Slots({ date, range, clock }: { date: DateStr; range: GridRange; clock:
           type="button"
           tabIndex={-1}
           className="tg-slot"
-          style={{ top: yOf(slot, range), height: SLOT_MIN * PX_PER_MIN }}
+          style={{ top: yOf(slot, range), height: yOf(slot + step, range) - yOf(slot, range) }}
           aria-label={`Add an event at ${formatTime(slot, clock)}`}
           onClick={() => {
             setSlot(null);
             // Made here it is as long as the slot, and its time is a flexible one: pressing a slot is not making an appointment.
-            addEvent({ date, start: slot, estMin: SLOT_MIN, flexible: true });
+            addEvent({ date, start: slot, estMin: step, flexible: true });
           }}
         >
           <Plus aria-hidden />
@@ -223,7 +226,7 @@ function TimeDayInner({ view, at, range, notes, categories, places, selectedId, 
       </div>
 
       <div className="tg-cell pan" style={{ ...column, gridRow: 2 }}>
-        <div className="tg-col" role="group" aria-label={day} data-drop-time data-date={view.date} data-from={range.from} data-to={range.to} style={{ height: (range.to - range.from) * PX_PER_MIN }}>
+        <div className="tg-col" role="group" aria-label={day} data-drop-time data-date={view.date} data-from={range.from} data-to={range.to} data-px={range.px} style={{ height: yOf(range.to, range) }}>
           {!dragging && <Slots date={view.date} range={range} clock={clock} />}
           {layout.items.map((item) => {
             const row = item.row;
@@ -309,54 +312,109 @@ export function TimeGrid({
   dragging: boolean;
 }) {
   const { trip } = state;
-  const { from, to } = useMemo(() => gridRange(state), [state]);
+  const hourPx = useUi((s) => s.hourPx);
+  // The grid runs on to the end of the last way found, so one that leaves after midnight shows.
+  const foundEnd = useTravel((s) => (travel ? lastFoundEnd(state, s.entries) : 0));
+  const { from, to, px } = useMemo(() => gridRange(state, hourPx, foundEnd), [state, hourPx, foundEnd]);
   // The same object from one edit to the next, so a day is laid out again only when it changes.
-  const range = useMemo(() => ({ from, to }), [from, to]);
+  const range = useMemo(() => ({ from, to, px }), [from, to, px]);
   const now = useNow(trip.tz);
-  const parts = trip.usesParts ? trip.parts : [];
+
+  // The grid holds the whole day and scrolls. It opens with the morning at the top, not the
+  // night: when the timeline is first shown, and when another trip is opened. Leaving it, the
+  // list starts from its own top again.
+  const root = useRef<HTMLDivElement>(null);
+  const opensAt = useRef(0);
+  opensAt.current = yOf(openingHour(state), range);
+  useLayoutEffect(() => {
+    const scroller = root.current?.closest<HTMLElement>('[data-drag-scroll]');
+    if (!scroller) return;
+    // The rows above the grid stay in sight and can grow (a stay's band arrives, a block is
+    // added to "Any time"). The grid then moves down with them: were the scroll to follow, as
+    // browsers do to hold what is on screen still, the hour at the top would slip under them.
+    scroller.style.overflowAnchor = 'none';
+    scroller.scrollTop = opensAt.current;
+    return () => {
+      scroller.style.overflowAnchor = '';
+      scroller.scrollTop = 0;
+    };
+  }, [trip.id]);
+
+  // Ctrl and the wheel change how tall an hour is (a pinch on a trackpad too: a browser
+  // reports it as the same thing). The time under the pointer stays under it. The wheel is
+  // listened to here and not through React, whose listener may not stop the browser from
+  // zooming the whole page as well. Not while an edge or a block is held: those read times
+  // off the grid as it was when they were pressed.
+  const held = useRef<{ minute: number; y: number } | null>(null);
+  const exact = useRef(hourPx);
+  useEffect(() => {
+    const scroller = root.current?.closest<HTMLElement>('[data-drag-scroll]');
+    if (!scroller) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      if (isResizing() || isDragging()) return;
+      const ui = useUi.getState();
+      // Many small steps add up here; a height set anywhere else starts it again.
+      if (Math.abs(exact.current - ui.hourPx) >= 2) exact.current = ui.hourPx;
+      exact.current = zoomBy(exact.current, e.deltaY, e.deltaMode);
+      const next = hourPxOf(exact.current);
+      if (next === ui.hourPx) return;
+      const col = root.current?.querySelector<HTMLElement>('.tg-col[data-drop-time]');
+      // Read off the grid as it is drawn now. Where a turn before this one has not been drawn
+      // yet, the minute it held is still the one to hold.
+      if (col && !held.current) {
+        // Under the pointer, or at the nearest edge of the grid that is in sight.
+        const y = Math.min(scroller.getBoundingClientRect().bottom, Math.max(pinnedBottom(scroller), e.clientY));
+        held.current = { minute: Math.max(0, (y - col.getBoundingClientRect().top) / (Number(col.dataset.px) || 1)), y };
+      }
+      ui.setPrefs({ hourPx: next });
+    };
+    scroller.addEventListener('wheel', onWheel, { passive: false });
+    return () => scroller.removeEventListener('wheel', onWheel);
+  }, []);
+  // Drawn at its new height, the grid is scrolled so that minute is where it was.
+  useLayoutEffect(() => {
+    const keep = held.current;
+    held.current = null;
+    const col = root.current?.querySelector<HTMLElement>('.tg-col[data-drop-time]');
+    const scroller = root.current?.closest<HTMLElement>('[data-drag-scroll]');
+    if (!keep || !col || !scroller) return;
+    scroller.scrollTop += col.getBoundingClientRect().top + keep.minute * px - keep.y;
+  }, [px]);
 
   const hours: Minutes[] = [];
   for (let m = from; m <= to; m += 60) hours.push(m);
-  const halves = hours.slice(0, -1).map((m) => m + 30);
+  // Between the hours: dotted half hours, and quarters too once there is the room. None when the hours are close.
+  const within = px * 60 >= 120 ? [15, 30, 45] : px * 60 >= 40 ? [30] : [];
+  const halves = hours.slice(0, -1).flatMap((m) => within.map((part) => m + part));
 
   return (
-    <div className="tg" style={{ gridTemplateColumns: `${TIME_GUTTER}px repeat(${views.length}, ${track})` }}>
-      <div className="tg-shelf-name" style={{ gridColumn: 1, gridRow: 1 }} data-pan-keep aria-hidden>
+    <div ref={root} className="tg" style={{ gridTemplateColumns: `${TIME_GUTTER}px repeat(${views.length}, ${track})` }}>
+      <div className="tg-shelf-name" style={{ gridColumn: 1, gridRow: 1 }} data-pan-keep data-pinned aria-hidden>
         Any time
       </div>
 
       <div className="tg-cell tg-gutter" style={{ gridColumn: 1, gridRow: 2 }} aria-hidden>
-        <div className="tg-col" style={{ height: (to - from) * PX_PER_MIN }}>
+        <div className="tg-col" style={{ height: yOf(to, range) }}>
           {hours.map((m) => (
             <span key={m} className="tg-hour" style={{ top: yOf(m, range) }}>
               {hourLabel(m, clock)}
               {m > 1440 && <sup className="cal-plus">+1</sup>}
             </span>
           ))}
-          {parts.map((part) => {
-            if (part.from < from || part.from >= to) return null;
-            // Under its line, and clear of the hour's own label where the two would meet.
-            const past = part.from % 60;
-            const top = past > 36 ? yOf(part.from, range) - 15 : Math.max(yOf(part.from, range) + 2, yOf(part.from - past, range) + 9);
-            return (
-              <span key={part.id} className="tg-part" style={{ top }} title={part.name}>
-                {part.name}
-              </span>
-            );
-          })}
         </div>
       </div>
 
       {/* The lines of the grid, once, under every day. */}
       <div className="tg-cell tg-lines" style={{ gridColumn: '2 / -1', gridRow: 2 }} aria-hidden>
-        <div className="tg-col" style={{ height: (to - from) * PX_PER_MIN }}>
+        <div className="tg-col" style={{ height: yOf(to, range) }}>
           {hours.map((m) => (
             <i key={m} style={{ top: yOf(m, range) }} />
           ))}
           {halves.map((m) => (
             <i key={m} data-half style={{ top: yOf(m, range) }} />
           ))}
-          {parts.map((part) => (part.from >= from && part.from < to ? <i key={part.id} data-part style={{ top: yOf(part.from, range) }} /> : null))}
         </div>
       </div>
 

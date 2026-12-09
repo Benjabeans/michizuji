@@ -1,7 +1,26 @@
 import type { Locator, Page } from '@playwright/test';
 import type { TripEvent, TripFile } from '@shared';
 import { DAY1, DAY2, DAY3, EVENT, NAME, PLACE, TITLE, tripFile } from './fixture.ts';
-import { dayColumn, dayName, drag, eventRow, openMenu, openPlanner, openSub, panel, part, rowTitles, savedTrip, subFace, toast } from './helpers.ts';
+import {
+  bringToMiddle,
+  calmBand,
+  dayColumn,
+  dayName,
+  drag,
+  eventRow,
+  openMenu,
+  openPlanner,
+  openSub,
+  panel,
+  part,
+  rowTitles,
+  savedTrip,
+  scrollToTime,
+  startAdding,
+  stubMapSearch,
+  subFace,
+  toast,
+} from './helpers.ts';
 import { expect, test } from './test.ts';
 import { hm } from './transit-stub.ts';
 
@@ -220,33 +239,92 @@ test.describe('the Flexible box', () => {
   });
 });
 
+test.describe('a first time given by typing', () => {
+  test.beforeEach(async ({ page }) => {
+    await stubMapSearch(page);
+    await openPlanner(page);
+  });
+
+  const morning = (page: Page) => part(dayColumn(page, DAY3), 'Morning');
+  /** Types a start into the When of an event's menu. */
+  async function typeStart(page: Page, name: string, time: string): Promise<Locator> {
+    const when = await openSub(await openMenu(page, name), 'When');
+    const start = when.getByRole('textbox', { name: 'Start', exact: true });
+    await start.fill(time);
+    await start.press('Enter');
+    return when;
+  }
+
+  test('"9:30 Coffee" in the add box makes a block around half past nine, and unticking Flexible fixes its time', async ({ page }) => {
+    const field = await startAdding(dayColumn(page, DAY3));
+    await field.fill('9:30 Coffee');
+    await field.press('Enter');
+    const coffee = eventRow(morning(page), 'Coffee');
+    await expect(coffee).toHaveAccessibleName(/^Coffee, around 09:30$/);
+    await expect(coffee).toHaveAttribute('data-flexible', 'true');
+    const id = (await coffee.getAttribute('data-event-id'))!;
+    await expect.poll(() => saved(page, id)).toMatchObject({ date: DAY3, start: h(9, 30), end: null, flexible: true });
+
+    const sheet = await openMenu(page, 'Coffee');
+    const box = flexibleBox(await openSub(sheet, 'When'));
+    await expect(box).toBeChecked();
+    await expect(box).toHaveAccessibleDescription(GUIDE);
+    await box.uncheck();
+    await expect(coffee).toHaveAccessibleName(/^Coffee, at 09:30$/);
+    await expect(coffee).not.toHaveAttribute('data-flexible');
+    await expect.poll(() => saved(page, id)).toMatchObject({ start: h(9, 30), flexible: undefined });
+  });
+
+  test('a time typed into When for an event that had none is a flexible one, and stays flexible when typed again', async ({ page }) => {
+    const tea = eventRow(morning(page), BREAK);
+    await expect(tea).toHaveAccessibleName(/^Tea break$/);
+    const when = await typeStart(page, BREAK, '9:35');
+    await expect(tea).toHaveAccessibleName(/^Tea break, around 09:35$/);
+    await expect(tea).toHaveAttribute('data-flexible', 'true');
+    await expect(flexibleBox(when)).toBeChecked();
+    await expect.poll(() => saved(page, 'ev-break')).toMatchObject({ start: h(9, 35), end: null, flexible: true });
+
+    const start = when.getByRole('textbox', { name: 'Start', exact: true });
+    await start.fill('9:50');
+    await start.press('Enter');
+    await expect(tea).toHaveAccessibleName(/^Tea break, around 09:50$/);
+    await expect(flexibleBox(when)).toBeChecked();
+    await expect.poll(() => saved(page, 'ev-break')).toMatchObject({ start: h(9, 50), flexible: true });
+  });
+
+  test('a new time typed for an event that had one keeps it as it was: fixed stays fixed, flexible stays flexible', async ({ page }) => {
+    // The castle's 14:00 is fixed.
+    let when = await typeStart(page, NAME.nijo, '13:30');
+    const nijo = eventRow(dayColumn(page, DAY1), NAME.nijo);
+    await expect(nijo).toHaveAccessibleName(/, at 13:30,/);
+    await expect(nijo).not.toHaveAttribute('data-flexible');
+    await expect(flexibleBox(when)).not.toBeChecked();
+    await expect.poll(() => saved(page, EVENT.nijo.id)).toMatchObject({ start: h(13, 30), end: h(15, 30), flexible: undefined });
+
+    // The garden walk's 10:00 is a guide.
+    when = await typeStart(page, GARDEN, '10:30');
+    const garden = eventRow(morning(page), GARDEN);
+    await expect(garden).toHaveAccessibleName(/^Garden walk, around 10:30$/);
+    await expect(flexibleBox(when)).toBeChecked();
+    await expect.poll(() => saved(page, 'ev-garden')).toMatchObject({ start: h(10, 30), end: h(11, 30), flexible: true });
+  });
+});
+
 test.describe('on the timeline', () => {
   test.use({ prefs: { layout: 'plan', calView: 'time' } });
 
   const grid = (page: Page, date: string) => page.getByRole('group', { name: dayName(date), exact: true }).and(page.locator('[data-drop-time]'));
   const dropTime = (page: Page) => page.locator('.drop-line .drop-time');
-  const scroller = (page: Page) => page.locator('[data-drag-scroll]');
-
-  /** Scrolls the plan so that a time is in the middle of the part of the grid that shows. */
-  async function scrollToTime(page: Page, minutes: number): Promise<void> {
-    await scroller(page).evaluate((s, at) => {
-      const col = s.querySelector<HTMLElement>('.tg-col[data-drop-time]')!;
-      const head = s.querySelector(':scope > .sticky')!.getBoundingClientRect().bottom;
-      const middle = (head + s.getBoundingClientRect().bottom) / 2;
-      s.scrollTop += col.getBoundingClientRect().top + (at - Number(col.dataset.from)) - middle;
-    }, minutes);
-  }
 
   /** Drags `source` by its middle onto a day's grid until the drop line says `minutes`, and lets go. */
   async function dragToTime(page: Page, source: Locator, date: string, minutes: number): Promise<void> {
-    // A block is brought to the middle of the grid in view first, clear of the sticky headers.
-    await source.evaluate((el) => {
-      const s = el.closest<HTMLElement>('[data-drag-scroll]');
-      if (!s) return;
-      const head = s.querySelector(':scope > .sticky')!.getBoundingClientRect().bottom;
-      const box = el.getBoundingClientRect();
-      s.scrollTop += box.top + box.height / 2 - (head + s.getBoundingClientRect().bottom) / 2;
-    });
+    // A block on the grid is brought to the middle of the grid in view first, clear of the pinned
+    // rows; one in the pinned "Any time" row, or in the tray, stays where it is.
+    const inPlan = await source.evaluate((el) => !!el.closest('[data-drag-scroll] .tg-col'));
+    if (inPlan) {
+      const at = (await source.boundingBox())!;
+      await bringToMiddle(page, at.y + at.height / 2);
+    }
     const box = (await source.boundingBox())!;
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(from.x, from.y);
@@ -259,7 +337,7 @@ test.describe('on the timeline', () => {
     await expect(async () => {
       let target = (await col.boundingBox())!;
       const top = Number(await col.getAttribute('data-from'));
-      const band = await scroller(page).evaluate((s) => ({ top: s.querySelector(':scope > .sticky')!.getBoundingClientRect().bottom + 4, bottom: s.getBoundingClientRect().bottom - 60 }));
+      const band = await calmBand(page);
       let y = target.y + (minutes - top) + grabbedAt;
       if (y < band.top || y > band.bottom) {
         await scrollToTime(page, minutes);

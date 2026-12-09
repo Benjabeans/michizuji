@@ -145,8 +145,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** Trimmed again after the cut, so what comes out is something this would give back unchanged. */
 function text(value: unknown): string | null {
-  return typeof value === 'string' ? value.trim().slice(0, MAX_TEXT) : null;
+  return typeof value === 'string' ? value.trim().slice(0, MAX_TEXT).trimEnd() : null;
 }
 
 function minutes(value: unknown): Minutes | null {

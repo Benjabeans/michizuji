@@ -15,9 +15,12 @@ import { BUS_205, stubTransit } from './transit-stub.ts';
 
 const h = (hours: number, minutes = 0) => hours * 60 + minutes;
 
-/** The first day's two stretches: Kyoto Station to Nijo Castle, and on to the night's stay. */
-const ARRIVE = `event:${EVENT.arrive.id}`;
-const ONWARD = `event:${EVENT.nijo.id}`;
+/**
+ * The first day's two stretches, by who holds their transport: Kyoto Station to Nijo Castle
+ * (the castle, the stop it goes to), and on to the night's stay (the day).
+ */
+const ARRIVE = `event:${EVENT.nijo.id}`;
+const ONWARD = `day:${DAY1}`;
 
 /**
  * The test trip with the first day's arrival ending at 13:00 (as in routes.spec.ts, so the
@@ -134,7 +137,7 @@ test.describe('how a stretch is drawn', () => {
     await expect.poll(() => drawing(page, ONWARD)).toBe('link: solid behind');
 
     await sheet.getByRole('button', { name: 'Use this route' }).click();
-    await expect.poll(async () => (await savedTrip(page))?.events[EVENT.arrive.id]?.onward?.kind).toBe('route');
+    await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]?.inbound?.kind).toBe('route');
     await sheet.getByRole('button', { name: 'Close' }).click();
     await expect(sheet).toHaveCount(0);
     await expect.poll(() => drawing(page, ARRIVE)).toBe(`${SUBWAY}: solid`);
@@ -260,7 +263,7 @@ test.describe('the routes listed in the transport menu', () => {
     const box = (await use.boundingBox())!;
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.click(at.x, at.y);
-    await expect.poll(async () => (await savedTrip(page))?.events[EVENT.arrive.id]?.onward?.kind).toBe('route');
+    await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]?.inbound?.kind).toBe('route');
     // The button goes and the rows below slide up under the pointer, which has not moved: a
     // row that came to the pointer is not being pointed at.
     await page.waitForTimeout(400);
@@ -309,7 +312,7 @@ test.describe('the routes listed in the transport menu', () => {
 
     // With the bus kept, looking at the subway and shutting Route goes back to the bus.
     await busRow(sheet).getByRole('button', { name: 'Use this route' }).click();
-    await expect.poll(async () => (await savedTrip(page))?.events[EVENT.arrive.id]?.onward?.kind).toBe('route');
+    await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]?.inbound?.kind).toBe('route');
     await head(rows(sheet).filter({ hasNot: page.getByText('In the plan', { exact: true }) }).first()).click();
     await expect.poll(() => drawing(page, ARRIVE)).toBe(`${SUBWAY}: solid in front`);
     await route.click();

@@ -10,6 +10,13 @@ const MAX_TITLE = 200;
 const MAX_NOTES = 5000;
 /** Three days, like a route: a transport may run past midnight, but not for ever. */
 const MAX_MINUTES = 3 * 1440;
+
+/**
+ * How late a day's travel goes on: 06:00 the morning after, in minutes after the day's
+ * midnight. A day's last stop can run to midnight or past it, and the way on from it (back to
+ * the night's stay) leaves then, on the same page of the plan.
+ */
+export const NIGHT_END = 30 * 60;
 const STATUSES: readonly BookingStatus[] = ['none', 'needed', 'opens', 'booked'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -37,8 +44,10 @@ function tidyBooking(value: unknown): Booking {
 
 /**
  * A transport as the model allows it, or null when it is not one. A 'route' must carry a
- * well-formed route; an 'own' never carries one. Times follow an event's rules: an end only
- * with a start, and after it. The result holds only the fields the model knows.
+ * well-formed route; an 'own' never carries one. Times follow an event's rules (an end only
+ * with a start, and after it), except that a start may also be in the night after the day,
+ * up to `NIGHT_END`: the way back from a stop that runs past midnight. The result holds only
+ * the fields the model knows.
  */
 export function tidyTransport(value: unknown): Transport | null {
   if (!isRecord(value) || (value.kind !== 'route' && value.kind !== 'own')) return null;
@@ -50,7 +59,7 @@ export function tidyTransport(value: unknown): Transport | null {
     const n = Math.round(v);
     return n >= min && n <= max ? n : null;
   };
-  const start = whole(value.start, 0, 1439);
+  const start = whole(value.start, 0, NIGHT_END - 1);
   let end = start === null ? null : whole(value.end, 0, MAX_MINUTES);
   if (end !== null && !(end > start!)) end = null;
   const estMin = whole(value.estMin, 1, MAX_MINUTES);

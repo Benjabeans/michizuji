@@ -4,7 +4,8 @@
  * network.
  *
  * - Photon (komoot's public server): made for search-as-you-type. Asked twice in parallel, once
- *   in English and once in local script, to fill `nameLocal`.
+ *   in English and once in local script, to fill `nameLocal`. Its reverse endpoint names a point
+ *   on the map (reverse.ts).
  * - Nominatim (OpenStreetMap Foundation): its usage policy
  *   (https://operations.osmfoundation.org/policies/nominatim/) forbids autocomplete and allows at
  *   most one request per second for the whole app. Call it only on an explicit action; requests
@@ -13,8 +14,10 @@
  * - GSI address search (Geospatial Information Authority of Japan): Japanese street addresses
  *   only. Not a documented public API; GSI may change it without notice.
  *
- * Only the query text and the bias point (rounded to 0.01°) are sent. Answers are kept in memory
- * per provider, query, limit and rounded bias. Distances are worked out locally.
+ * Only the query text and the bias point (rounded to 0.01°) are sent; the reverse lookup sends
+ * only the point (rounded to 5 decimals, about a metre). Answers are kept in memory per provider,
+ * query, limit and rounded bias (per rounded point for the reverse lookup). Distances are worked
+ * out locally.
  */
 import { distanceKm } from '@shared';
 import { isShortMapsLink, looksLikeUrl, parseLatLng } from '../panels/settings/parse.ts';
@@ -62,7 +65,7 @@ export interface ProviderOptions {
   cacheSize?: number;
 }
 
-const browserFetch: FetchLike = (url, init) => globalThis.fetch(url, init);
+export const browserFetch: FetchLike = (url, init) => globalThis.fetch(url, init);
 
 // ---------------------------------------------------------------------------------------------
 // Small readers for untrusted JSON
@@ -108,11 +111,20 @@ function photonFeatures(json: unknown): Obj[] {
   return Array.isArray(list) ? list.map(obj) : [];
 }
 
+/** What a Photon feature is: its OpenStreetMap tag, Photon's grade for it ("house", "street", "city", ...) and its own name ('' when it has none). */
+export interface PhotonKind {
+  key: string;
+  value: string;
+  type: string;
+  name: string;
+}
+
 /**
  * Photon's GeoJSON answer as hits. `local` is the same search asked with `lang=default`, whose
- * names (matched by OpenStreetMap object) become `nameLocal`.
+ * names (matched by OpenStreetMap object) become `nameLocal`. `keep`, when given, drops the
+ * features it says no to.
  */
-export function parsePhoton(json: unknown, local?: unknown): PlaceHit[] {
+export function parsePhoton(json: unknown, local?: unknown, keep?: (kind: PhotonKind) => boolean): PlaceHit[] {
   const localNames = new Map<string, string>();
   for (const f of photonFeatures(local)) {
     const p = obj(f.properties);
@@ -127,6 +139,9 @@ export function parsePhoton(json: unknown, local?: unknown): PlaceHit[] {
     const lng = num(Array.isArray(c) ? c[0] : null);
     const lat = num(Array.isArray(c) ? c[1] : null);
     if (!validLatLng(lat, lng)) continue;
+    const key = str(p.osm_key);
+    const value = str(p.osm_value);
+    if (keep && !keep({ key, value, type: str(p.type), name: str(p.name) })) continue;
     const ref = osmRef(p.osm_type, p.osm_id) ?? `${lat},${lng}`;
     // Photon lists one object once per tag it matched (a tower that is also a viewpoint).
     if (seen.has(ref)) continue;
@@ -134,8 +149,6 @@ export function parsePhoton(json: unknown, local?: unknown): PlaceHit[] {
     if (!raw) continue;
     seen.add(ref);
     const name = cleanName(raw);
-    const key = str(p.osm_key);
-    const value = str(p.osm_value);
     const town = str(p.city) || str(p.county) || str(p.state);
     out.push({
       hit: {
@@ -231,18 +244,18 @@ function clampLimit(limit: number | undefined, fallback: number, max: number): n
   return Math.min(max, Math.max(1, Math.round(limit ?? fallback)));
 }
 
-function memo(size: number) {
-  const m = new Map<string, PlaceHit[]>();
+/** The last `size` answers, least recently used dropped first. `get` is undefined for a miss, so `null` can be kept. */
+export function memo<T>(size: number) {
+  const m = new Map<string, T>();
   return {
-    get(key: string) {
-      const v = m.get(key);
-      if (v) {
-        m.delete(key);
-        m.set(key, v);
-      }
+    get(key: string): T | undefined {
+      if (!m.has(key)) return undefined;
+      const v = m.get(key)!;
+      m.delete(key);
+      m.set(key, v);
       return v;
     },
-    set(key: string, v: PlaceHit[]) {
+    set(key: string, v: T) {
       m.set(key, v);
       if (m.size > size) m.delete(m.keys().next().value!);
     },
@@ -259,7 +272,7 @@ async function getJson(f: FetchLike, url: string, signal: AbortSignal | undefine
   return res.json();
 }
 
-function query(params: Record<string, string | number | undefined>): string {
+export function query(params: Record<string, string | number | undefined>): string {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== undefined) p.set(k, String(v));
   return p.toString();
@@ -278,7 +291,7 @@ function provider(
   biased: boolean,
   request: (q: string, limit: number, bias: { lat: number; lng: number } | null, signal: AbortSignal | undefined) => Promise<PlaceHit[]>,
 ): PlaceSearch {
-  const cache = memo(cacheSize);
+  const cache = memo<PlaceHit[]>(cacheSize);
   return {
     id,
     async search(text, options = {}) {
@@ -300,6 +313,23 @@ function provider(
   };
 }
 
+/**
+ * One Photon question asked in parallel in English and, unless `localNames` is false, in local
+ * script (`lang=default`): the two answers for `parsePhoton`. Local names are a bonus: their
+ * failure (other than an abort) gives `undefined` instead of failing the question.
+ */
+export function askPhoton(f: FetchLike, url: (lang: 'en' | 'default') => string, signal: AbortSignal | undefined, localNames = true): Promise<[unknown, unknown]> {
+  return Promise.all([
+    getJson(f, url('en'), signal),
+    localNames
+      ? getJson(f, url('default'), signal).catch((e: unknown) => {
+          if (isAbortError(e)) throw e;
+          return undefined;
+        })
+      : undefined,
+  ]);
+}
+
 /** Photon. `localNames: false` skips the second, local-script request. */
 export function createPhoton(o: ProviderOptions & { localNames?: boolean } = {}): PlaceSearch {
   const f = o.fetch ?? browserFetch;
@@ -307,16 +337,7 @@ export function createPhoton(o: ProviderOptions & { localNames?: boolean } = {})
   const localNames = o.localNames ?? true;
   return provider('photon', o.cacheSize ?? 100, 8, 20, true, async (q, limit, bias, signal) => {
     const url = (lang: string) => `${base}?${query({ q, limit, lang, lat: bias?.lat, lon: bias?.lng })}`;
-    const [main, local] = await Promise.all([
-      getJson(f, url('en'), signal),
-      // Local names are a bonus: their failure doesn't fail the search.
-      localNames
-        ? getJson(f, url('default'), signal).catch((e: unknown) => {
-            if (isAbortError(e)) throw e;
-            return undefined;
-          })
-        : undefined,
-    ]);
+    const [main, local] = await askPhoton(f, url, signal, localNames);
     return parsePhoton(main, local);
   });
 }

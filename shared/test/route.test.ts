@@ -6,7 +6,7 @@ import { decodePath, encodePath, pathKm, routeFits, routeRides, routeSpan, simpl
 import type { PathPoint } from '../src/route.ts';
 import type { EventRoute, RouteLeg } from '../src/types.ts';
 import { validateState } from '../src/validate.ts';
-import { DAY, ev, place, route as routeBetween, stateWith, transport } from './helpers.ts';
+import { DAY, ev, place, route as routeBetween, stateWith, stay, transport } from './helpers.ts';
 
 function leg(over: Partial<RouteLeg> = {}): RouteLeg {
   return { mode: 'rail', line: 'Loop Line', code: 'L', toward: 'Harbour', operator: 'City Rail', from: 'North', to: 'South', start: 600, end: 630, stops: 3, color: '#80c747', path: encodePath([[35, 139], [35.1, 139.1]]), ...over };
@@ -83,6 +83,15 @@ describe('tidyRoute', () => {
     expect(tidyRoute({ ...r, extra: 1, legs: r.legs.map((l) => ({ ...l, extra: 2, color: l.color?.toUpperCase() ?? null })) })).toEqual(r);
   });
 
+  it('cuts a long name where it gives back the same name when tidied again', () => {
+    // 120 letters is the most kept; this one has a space at the cut.
+    const long = `${'a'.repeat(119)} ${'b'.repeat(20)}`;
+    const once = tidyRoute(route({ legs: [leg({ to: long, operator: `  ${long}  ` })] }))!;
+    expect(once.legs[0]!.to).toBe('a'.repeat(119));
+    expect(once.legs[0]!.operator).toBe('a'.repeat(119));
+    expect(tidyRoute(JSON.parse(JSON.stringify(once)))).toEqual(once);
+  });
+
   it.each([
     ['nothing', null],
     ['a string', 'route'],
@@ -103,60 +112,73 @@ describe('tidyRoute', () => {
 
 describe('a route saved as transport', () => {
   const places = [place('a', 35, 139), place('b', 35.1, 139.1)];
+  // The route runs from a to b. It is kept on the stop it arrives at, the beach at b.
   const station = () => ev('station', { pos: 'c', placeId: 'a' });
+  const beach = () => ev('beach', { pos: 'd', placeId: 'b' });
   const ride = () => transport({ route: route(), start: 595, end: 630 });
 
   it('is saved by a patch, kept through other edits and removed with null', () => {
-    let s = applyOp(stateWith([station()], places), { t: 'event.patch', id: 'station', patch: { onward: ride() } });
-    expect(s.events.station?.onward).toEqual(ride());
-    expect(s.events.station?.onward?.route).toEqual(route());
-    s = applyOp(s, { t: 'event.patch', id: 'station', patch: { title: 'To the coast' } });
-    expect(s.events.station?.onward).toEqual(ride());
+    let s = applyOp(stateWith([beach()], places), { t: 'event.patch', id: 'beach', patch: { inbound: ride() } });
+    expect(s.events.beach?.inbound).toEqual(ride());
+    expect(s.events.beach?.inbound?.route).toEqual(route());
+    s = applyOp(s, { t: 'event.patch', id: 'beach', patch: { title: 'To the coast' } });
+    expect(s.events.beach?.inbound).toEqual(ride());
     expect(validateState(s)).toEqual([]);
-    s = applyOp(s, { t: 'event.patch', id: 'station', patch: { onward: null } });
-    expect('onward' in s.events.station!).toBe(false);
+    s = applyOp(s, { t: 'event.patch', id: 'beach', patch: { inbound: null } });
+    expect('inbound' in s.events.beach!).toBe(false);
     expect(validateState(s)).toEqual([]);
   });
 
   it('changes nothing when asked to remove a route that is not there, or to save the same one again', () => {
-    const none = stateWith([station()], places);
-    expect(applyOp(none, { t: 'event.patch', id: 'station', patch: { onward: null } })).toBe(none);
-    const withRoute = applyOp(none, { t: 'event.patch', id: 'station', patch: { onward: ride() } });
-    expect(applyOp(withRoute, { t: 'event.patch', id: 'station', patch: { onward: structuredClone(ride()) } })).toBe(withRoute);
+    const none = stateWith([beach()], places);
+    expect(applyOp(none, { t: 'event.patch', id: 'beach', patch: { inbound: null } })).toBe(none);
+    const withRoute = applyOp(none, { t: 'event.patch', id: 'beach', patch: { inbound: ride() } });
+    expect(applyOp(withRoute, { t: 'event.patch', id: 'beach', patch: { inbound: structuredClone(ride()) } })).toBe(withRoute);
   });
 
   it('is tidied on the way in', () => {
     const r = route();
     const messy = { ...r, extra: 1, legs: r.legs.map((l) => ({ ...l, color: l.color?.toUpperCase() ?? null })) };
-    const s = applyOp(stateWith([station()], places), { t: 'event.patch', id: 'station', patch: { onward: { ...ride(), route: messy } } });
-    expect(s.events.station?.onward?.route).toEqual(r);
+    const s = applyOp(stateWith([beach()], places), { t: 'event.patch', id: 'beach', patch: { inbound: { ...ride(), route: messy } } });
+    expect(s.events.beach?.inbound?.route).toEqual(r);
   });
 
   it('drops a route that is not well-formed instead of saving it', () => {
-    const s = applyOp(stateWith([station()], places), { t: 'event.patch', id: 'station', patch: { onward: { ...ride(), route: { ...route(), legs: [] } } } });
-    expect(s.events.station?.onward).toBeUndefined();
-    const put = applyOp(stateWith([], places), { t: 'event.put', event: { ...station(), onward: { ...ride(), route: 'nope' as never } } });
-    expect('onward' in put.events.station!).toBe(false);
+    const s = applyOp(stateWith([beach()], places), { t: 'event.patch', id: 'beach', patch: { inbound: { ...ride(), route: { ...route(), legs: [] } } } });
+    expect(s.events.beach?.inbound).toBeUndefined();
+    const put = applyOp(stateWith([], places), { t: 'event.put', event: { ...beach(), inbound: { ...ride(), route: 'nope' as never } } });
+    expect('inbound' in put.events.beach!).toBe(false);
+  });
+
+  it('passes the checker after a save when a long name was cut', () => {
+    const long = `${'a'.repeat(119)} ${'b'.repeat(20)}`;
+    const cut = { ...ride(), route: route({ legs: [leg({ toward: long })] }) };
+    // Transport to the night's stay and a put are each tidied once on the way in.
+    const toStay = applyOp(stateWith([beach()], places), { t: 'day.patch', date: DAY, patch: { outbound: cut } });
+    expect(toStay.days[DAY]?.outbound?.route?.legs[0]?.toward).toBe('a'.repeat(119));
+    expect(validateState(JSON.parse(JSON.stringify(toStay)))).toEqual([]);
+    const put = applyOp(stateWith([], places), { t: 'event.put', event: { ...beach(), inbound: cut } });
+    expect(validateState(JSON.parse(JSON.stringify(put)))).toEqual([]);
   });
 
   it('is reported by the checker when a saved file holds a broken one', () => {
-    const s = stateWith([{ ...station(), onward: { ...ride(), route: { ...route(), legs: [] } } }], places);
-    expect(validateState(s).join('\n')).toMatch(/transport onward that is not well-formed/);
+    const s = stateWith([{ ...beach(), inbound: { ...ride(), route: { ...route(), legs: [] } } }], places);
+    expect(validateState(s).join('\n')).toMatch(/transport to it that is not well-formed/);
     const day = stateWith([], places);
-    day.days[DAY] = { date: DAY, label: '', notes: '', onward: { ...ride(), route: { ...route(), date: '2030-02-30' } } };
-    expect(validateState(day).join('\n')).toMatch(/transport from its stay that is not well-formed/);
+    day.days[DAY] = { date: DAY, label: '', notes: '', outbound: { ...ride(), route: { ...route(), date: '2030-02-30' } } };
+    expect(validateState(day).join('\n')).toMatch(/transport to its stay that is not well-formed/);
   });
 
   it('is taken back when the change that chose it is reverted, and restored when its removal is', () => {
-    const start = stateWith([station()], places);
-    const chosen = applyOp(start, { t: 'event.patch', id: 'station', patch: { onward: ride(), end: 590 } });
-    const later = applyOp(chosen, { t: 'event.patch', id: 'station', patch: { title: 'Renamed' } });
+    const start = stateWith([beach()], places);
+    const chosen = applyOp(start, { t: 'event.patch', id: 'beach', patch: { inbound: ride(), end: 590 } });
+    const later = applyOp(chosen, { t: 'event.patch', id: 'beach', patch: { title: 'Renamed' } });
     const back = revertOps(start, chosen).reduce(applyOp, later);
-    expect('onward' in back.events.station!).toBe(false);
-    expect(back.events.station).toMatchObject({ end: null, title: 'Renamed' });
+    expect('inbound' in back.events.beach!).toBe(false);
+    expect(back.events.beach).toMatchObject({ end: null, title: 'Renamed' });
 
-    const removed = applyOp(chosen, { t: 'event.patch', id: 'station', patch: { onward: null } });
-    expect(revertOps(chosen, removed).reduce(applyOp, removed).events.station?.onward).toEqual(ride());
+    const removed = applyOp(chosen, { t: 'event.patch', id: 'beach', patch: { inbound: null } });
+    expect(revertOps(chosen, removed).reduce(applyOp, removed).events.beach?.inbound).toEqual(ride());
   });
 
   it('fits while both places stay where they were, and stops fitting when one moves', () => {
@@ -171,12 +193,12 @@ describe('a route saved as transport', () => {
   });
 
   it('marks its stretch of the day as fitting, and only while it does', () => {
-    const before = ev('museum', { pos: 'a', placeId: 'c' });
-    const after = ev('beach', { pos: 'd', placeId: 'b' });
-    const s = stateWith([before, { ...station(), onward: ride() }, after], [...places, place('c', 34.9, 139)]);
-    expect(buildDay(s, DAY).hops.map((h) => [h.from, h.to, h.owner, h.transport?.kind ?? null, h.fits])).toEqual([
-      [[139, 34.9], [139, 35], { kind: 'event', id: 'museum' }, null, true],
-      [[139, 35], [139.1, 35.1], { kind: 'event', id: 'station' }, 'route', true],
+    const museum = ev('museum', { pos: 'a', placeId: 'c' });
+    const s = stateWith([museum, station(), { ...beach(), inbound: ride() }], [...places, place('c', 34.9, 139)]);
+    // Each stretch is held by the stop it arrives at: the route from a to b by the beach.
+    expect(buildDay(s, DAY).hops.map((h) => [h.from, h.to, h.owner, h.fromEvent, h.transport?.kind ?? null, h.fits])).toEqual([
+      [[139, 34.9], [139, 35], { kind: 'event', id: 'station' }, 'museum', null, true],
+      [[139, 35], [139.1, 35.1], { kind: 'event', id: 'beach' }, 'station', 'route', true],
     ]);
     const moved = applyOp(s, { t: 'place.patch', id: 'b', patch: { lat: 36 } });
     expect(buildDay(moved, DAY).hops.map((h) => [h.transport?.kind ?? null, h.fits])).toEqual([
@@ -184,9 +206,25 @@ describe('a route saved as transport', () => {
       ['route', false],
     ]);
     // The route is still saved, in case the place moves back.
-    expect(moved.events.station?.onward?.route).toEqual(route());
+    expect(moved.events.beach?.inbound?.route).toEqual(route());
     const back = applyOp(moved, { t: 'place.patch', id: 'b', patch: { lat: 35.1 } });
     expect(buildDay(back, DAY).hops[1]!.fits).toBe(true);
+    // The stop it leaves from moving is just as much a change of stretch.
+    const left = applyOp(s, { t: 'place.patch', id: 'a', patch: { lat: 35.05 } });
+    expect(buildDay(left, DAY).hops[1]!.fits).toBe(false);
+  });
+
+  it("marks the stretch to the night's stay, held by the day, the same way", () => {
+    const s = stateWith([station()], places);
+    s.stays.inn = stay('inn', { placeId: 'b' });
+    s.days[DAY] = { date: DAY, label: '', notes: '', outbound: ride() };
+    expect(buildDay(s, DAY).hops.map((h) => [h.owner, h.fromEvent, h.stay, h.transport?.kind ?? null, h.fits])).toEqual([
+      [{ kind: 'day', date: DAY }, 'station', 'to', 'route', true],
+    ]);
+    expect(validateState(s)).toEqual([]);
+    const moved = applyOp(s, { t: 'place.patch', id: 'b', patch: { lat: 36 } });
+    expect(buildDay(moved, DAY).hops[0]!.fits).toBe(false);
+    expect(moved.days[DAY]?.outbound?.route).toEqual(route());
   });
 
   it('is built well-formed by the test helper', () => {

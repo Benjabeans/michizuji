@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { sameOwner } from '@shared';
 import type { Clock, DateStr, HopOwner, Id, RouteLeg } from '@shared';
+import { HOUR_PX, hourPxOf } from '../plan/timeline.ts';
 
 export type Layout = 'plan' | 'split' | 'map';
 export type { Clock } from '@shared';
@@ -43,6 +44,8 @@ interface Prefs {
   theme: Theme;
   mapScope: MapScope;
   calView: CalView;
+  /** How tall an hour is on the timeline, in px: its zoom (see plan/timeline.ts). */
+  hourPx: number;
   /** Look up the way between one stop and the next without being asked, and show it in the plan and on the map. */
   autoTravel: boolean;
   /** The sub-blocks left open in the event menu ("when", "booking", ...), so the next event opens the same way. */
@@ -63,7 +66,7 @@ export const SPLIT_MAX = 0.8;
 /** Below this width the plan and the map don't fit side by side, and Split shows the plan alone. */
 export const SPLIT_MIN_WIDTH = 760;
 
-const DEFAULTS: Prefs = { layout: 'split', split: SPLIT_DEFAULT, clock: '24', daysShown: 0, theme: 'system', mapScope: 'day', calView: 'list', autoTravel: true, menuOpen: [] };
+const DEFAULTS: Prefs = { layout: 'split', split: SPLIT_DEFAULT, clock: '24', daysShown: 0, theme: 'system', mapScope: 'day', calView: 'list', hourPx: HOUR_PX, autoTravel: true, menuOpen: [] };
 
 const PREFS_KEY = 'trip-planner:prefs';
 const THEME_KEY = 'trip-planner:theme';
@@ -90,6 +93,7 @@ function readPrefs(): Prefs {
     if (saved.theme === 'light' || saved.theme === 'dark' || saved.theme === 'system') out.theme = saved.theme;
     if (saved.mapScope === 'day' || saved.mapScope === 'trip') out.mapScope = saved.mapScope;
     if (saved.calView === 'list' || saved.calView === 'time') out.calView = saved.calView;
+    if (typeof saved.hourPx === 'number') out.hourPx = hourPxOf(saved.hourPx);
     if (typeof saved.autoTravel === 'boolean') out.autoTravel = saved.autoTravel;
     if (Array.isArray(saved.menuOpen)) out.menuOpen = saved.menuOpen.filter((s): s is string => typeof s === 'string').slice(0, 12);
     return out;
@@ -179,9 +183,9 @@ export const useUi = create<UiStore>((set, get) => ({
 
   setPrefs(patch) {
     set(patch);
-    const { layout, split, clock, daysShown, theme, mapScope, calView, autoTravel, menuOpen } = get();
+    const { layout, split, clock, daysShown, theme, mapScope, calView, hourPx, autoTravel, menuOpen } = get();
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ layout, split, clock, daysShown, theme, mapScope, calView, autoTravel, menuOpen }));
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ layout, split, clock, daysShown, theme, mapScope, calView, hourPx, autoTravel, menuOpen }));
       // index.html reads this before the app loads, so the page never flashes the wrong theme.
       if (theme === 'system') localStorage.removeItem(THEME_KEY);
       else localStorage.setItem(THEME_KEY, theme);

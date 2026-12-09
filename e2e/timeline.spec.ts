@@ -1,8 +1,10 @@
+import { writeFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import type { Transport, TripEvent, TripFile } from '@shared';
-import { DAY1, DAY2, DAY3, DAY4, EVENT, NAME, PLACE, STAY, TITLE, tripFile } from './fixture.ts';
+import { DAY1, DAY2, DAY3, DAY4, EVENT, NAME, PLACE, STAY, TITLE, TRIP_NAME, tripFile } from './fixture.ts';
 import {
   backupRow,
+  calmBand,
   dayColumn,
   dayName,
   drag,
@@ -12,9 +14,11 @@ import {
   openSub,
   panel,
   part,
+  planScroller,
   rowOf,
   rowTitles,
   savedTrip,
+  scrollToTime,
   stubMapSearch,
   toast,
   transportRow,
@@ -25,12 +29,14 @@ import { SUBWAY, hm, stubTransit } from './transit-stub.ts';
 /**
  * The timeline: the plan's second view, the same days drawn against the clock (docs/plan.md §8,
  * "The timeline"; web/src/plan/TimeGrid.tsx and timeline.ts). A column of hours at the left,
- * one column per day at a pixel to the minute, and above the grid an "Any time" row for what
- * has neither a clock time nor a part of the day.
+ * one column per day at a pixel to the minute from midnight to midnight (and on, when something
+ * runs past it), and above the grid an "Any time" row for what has neither a clock time nor a
+ * part of the day. The grid scrolls under the day headings and the "Any time" row, which stay
+ * pinned at the top; it opens scrolled to the morning.
  *
  * Where a block stands is read from the page as drawn: its box's top, less the top of its day's
- * column, is its start in minutes after the grid's first hour (`data-from`), and its height is
- * its length. The plan alone shows three days at 1280 wide, Monday to Wednesday.
+ * column, is its start in minutes after the grid's first hour (`data-from`, midnight), and its
+ * height is its length. The plan alone shows three days at 1280 wide, Monday to Wednesday.
  */
 
 test.use({ prefs: { layout: 'plan', calView: 'time' } });
@@ -78,16 +84,6 @@ async function placed(target: Locator): Promise<Placed | null> {
   });
 }
 
-/** Scrolls the plan so a time of day is in the middle of what shows of the grid, under the sticky day headers. */
-async function scrollToTime(page: Page, minutes: number): Promise<void> {
-  await page.locator('[data-drag-scroll]').evaluate((scroller, at) => {
-    const col = scroller.querySelector<HTMLElement>('.tg-col[data-drop-time]')!;
-    const head = scroller.querySelector(':scope > .sticky')!.getBoundingClientRect().bottom;
-    const middle = (head + scroller.getBoundingClientRect().bottom) / 2;
-    scroller.scrollTop += col.getBoundingClientRect().top + (at - Number(col.dataset.from)) - middle;
-  }, minutes);
-}
-
 /** Presses the mouse on the middle of `source` and moves it far enough to start a drag. Returns how far down the source it was grabbed. */
 async function pickUp(page: Page, source: Locator): Promise<number> {
   const box = (await source.boundingBox())!;
@@ -99,15 +95,6 @@ async function pickUp(page: Page, source: Locator): Promise<number> {
   await page.mouse.move(x + 12, y + 12, { steps: 3 });
   await expect(page.locator('html')).toHaveClass(/\bis-dragging\b/);
   return box.height / 2;
-}
-
-/** The stretch of the screen where the grid shows and a drag does not scroll the plan: under the sticky day headers, above the bottom edge. */
-async function calmBand(page: Page): Promise<{ top: number; bottom: number }> {
-  return page.locator('[data-drag-scroll]').evaluate((scroller) => ({
-    top: scroller.querySelector(':scope > .sticky')!.getBoundingClientRect().bottom + 4,
-    // plan/drag.ts scrolls while the pointer is within 56px of the scroller's edges.
-    bottom: scroller.getBoundingClientRect().bottom - 60,
-  }));
 }
 
 /**
@@ -223,22 +210,33 @@ test.describe('where a block stands', () => {
   });
 
   test('a block with a start and an end stands at its start and is as tall as it is long', async ({ page }) => {
-    // Every day shares one range: from an hour before the earliest time in the trip (07:30) to midnight.
+    // Every day shares one range: the whole day, midnight to midnight.
     await expect(grids(page)).toHaveCount(3);
     for (const col of await grids(page).all()) {
-      await expect(col).toHaveAttribute('data-from', String(h(6)));
+      await expect(col).toHaveAttribute('data-from', '0');
       await expect(col).toHaveAttribute('data-to', String(h(24)));
     }
+    // (The castle at 14:00 has a test of its own below.)
+    const inari = eventRow(grid(page, DAY3), NAME.inari);
+    expect(await placed(inari)).toEqual({ start: h(7, 30), length: 120, left: 0, width: 1 });
+    await expect(inari).toHaveAttribute('data-fit', 'full');
+    await expect(inari).not.toHaveAttribute('data-loose');
+    await expect(inari).not.toHaveAttribute('data-open-end');
+    expect(await placed(eventRow(grid(page, DAY2), NAME.tea))).toEqual({ start: h(15), length: 60, left: 0, width: 1 });
+    // Days line up: the same hour is at the same height in every column.
+    const tops = await grids(page).evaluateAll((cols) => cols.map((c) => Math.round(c.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+  });
+
+  test('a block that starts on its part\'s line keeps the whole width: the way there stands above it', async ({ page }) => {
     const nijo = eventRow(grid(page, DAY1), NAME.nijo);
     expect(await placed(nijo)).toEqual({ start: h(14), length: 120, left: 0, width: 1 });
     await expect(nijo).toHaveAttribute('data-fit', 'full');
     await expect(nijo).not.toHaveAttribute('data-loose');
     await expect(nijo).not.toHaveAttribute('data-open-end');
-    expect(await placed(eventRow(grid(page, DAY3), NAME.inari))).toEqual({ start: h(7, 30), length: 120, left: 0, width: 1 });
-    expect(await placed(eventRow(grid(page, DAY2), NAME.tea))).toEqual({ start: h(15), length: 60, left: 0, width: 1 });
-    // Days line up: the same hour is at the same height in every column.
-    const tops = await grids(page).evaluateAll((cols) => cols.map((c) => Math.round(c.getBoundingClientRect().top)));
-    expect(new Set(tops).size).toBe(1);
+    const way = grid(page, DAY1).getByRole('button', { name: `3.3 km to ${NAME.nijo}` });
+    const above = (await placed(way))!;
+    expect(above.start + above.length).toBeLessThanOrEqual(h(14));
   });
 
   test('a short block keeps a line of words unless the next one follows closely', async ({ page }) => {
@@ -316,6 +314,92 @@ test.describe('where a block stands', () => {
 });
 
 test.describe('the hours', () => {
+  /** The first hour whose line shows under the pinned rows, and how far under them it is, in px. */
+  async function topHour(page: Page): Promise<{ hour: string; below: number }> {
+    const { pinned } = await calmBand(page);
+    const { minutes, below } = await page.locator('.tg').evaluate((tg, under) => {
+      const col = tg.querySelector<HTMLElement>('.tg-col[data-drop-time]')!;
+      const top = col.getBoundingClientRect().top;
+      const lines = [...tg.querySelectorAll('.tg-lines i:not([data-half])')].map((i) => i.getBoundingClientRect().top);
+      const first = lines.find((y) => y >= under - 0.5)!;
+      return { minutes: Math.round(first - top) + Number(col.dataset.from), below: first - under };
+    }, pinned);
+    return { hour: hm(minutes), below };
+  }
+  const scrollTop = (page: Page) => planScroller(page).evaluate((s) => s.scrollTop);
+
+  test('the grid covers the whole day, 00:00 to 24:00, on every day, and scrolls to each end', async ({ page }) => {
+    await openPlanner(page);
+    await expect(grids(page)).toHaveCount(3);
+    for (const col of await grids(page).all()) {
+      await expect(col).toHaveAttribute('data-from', '0');
+      await expect(col).toHaveAttribute('data-to', String(h(24)));
+      expect(Math.round((await col.boundingBox())!.height)).toBe(h(24));
+    }
+    await expect(page.locator('.tg-hour')).toHaveText(Array.from({ length: 25 }, (_, i) => hm(h(i) % h(24))));
+
+    // Scrolled to its top, midnight shows first under the pinned rows.
+    await planScroller(page).evaluate((s) => {
+      s.scrollTop = 0;
+    });
+    expect(await topHour(page)).toMatchObject({ hour: '00:00' });
+    // Scrolled to its foot, the last midnight is in sight above the plan's bottom.
+    await planScroller(page).evaluate((s) => {
+      s.scrollTop = s.scrollHeight;
+    });
+    const last = (await page.locator('.tg-lines i:not([data-half])').last().boundingBox())!;
+    const plan = (await planScroller(page).boundingBox())!;
+    expect(last.y).toBeLessThan(plan.y + plan.height);
+    expect(last.y).toBeGreaterThan((await calmBand(page)).pinned);
+  });
+
+  test('it opens at six, an hour before the earliest time in the trip, and the list starts from its own top again', async ({ page }) => {
+    await openPlanner(page);
+    await expect.poll(() => scrollTop(page)).toBe(h(6));
+    const opened = await topHour(page);
+    expect(opened.hour).toBe('06:00');
+    expect(opened.below).toBeLessThan(20);
+    // The hike at half past seven is in sight from the start.
+    await expect(eventRow(grid(page, DAY3), NAME.inari)).toBeInViewport();
+
+    // Scrolled on, then to the list: it starts from its top.
+    await scrollToTime(page, h(20));
+    expect(await scrollTop(page)).toBeGreaterThan(h(12));
+    await viewSwitch(page).getByRole('button', { name: LIST }).click();
+    await expect(page.locator('.tg')).toHaveCount(0);
+    expect(await scrollTop(page)).toBe(0);
+    // And back to the timeline: at six again.
+    await viewSwitch(page).getByRole('button', { name: TIMELINE }).click();
+    await expect.poll(() => scrollTop(page)).toBe(h(6));
+    expect((await topHour(page)).hour).toBe('06:00');
+    // So it is after a reload.
+    await scrollToTime(page, h(20));
+    await page.reload();
+    await expect(grids(page)).toHaveCount(3);
+    await expect.poll(() => scrollTop(page)).toBe(h(6));
+  });
+
+  test('another trip opened from a file opens at its own hour, whatever was in view before', async ({ page }, testInfo) => {
+    await openPlanner(page);
+    await expect.poll(() => scrollTop(page)).toBe(h(6));
+    await scrollToTime(page, h(20));
+    // A second trip whose earliest time is a hike at half past five.
+    const other = tripFile();
+    other.state.trip.id = 'tr-e2e-other';
+    other.state.trip.name = 'Other test trip';
+    other.state.events[EVENT.inari.id] = { ...EVENT.inari, start: h(5, 30), end: h(7, 30) };
+    const path = testInfo.outputPath('other-trip.json');
+    await writeFile(path, JSON.stringify(other));
+
+    await page.getByRole('button', { name: `Trip: ${TRIP_NAME}` }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('menuitem', { name: 'Open a trip file' }).click();
+    await (await chooser).setFiles(path);
+    await expect(page.getByRole('button', { name: 'Trip: Other test trip' })).toBeVisible();
+    await expect.poll(() => scrollTop(page)).toBe(h(4));
+    expect((await topHour(page)).hour).toBe('04:00');
+  });
+
   test.describe('with a block before the first part of the day', () => {
     function trip(): TripFile {
       const file = tripFile();
@@ -325,11 +409,15 @@ test.describe('the hours', () => {
     }
     test.use({ trip: trip() });
 
-    test('the grid starts on the hour, an hour before the earliest time in the trip, on every day', async ({ page }) => {
+    test('it opens on the hour, an hour before the earliest time in the trip, with the night above it to scroll to', async ({ page }) => {
       await openPlanner(page);
       await expect(grids(page)).toHaveCount(3);
-      for (const col of await grids(page).all()) await expect(col).toHaveAttribute('data-from', String(h(4)));
-      await expect(page.locator('.tg-hour').first()).toHaveText('04:00');
+      for (const col of await grids(page).all()) await expect(col).toHaveAttribute('data-from', '0');
+      await expect.poll(() => scrollTop(page)).toBe(h(4));
+      const opened = await topHour(page);
+      expect(opened.hour).toBe('04:00');
+      expect(opened.below).toBeLessThan(20);
+      await expect(page.locator('.tg-hour').first()).toHaveText('00:00');
       expect(await placed(eventRow(grid(page, DAY3), NAME.inari))).toMatchObject({ start: h(5, 30), length: 120 });
     });
   });
@@ -343,18 +431,19 @@ test.describe('the hours', () => {
     }
     test.use({ trip: trip() });
 
-    test('the grid still starts at 07:00', async ({ page }) => {
+    test('it still opens at 07:00', async ({ page }) => {
       await openPlanner(page);
       await expect(grids(page)).toHaveCount(3);
-      for (const col of await grids(page).all()) await expect(col).toHaveAttribute('data-from', String(h(7)));
-      await expect(page.locator('.tg-hour').first()).toHaveText('07:00');
+      await expect.poll(() => scrollTop(page)).toBe(h(7));
+      expect((await topHour(page)).hour).toBe('07:00');
+      await expect(page.locator('.tg-hour').first()).toHaveText('00:00');
     });
   });
 
-  test('an hour\'s label sits on its line, half hours are dotted, and each part of the day is named under the line where it starts', async ({ page }) => {
+  test('an hour\'s label sits on its line, half hours are dotted, and the parts of the day draw no lines and no names', async ({ page }) => {
     await openPlanner(page);
     const hours = page.locator('.tg-hour');
-    await expect(hours).toHaveText(Array.from({ length: 19 }, (_, i) => hm(h(6 + i) % h(24))));
+    await expect(hours).toHaveText(Array.from({ length: 25 }, (_, i) => hm(h(i) % h(24))));
     await expect(page.locator('.tg-hour .cal-plus')).toHaveCount(0);
 
     const lines = await page.locator('.tg').evaluate((tg) => {
@@ -366,33 +455,20 @@ test.describe('the hours', () => {
       const all = [...tg.querySelectorAll('.tg-lines i')];
       return {
         labels: [...tg.querySelectorAll('.tg-hour')].map(mid),
-        hours: all.filter((i) => !i.hasAttribute('data-half') && !i.hasAttribute('data-part')).map(top),
+        hours: all.filter((i) => !i.hasAttribute('data-half')).map(top),
         halves: all.filter((i) => i.hasAttribute('data-half')).map((i) => [top(i), getComputedStyle(i).borderTopStyle] as const),
-        colours: {
-          hour: getComputedStyle(all.find((i) => !i.hasAttribute('data-half') && !i.hasAttribute('data-part'))!).borderTopColor,
-          part: getComputedStyle(all.find((i) => i.hasAttribute('data-part'))!).borderTopColor,
-        },
-        parts: all.filter((i) => i.hasAttribute('data-part')).map(top),
-        names: [...tg.querySelectorAll('.tg-part')].map((el) => [el.textContent, top(el)] as const),
         grid: top(tg.querySelector('.tg-col[data-drop-time]')!),
       };
     });
-    expect(lines.hours).toHaveLength(19);
+    expect(lines.hours).toHaveLength(25);
     lines.labels.forEach((y, i) => expect(Math.abs(y - lines.hours[i]!), `label ${i} off its line`).toBeLessThanOrEqual(1.5));
     lines.hours.forEach((y, i) => expect(Math.round(y - lines.grid)).toBe(i * 60));
-    expect(lines.halves.map(([y]) => Math.round(y - lines.grid))).toEqual(Array.from({ length: 18 }, (_, i) => i * 60 + 30));
+    expect(lines.halves.map(([y]) => Math.round(y - lines.grid))).toEqual(Array.from({ length: 24 }, (_, i) => i * 60 + 30));
     expect(new Set(lines.halves.map(([, style]) => style))).toEqual(new Set(['dotted']));
-    // Morning 06:00, Midday 11:00, Afternoon 14:00, Evening 17:00, Night 21:00.
-    const starts = [h(6), h(11), h(14), h(17), h(21)];
-    expect(lines.parts.map((y) => Math.round(y - lines.grid) + h(6))).toEqual(starts);
-    // A part's line is stronger than an hour's.
-    expect(lines.colours.part).not.toBe(lines.colours.hour);
-    expect(lines.names.map(([name]) => name)).toEqual(['Morning', 'Midday', 'Afternoon', 'Evening', 'Night']);
-    lines.names.forEach(([name, y], i) => {
-      const below = y - lines.parts[i]!;
-      expect(below, `${name} is under its line`).toBeGreaterThan(0);
-      expect(below, `${name} is close under its line`).toBeLessThan(16);
-    });
+    // Only hours and half hours: no line or name for Morning, Afternoon and the rest.
+    await expect(page.locator('.tg-lines i[data-part]')).toHaveCount(0);
+    await expect(page.locator('.tg-part')).toHaveCount(0);
+    for (const name of ['Morning', 'Midday', 'Afternoon', 'Evening', 'Night']) await expect(page.locator('.tg').getByText(name, { exact: true })).toHaveCount(0);
   });
 
   test.describe('on a 12-hour clock', () => {
@@ -401,14 +477,14 @@ test.describe('the hours', () => {
     test('the hours read am and pm', async ({ page }) => {
       await openPlanner(page);
       await expect(page.locator('.tg-hour')).toHaveText([
-        '6 am', '7 am', '8 am', '9 am', '10 am', '11 am', '12 pm', '1 pm', '2 pm', '3 pm',
-        '4 pm', '5 pm', '6 pm', '7 pm', '8 pm', '9 pm', '10 pm', '11 pm', '12 am',
+        '12 am', '1 am', '2 am', '3 am', '4 am', '5 am', '6 am', '7 am', '8 am', '9 am', '10 am', '11 am',
+        '12 pm', '1 pm', '2 pm', '3 pm', '4 pm', '5 pm', '6 pm', '7 pm', '8 pm', '9 pm', '10 pm', '11 pm', '12 am',
       ]);
       await expect(eventRow(grid(page, DAY1), NAME.nijo)).toHaveAccessibleName(/, at 2:00 pm,/);
       // The slot says its time the same way.
       await scrollToTime(page, h(8));
       const box = (await grid(page, DAY1).boundingBox())!;
-      await page.mouse.move(box.x + box.width / 2, box.y + h(8, 10) - h(6));
+      await page.mouse.move(box.x + box.width / 2, box.y + h(8, 10));
       await expect(grid(page, DAY1).getByRole('button', { name: 'Add an event at 8:00 am' })).toHaveText('8:00 am');
     });
   });
@@ -427,10 +503,11 @@ test.describe('the hours', () => {
       await expect(grids(page)).toHaveCount(3);
       for (const col of await grids(page).all()) await expect(col).toHaveAttribute('data-to', String(h(26)));
       const hours = page.locator('.tg-hour');
-      await expect(hours).toHaveCount(21);
-      await expect(hours.nth(18)).toHaveText('00:00');
-      await expect(hours.nth(19)).toHaveText('01:00+1');
-      await expect(hours.nth(20)).toHaveText('02:00+1');
+      await expect(hours).toHaveCount(27);
+      await expect(hours.first()).toHaveText('00:00');
+      await expect(hours.nth(24)).toHaveText('00:00');
+      await expect(hours.nth(25)).toHaveText('01:00+1');
+      await expect(hours.nth(26)).toHaveText('02:00+1');
       await expect(hours.locator('.cal-plus')).toHaveCount(2);
       const late = eventRow(grid(page, DAY1), NAME.pontocho);
       expect(await placed(late)).toMatchObject({ start: h(23), length: 150 });
@@ -498,11 +575,11 @@ test.describe('transport', () => {
     await stubTransit(page);
     await openPlanner(page);
     const day2 = grid(page, DAY2);
-    // Leaving lunch when it ends at 13:00: set off at 13:05, in by 13:25.
+    // Timed for the stop it goes to: in by 14:55 for tea at 15:00, so it sets off at 14:35.
     const ride = transportRow(day2, PLACE.gion.name);
-    await expect(ride).toHaveAccessibleName(`Transport to ${PLACE.gion.name}, suggested: ${SUBWAY.chain}, 20 min, 13:05 to 13:25`);
+    await expect(ride).toHaveAccessibleName(`Transport to ${PLACE.gion.name}, suggested: ${SUBWAY.chain}, 20 min, 14:35 to 14:55`);
     const at = (await placed(ride))!;
-    expect(at).toEqual({ start: h(13, 5), length: 20, left: 0, width: 1 });
+    expect(at).toEqual({ start: h(14, 35), length: 20, left: 0, width: 1 });
     const lunch = (await placed(eventRow(day2, NAME.nishiki)))!;
     const tea = (await placed(eventRow(day2, NAME.tea)))!;
     expect(at.start).toBeGreaterThanOrEqual(lunch.start + lunch.length);
@@ -545,18 +622,20 @@ test.describe('transport', () => {
     }
     test.use({ trip: trip() });
 
-    test('the way found that gets in late says so in one word, and in full in its name', async ({ page }) => {
+    test('the way found that has to set off before lunch is over says so in one word, and in full in its name', async ({ page }) => {
       await stubTransit(page);
       await openPlanner(page);
       const ride = transportRow(grid(page, DAY2), PLACE.gion.name);
-      await expect(ride).toHaveAccessibleName(/, 13:05 to 13:25\. Arrives 15 min late$/);
+      // In by 13:05 for tea at 13:10, so it sets off at 12:45, a quarter of an hour before lunch ends.
+      await expect(ride).toHaveAccessibleName(`Transport to ${PLACE.gion.name}, suggested: ${SUBWAY.chain}, 20 min, 12:45 to 13:05. Leaves 15 min before ${PLACE.nishiki.name} ends`);
+      expect(await placed(ride)).toMatchObject({ start: h(12, 45), length: 20 });
       const compact = ride.locator('xpath=..');
-      await expect(compact.locator('.tg-tr-warn')).toHaveText('Late');
+      await expect(compact.locator('.tg-tr-warn')).toHaveText('Early');
       await expect(compact.locator('.tg-tr-warn')).toBeVisible();
       await expect(compact).toHaveAttribute('data-issue', '');
       // The full sentence is in its menu.
       await ride.click();
-      await expect(panel(page, 'Transport')).toContainText('Arrives 15 min late');
+      await expect(panel(page, 'Transport')).toContainText('Leaves 15 min early');
     });
   });
 });
@@ -573,13 +652,15 @@ test.describe('saved transport', () => {
     booking: { status: 'none', dueAt: null, ref: '', party: null, note: '' },
     notes: '',
   });
-  /** An hour's taxi on to the castle on the first day; on the second, ten minutes by rickshaw from lunch to tea, which starts as it gets in. */
+  /**
+   * An hour's taxi to the castle on the first day; on the second, ten minutes by rickshaw from
+   * lunch to tea, which starts as it gets in. Each is kept with the stop it goes to.
+   */
   function trip(): TripFile {
     const file = tripFile();
     const s = file.state;
-    s.events[EVENT.arrive.id]!.onward = own('Taxi', h(10, 30), h(11, 30));
-    s.events[EVENT.nishiki.id]!.onward = own('Rickshaw', h(13), h(13, 10));
-    s.events[EVENT.tea.id] = { ...EVENT.tea, start: h(13, 10), end: h(14, 10) };
+    s.events[EVENT.nijo.id]!.inbound = own('Taxi', h(10, 30), h(11, 30));
+    s.events[EVENT.tea.id] = { ...EVENT.tea, start: h(13, 10), end: h(14, 10), inbound: own('Rickshaw', h(13), h(13, 10)) };
     return file;
   }
   test.use({ trip: trip() });
@@ -671,14 +752,59 @@ test.describe('dragging', () => {
     // Over the bare grid, and no slot to add with.
     await expect(page.locator('.tg-slot')).toHaveCount(0);
     // Seven minutes on is still nine; eight on is a quarter past.
-    await page.mouse.move(day2.x + day2.width / 2, day2.y + h(9, 7) - h(6) + grabbedAt);
+    await page.mouse.move(day2.x + day2.width / 2, day2.y + h(9, 7) + grabbedAt);
     await expect(dropTime(page)).toHaveText('09:00');
-    await page.mouse.move(day2.x + day2.width / 2, day2.y + h(9, 8) - h(6) + grabbedAt);
+    await page.mouse.move(day2.x + day2.width / 2, day2.y + h(9, 8) + grabbedAt);
     await expect(dropTime(page)).toHaveText('09:15');
     // Escape lets go without moving anything.
     await page.keyboard.press('Escape');
     await expect(page.locator('html')).not.toHaveClass(/\bis-dragging\b/);
     await page.mouse.up();
+    await expect(arrive).toHaveAccessibleName(/, at 10:00,/);
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  });
+
+  test('a block dragged to just under the pinned rows scrolls the plan up, and can be dropped at an early hour', async ({ page }) => {
+    const scrollTop = () => planScroller(page).evaluate((s) => s.scrollTop);
+    await expect.poll(scrollTop).toBe(h(6));
+    const arrive = rowOf(grid(page, DAY1), EVENT.arrive.id);
+    const grabbedAt = await pickUp(page, arrive);
+    // Held just under the "Any time" row, the plan scrolls up to midnight.
+    const band = await calmBand(page);
+    const col = (await grid(page, DAY1).boundingBox())!;
+    await page.mouse.move(col.x + col.width / 2, band.pinned + 20, { steps: 4 });
+    await expect.poll(scrollTop).toBe(0);
+    await aimAt(page, DAY1, h(1), grabbedAt);
+    await letGo(page);
+
+    await expect(arrive).toHaveAccessibleName(/, at 01:00,/);
+    await expect(endOf(arrive)).toHaveText('01:30');
+    expect(await placed(arrive)).toMatchObject({ start: h(1), length: 30 });
+    await expect.poll(async () => (await savedTrip(page))?.events[EVENT.arrive.id]).toMatchObject({ start: h(1), end: h(1, 30) });
+  });
+
+  test('over the pinned "Any time" row a drag holds the plan still; just under it the plan scrolls up', async ({ page }) => {
+    const scrollTop = () => planScroller(page).evaluate((s) => s.scrollTop);
+    await expect.poll(scrollTop).toBe(h(6));
+    const arrive = rowOf(grid(page, DAY1), EVENT.arrive.id);
+    await pickUp(page, arrive);
+    // The middle of the row, well clear of the plan's own top edge, where it would scroll.
+    const row = (await anyTime(page, DAY2).boundingBox())!;
+    const plan = (await planScroller(page).boundingBox())!;
+    const over = { x: row.x + row.width / 2, y: row.y + row.height / 2 };
+    expect(over.y).toBeGreaterThan(plan.y + 60);
+    // Straight there, without passing through the stretch just under the row that does scroll.
+    await page.mouse.move(over.x, over.y);
+    await page.waitForTimeout(600);
+    expect(await scrollTop()).toBe(h(6));
+
+    const band = await calmBand(page);
+    await page.mouse.move(over.x, band.pinned + 20, { steps: 2 });
+    await expect.poll(scrollTop).toBeLessThan(h(6) - 30);
+    // Escape lets go with nothing moved.
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await expect(page.locator('html')).not.toHaveClass(/\bis-dragging\b/);
     await expect(arrive).toHaveAccessibleName(/, at 10:00,/);
     await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
   });
@@ -803,28 +929,28 @@ test.describe('adding on the grid', () => {
     await scrollToTime(page, h(8));
     const box = (await day1.boundingBox())!;
     const x = box.x + box.width / 2;
-    await page.mouse.move(x, box.y + h(8, 20) - h(6));
+    await page.mouse.move(x, box.y + h(8, 20));
     const eight = day1.getByRole('button', { name: 'Add an event at 08:00' });
     await expect(eight).toBeVisible();
     await expect(eight).toHaveText('08:00');
     const slot = (await eight.boundingBox())!;
-    expect(Math.round(slot.y - box.y)).toBe(h(8) - h(6));
+    expect(Math.round(slot.y - box.y)).toBe(h(8));
     expect(Math.round(slot.height)).toBe(30);
 
     // It follows the pointer, half an hour at a time, and goes when the pointer leaves.
-    await page.mouse.move(x, box.y + h(8, 40) - h(6));
+    await page.mouse.move(x, box.y + h(8, 40));
     await expect(day1.getByRole('button', { name: 'Add an event at 08:30' })).toBeVisible();
     await expect(page.locator('.tg-slot')).toHaveCount(1);
-    await page.mouse.move(box.x - 30, box.y + h(8, 40) - h(6));
+    await page.mouse.move(box.x - 30, box.y + h(8, 40));
     await expect(page.locator('.tg-slot')).toHaveCount(0);
     // Nor is there one over a block.
-    await page.mouse.move(x, box.y + h(8, 40) - h(6));
+    await page.mouse.move(x, box.y + h(8, 40));
     await expect(page.locator('.tg-slot')).toHaveCount(1);
-    await page.mouse.move(x, box.y + h(10, 15) - h(6));
+    await page.mouse.move(x, box.y + h(10, 15));
     await expect(rowOf(day1, EVENT.arrive.id)).toBeVisible();
     await expect(page.locator('.tg-slot')).toHaveCount(0);
 
-    await page.mouse.move(x, box.y + h(8, 40) - h(6));
+    await page.mouse.move(x, box.y + h(8, 40));
     await day1.getByRole('button', { name: 'Add an event at 08:30' }).click();
     const sheet = panel(page, 'Event');
     await expect(sheet).toBeVisible();
@@ -884,7 +1010,7 @@ test.describe('on a phone', () => {
     const nine = day1.getByRole('button', { name: 'Add an event at 09:00' });
     await scrollToTime(page, h(9));
     const box = (await day1.boundingBox())!;
-    const at = { x: box.x + box.width / 2, y: box.y + h(9, 10) - h(6) };
+    const at = { x: box.x + box.width / 2, y: box.y + h(9, 10) };
     await page.touchscreen.tap(at.x, at.y);
     await expect(nine).toBeVisible();
     // A press anywhere else, here on the column of hours, puts it away.
@@ -1002,7 +1128,9 @@ test.describe('the "Any time" row', () => {
     await box.press('Enter');
     await expect(box).toHaveValue('');
     const walk = eventRow(grid(page, DAY1), 'Night walk');
-    await expect(walk).toHaveAccessibleName(/^Night walk, .*at 19:00$/);
+    // A time typed with the words is a flexible one.
+    await expect(walk).toHaveAccessibleName(/^Night walk, .*around 19:00$/);
+    await expect(walk).toHaveAttribute('data-flexible', 'true');
     expect(await placed(walk)).toMatchObject({ start: h(19) });
     await expect(rowTitles(shelf)).toHaveText(['Pack snacks']);
 
@@ -1012,6 +1140,123 @@ test.describe('the "Any time" row', () => {
 
     await shelf.getByRole('button', { name: 'Day notes. Open to read or edit' }).click();
     await expect(panel(page, 'Day')).toHaveAccessibleName(`Day ${dayName(DAY1)}`);
+  });
+});
+
+test.describe('the pinned "Any time" row', () => {
+  test('it stays under the day headings while the hours scroll under it, and its add button still adds there', async ({ page }) => {
+    await stubMapSearch(page);
+    await openPlanner(page);
+    const scroller = planScroller(page);
+    await expect.poll(() => scroller.evaluate((s) => s.scrollTop)).toBe(h(6));
+    const headings = scroller.locator(':scope > [data-pinned]');
+    const shelf = anyTime(page, DAY1);
+    const name = page.locator('.tg-shelf-name');
+    const at = (await shelf.boundingBox())!;
+    const under = (await headings.boundingBox())!;
+    expect(Math.abs(at.y - (under.y + under.height))).toBeLessThanOrEqual(1);
+
+    // Far down the evening, the row and its name are where they were, over the grid.
+    await scrollToTime(page, h(21));
+    expect(await scroller.evaluate((s) => s.scrollTop)).toBeGreaterThan(h(14));
+    for (const pinned of [shelf, name, anyTime(page, DAY3)]) {
+      const box = (await pinned.boundingBox())!;
+      expect(Math.abs(box.y - at.y)).toBeLessThanOrEqual(1);
+    }
+    await expect(name).toHaveText('Any time');
+    const middle = { x: at.x + at.width / 2, y: at.y + at.height / 2 };
+    expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('.tg-shelf'), middle)).toBe(true);
+    // Nor do blocks on the grid show through it.
+    const { pinned } = await calmBand(page);
+    expect(Math.abs(pinned - (at.y + at.height))).toBeLessThanOrEqual(1);
+
+    // Its add button works there: words alone stay in the row, a time typed first goes on the grid.
+    await shelf.getByRole('button', { name: `Add to ${dayName(DAY1)}` }).click();
+    const box = shelf.getByRole('combobox', { name: 'Add to this day' });
+    await expect(box).toBeFocused();
+    await box.fill('Pack snacks');
+    await box.press('Enter');
+    await expect(rowTitles(shelf)).toHaveText(['Pack snacks']);
+    await box.fill('21:30 Night walk');
+    await box.press('Enter');
+    const walk = eventRow(grid(page, DAY1), 'Night walk');
+    await expect(walk).toHaveAccessibleName(/^Night walk, .*around 21:30$/);
+    expect(await placed(walk)).toMatchObject({ start: h(21, 30) });
+    // Still pinned where it was.
+    expect(Math.abs((await shelf.boundingBox())!.y - at.y)).toBeLessThanOrEqual(1);
+  });
+
+  // FIXME(app): pressing "Add to <day>" in the pinned row scrolls the hours up (here the plan's
+  // scrollTop goes from 1055 to 802, over four hours), and each block added scrolls them up again
+  // by about its height, so a block added at the time in view lands out of sight. The scroller's scroll-padding-top
+  // (set in web/src/plan/PlanPane.tsx to the headings plus the "Any time" row) covers the pinned
+  // row itself, so focusing its add box, and PlaceSearchBox's scrollIntoView of its options
+  // (web/src/places/PlaceSearchBox.tsx), scroll the plan to bring them "clear" of the padding.
+  test('pressing its add button, and adding from it, leaves the hours where they were', async ({ page }) => {
+    await stubMapSearch(page);
+    await openPlanner(page);
+    const scroller = planScroller(page);
+    const scrollTop = () => scroller.evaluate((s) => s.scrollTop);
+    await expect.poll(scrollTop).toBe(h(6));
+    await scrollToTime(page, h(21));
+    const held = await scrollTop();
+    const shelf = anyTime(page, DAY1);
+    await shelf.getByRole('button', { name: `Add to ${dayName(DAY1)}` }).click();
+    const box = shelf.getByRole('combobox', { name: 'Add to this day' });
+    await expect(box).toBeFocused();
+    expect(await scrollTop()).toBe(held);
+    await box.fill('Pack snacks');
+    await box.press('Enter');
+    await expect(rowTitles(shelf)).toHaveText(['Pack snacks']);
+    await box.fill('21:30 Night walk');
+    await box.press('Enter');
+    const walk = eventRow(grid(page, DAY1), 'Night walk');
+    await expect(walk).toHaveAccessibleName(/^Night walk, .*around 21:30$/);
+    expect(await scrollTop()).toBe(held);
+    await expect(walk).toBeInViewport();
+  });
+
+  test.describe('with a great deal in it', () => {
+    const ERRANDS = Array.from({ length: 16 }, (_, i) => `Errand ${i + 1}`);
+    function trip(): TripFile {
+      const file = tripFile();
+      ERRANDS.forEach((title, i) => {
+        const id = `ev-errand-${i + 1}`;
+        file.state.events[id] = { ...EVENT.souvenirs, id, date: DAY1, pos: `b${String.fromCharCode(97 + i)}`, title, categoryId: null, partId: null };
+      });
+      return file;
+    }
+    test.use({ trip: trip() });
+
+    test('a tall "Any time" row is capped, and scrolls by itself while the plan stays where it is', async ({ page }) => {
+      await openPlanner(page);
+      const scroller = planScroller(page);
+      await expect.poll(() => scroller.evaluate((s) => s.scrollTop)).toBe(h(6));
+      const shelf = anyTime(page, DAY1);
+      await expect(rowTitles(shelf)).toHaveText(ERRANDS);
+      const size = await shelf.evaluate((el) => ({ height: el.getBoundingClientRect().height, client: el.clientHeight, full: el.scrollHeight }));
+      expect(size.height).toBeLessThanOrEqual(264.5);
+      expect(size.full).toBeGreaterThan(size.client + 100);
+      // The pinned rows end with it, and the grid still opens at six just under them.
+      const at = (await shelf.boundingBox())!;
+      expect(Math.abs((await calmBand(page)).pinned - (at.y + at.height))).toBeLessThanOrEqual(1);
+      const six = (await grid(page, DAY1).boundingBox())!.y + h(6);
+      expect(six - (at.y + at.height)).toBeGreaterThanOrEqual(-1);
+      expect(six - (at.y + at.height)).toBeLessThan(20);
+
+      const last = eventRow(shelf, ERRANDS.at(-1)!);
+      await expect(last).not.toBeInViewport();
+      // A turn of the wheel over it scrolls the row, not the plan.
+      await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+      await page.mouse.wheel(0, 120);
+      await expect.poll(() => shelf.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      expect(await scroller.evaluate((s) => s.scrollTop)).toBe(h(6));
+      await shelf.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await expect(last).toBeInViewport();
+      expect(await scroller.evaluate((s) => s.scrollTop)).toBe(h(6));
+    });
   });
 });
 
@@ -1048,7 +1293,7 @@ test.describe('now', () => {
     await expect(grid(page, DAY2).locator('.tg-now')).toHaveCount(1);
     const col = (await grid(page, DAY2).boundingBox())!;
     const line = (await now.boundingBox())!;
-    expect(Math.round(line.y - col.y)).toBe(h(12, 30) - h(6));
+    expect(Math.round(line.y - col.y)).toBe(h(12, 30));
     expect(Math.round(line.width)).toBe(Math.round(col.width));
     // With its magenta dot.
     const dot = await now.evaluate((el) => getComputedStyle(el, '::before').backgroundColor);

@@ -1,8 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import type { TripEventV1, TripEventV2, TripFileV1, TripFileV2 } from '@shared';
-import { DAY1, DAY2, DAY3, DAY4, EVENT, NAME, PLACE, TRIP_NAME, tripState } from './fixture.ts';
-import { dayColumn, dayName, eventRow, openPlanner, panel, rowOf, rowTitles, savedTrip, transportRow } from './helpers.ts';
+import type { Transport, TripEventV1, TripEventV2, TripEventV3, TripFileV1, TripFileV2, TripFileV3 } from '@shared';
+import { DAY1, DAY2, DAY3, DAY4, EVENT, NAME, PLACE, STAY, TRIP_NAME, tripState } from './fixture.ts';
+import { dayColumn, dayName, eventRow, openPlanner, panel, rowOf, rowTitles, savedTrip, showDay, transportRow } from './helpers.ts';
 import { expect, test, TRIP_KEY } from './test.ts';
 
 /**
@@ -46,6 +46,8 @@ const NAMED = {
 
 const NOTES_KEY = 'trip-planner:upgraded';
 const BEFORE_KEY = 'trip-planner:before-transport';
+/** The copy kept, without a word, of a trip saved before transport moved to the stop it arrives at (version 3). */
+const ARRIVE_KEY = 'trip-planner:before-arrive';
 
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
 /** The version of the trip file saved in this browser, null before anything is saved. */
@@ -113,11 +115,13 @@ test.describe('a trip saved before transport became its own thing (version 1)', 
 
   test('an older trip is brought up to date when it is opened: the ride is the transport of its stretch, titles are words under the place, and the trip is saved anew', async ({ page }) => {
     // Saved again at once, as the current version.
-    await expect.poll(() => savedVersion(page)).toBe(3);
+    await expect.poll(() => savedVersion(page)).toBe(4);
     const state = (await savedTrip(page))!;
-    // The ride is no longer an event: it is how lunch gets to Gion, with its times, cost and notes.
+    // The ride is no longer an event: it is how the day gets from lunch to Gion, with its times,
+    // cost and notes, kept with the stop it arrives at.
     expect(state.events[BUS.id]).toBeUndefined();
-    expect(state.events[EVENT.nishiki.id]!.onward).toEqual({
+    expect(state.events[EVENT.nishiki.id]!.inbound).toBeUndefined();
+    expect(state.events[EVENT.tea.id]!.inbound).toEqual({
       kind: 'own',
       title: 'Bus to Gion',
       start: 13 * 60 + 10,
@@ -134,7 +138,7 @@ test.describe('a trip saved before transport became its own thing (version 1)', 
     expect(Object.values(state.events).some((ev) => 'toPlaceId' in ev || 'titleLocal' in ev)).toBe(false);
     // Every other block comes out as the trip has it now: "Lunch at Nishiki Market" is Lunch at Nishiki Market.
     for (const ev of Object.values(EVENT)) {
-      expect(state.events[ev.id], ev.id).toEqual(ev.id === EVENT.nishiki.id ? { ...ev, onward: state.events[ev.id]!.onward } : ev);
+      expect(state.events[ev.id], ev.id).toEqual(ev.id === EVENT.tea.id ? { ...ev, inbound: state.events[ev.id]!.inbound } : ev);
     }
 
     // In the plan: a block between the two stops, and the errand among the stops, called by its place.
@@ -146,6 +150,7 @@ test.describe('a trip saved before transport became its own thing (version 1)', 
     await expect(eventRow(page, NAME.nishiki)).toHaveAccessibleName('Nishiki Market, Meal, Lunch, at 12:00, stop 2');
     // The file as it was is kept once, until the changes have been read.
     expect(JSON.parse((await stored(page, BEFORE_KEY))!)).toEqual(OLD);
+    expect(await stored(page, ARRIVE_KEY)).toBeNull();
   });
 
   test('a bar says what happened, and the panel lists each change by day', async ({ page }) => {
@@ -205,7 +210,7 @@ test.describe('a trip saved before transport became its own thing (version 1)', 
     await expect(transportRow(page, PLACE.gion.name)).toBeVisible();
     await expect(bar(page)).toHaveCount(0);
     expect(await stored(page, NOTES_KEY)).toBeNull();
-    expect((await savedTrip(page))!.events[EVENT.nishiki.id]!.onward).toMatchObject({ title: 'Bus to Gion' });
+    expect((await savedTrip(page))!.events[EVENT.tea.id]!.inbound).toMatchObject({ title: 'Bus to Gion' });
   });
 });
 
@@ -232,12 +237,12 @@ test.describe('a trip saved before a block was called by its place (version 2)',
       await openPlanner(page);
     });
 
-    test('its titles become the words under each place, the bar and the panel say which, and it is saved as version 3', async ({ page }) => {
+    test('its titles become the words under each place, the bar and the panel say which, and it is saved as version 4', async ({ page }) => {
       await expect(bar(page)).toContainText('A block is called by its place now. 5 things in this trip were changed to fit.');
       await expect(page.getByRole('status').filter({ hasText: /Transport/ })).toHaveCount(0);
 
-      // Saved again at once, as version 3, with words for titles and no title in local script.
-      await expect.poll(() => savedVersion(page)).toBe(3);
+      // Saved again at once, as version 4, with words for titles and no title in local script.
+      await expect.poll(() => savedVersion(page)).toBe(4);
       const state = (await savedTrip(page))!;
       const expected = tripState();
       expected.events[EVENT.sannenzaka.id]!.title = 'Sannenzaka stroll 三年坂';
@@ -265,8 +270,9 @@ test.describe('a trip saved before a block was called by its place (version 2)',
     });
 
     test('the trip as it was is kept until "Done, put this away"', async ({ page }, testInfo) => {
-      await expect.poll(() => savedVersion(page)).toBe(3);
+      await expect.poll(() => savedVersion(page)).toBe(4);
       expect(JSON.parse((await stored(page, BEFORE_KEY))!)).toEqual(OLD);
+      expect(await stored(page, ARRIVE_KEY)).toBeNull();
 
       await bar(page).getByRole('button', { name: 'See what changed' }).click();
       const sheet = panel(page, 'What changed');
@@ -287,14 +293,14 @@ test.describe('a trip saved before a block was called by its place (version 2)',
       await expect(bar(page)).toHaveCount(0);
       expect(await stored(page, BEFORE_KEY)).toBeNull();
       expect(await stored(page, NOTES_KEY)).toBeNull();
-      expect(await savedVersion(page)).toBe(3);
+      expect(await savedVersion(page)).toBe(4);
     });
   });
 
   test.describe('opened as a file', () => {
     test.use({ trip: null });
 
-    test('a version 2 file opened from the start screen is read, said to be changed, and saved as version 3', async ({ page }, testInfo) => {
+    test('a version 2 file opened from the start screen is read, said to be changed, and saved as version 4', async ({ page }, testInfo) => {
       const path = testInfo.outputPath('kyoto-v2.json');
       await writeFile(path, JSON.stringify(OLD, null, 2));
       await page.goto('/');
@@ -305,8 +311,120 @@ test.describe('a trip saved before a block was called by its place (version 2)',
       await expect(page.getByRole('button', { name: `Trip: ${TRIP_NAME}` })).toBeVisible();
       await expect(bar(page)).toContainText('A block is called by its place now. 5 things in this trip were changed to fit.');
       await expect(eventRow(page, NAME.nishiki)).toHaveAccessibleName(/^Nishiki Market, Meal, Lunch, at 12:00/);
-      await expect.poll(() => savedVersion(page)).toBe(3);
+      await expect.poll(() => savedVersion(page)).toBe(4);
       expect(Object.values((await savedTrip(page))!.events).some((ev) => 'titleLocal' in ev)).toBe(false);
     });
+  });
+});
+
+test.describe('a trip saved before transport was kept with the stop it arrives at (version 3)', () => {
+  const own = (title: string, start: number | null = null, end: number | null = null): Transport => ({
+    kind: 'own',
+    title,
+    start,
+    end,
+    estMin: null,
+    route: null,
+    cost: null,
+    booking: { status: 'none', dueAt: null, ref: '', party: null, note: '' },
+    notes: '',
+  });
+  const h = (hours: number, minutes = 0) => hours * 60 + minutes;
+  const TRAIN_IN = own('Nozomi 7 from Tokyo', h(7, 33), h(9, 48));
+  const TAXI = own('Taxi', h(10, 30), h(11, 30));
+  const BUS_OUT = own('Bus 206');
+  const WALK_BACK = own('Walk back');
+  const TRAIN_OUT = own('Haruka to Kansai Airport', h(12, 16), h(13, 31));
+
+  /**
+   * The test trip as version 3 kept it: each stretch's transport on the stop it leaves from
+   * (`onward`), and on the day the one out of the morning's stay, or on a day with no stay the
+   * night before, the way in from outside the plan.
+   */
+  function oldFile(): TripFileV3 {
+    const state = tripState();
+    const events: Record<string, TripEventV3> = { ...state.events };
+    // Monday: the train in from outside the plan (the day's), then a taxi on from Kyoto Station to the castle.
+    const days = { ...state.days, [DAY1]: { ...state.days[DAY1]!, onward: TRAIN_IN }, [DAY2]: { ...state.days[DAY2]!, onward: BUS_OUT } };
+    events[EVENT.arrive.id] = { ...EVENT.arrive, onward: TAXI };
+    // Tuesday: a bus out of the stay to the temple (the day's), and a walk back from the tea ceremony, its last stop.
+    events[EVENT.tea.id] = { ...EVENT.tea, onward: WALK_BACK };
+    // Thursday: the train out of the plan from the last stop, with no stay that night.
+    events[EVENT.depart.id] = { ...EVENT.depart, onward: TRAIN_OUT };
+    return { version: 3, state: { ...state, days, events } };
+  }
+  const OLD = oldFile();
+
+  test.use({ trip: OLD });
+
+  /** Every block of transport in a day's column, in the order shown. */
+  const transportIn = (page: Page, date: string) => dayColumn(page, date).getByRole('button', { name: /^Transport[: ]/ });
+  /** The day's blocks and its transport, in the order shown: each by its name up to the first comma or colon. */
+  const lineOf = (page: Page, date: string) =>
+    dayColumn(page, date)
+      .locator('button[data-event-id], button[aria-label^="Transport"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!.split(/[,:]/)[0]!));
+
+  test('each stretch shows what it showed, the trip is saved as version 4 with each transport on the stop it arrives at, and nothing needs reading', async ({ page }) => {
+    await openPlanner(page);
+    // The same blocks of transport, in the same places.
+    await expect(transportIn(page, DAY1)).toHaveText([/Nozomi 7 from Tokyo/, /Taxi/]);
+    await expect(transportIn(page, DAY1).first()).toHaveAccessibleName(`Transport: ${TRAIN_IN.title}. Arriving at ${PLACE.station.name}, 2 h 15`);
+    await expect(transportRow(dayColumn(page, DAY1), PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Taxi, 1 h, 10:30 to 11:30`);
+    await expect(transportIn(page, DAY2)).toHaveText([/Bus 206/, /Walk back/]);
+    await expect(transportRow(dayColumn(page, DAY2), PLACE.kiyomizu.name)).toHaveAccessibleName(new RegExp(`^Transport to ${PLACE.kiyomizu.name}: Bus 206\\b`));
+    await expect(transportRow(dayColumn(page, DAY2), STAY.lantern.name)).toHaveAccessibleName(new RegExp(`^Transport to ${STAY.lantern.name}: Walk back\\b`));
+    // Between the same blocks as before.
+    expect(await lineOf(page, DAY1)).toEqual(['Transport', NAME.arrive, `Transport to ${PLACE.nijo.name}`, NAME.nijo, NAME.pontocho]);
+    expect(await lineOf(page, DAY2)).toEqual([`Transport to ${PLACE.kiyomizu.name}`, NAME.kiyomizu, NAME.sannenzaka, NAME.nishiki, NAME.udon, NAME.tea, `Transport to ${STAY.lantern.name}`]);
+    await showDay(page, DAY4);
+    await expect(transportIn(page, DAY4)).toHaveText([/Haruka to Kansai Airport/]);
+    expect(await lineOf(page, DAY4)).toEqual([NAME.depart, 'Transport']);
+    await expect(transportIn(page, DAY4)).toHaveAccessibleName(`Transport: ${TRAIN_OUT.title}. Leaving ${PLACE.station.name}, 1 h 15`);
+
+    // Saved again at once as version 4: each transport has moved one stop along the day's line.
+    await expect.poll(() => savedVersion(page)).toBe(4);
+    const state = (await savedTrip(page))!;
+    expect(state.events[EVENT.arrive.id]!.inbound).toEqual(TRAIN_IN);
+    expect(state.events[EVENT.nijo.id]!.inbound).toEqual(TAXI);
+    expect(state.events[EVENT.kiyomizu.id]!.inbound).toEqual(BUS_OUT);
+    expect(state.days[DAY2]!.outbound).toEqual(WALK_BACK);
+    expect(state.days[DAY4]!.outbound).toEqual(TRAIN_OUT);
+    expect(state.days[DAY1]!.outbound).toBeUndefined();
+    expect(state.events[EVENT.tea.id]!.inbound).toBeUndefined();
+    expect(state.events[EVENT.depart.id]!.inbound).toBeUndefined();
+    // Nothing is left under the old name.
+    expect(JSON.stringify(state)).not.toContain('"onward"');
+    // Everything else is as it was.
+    const expected = tripState();
+    for (const ev of Object.values(state.events)) {
+      const { inbound: _moved, ...rest } = ev;
+      expect(rest, ev.id).toEqual(expected.events[ev.id]);
+    }
+    for (const day of Object.values(state.days)) {
+      const { outbound: _moved, ...rest } = day;
+      expect(rest, day.date).toEqual(expected.days[day.date]);
+    }
+
+    // Nothing a person would notice changed, so there is nothing to read: no bar, no list of
+    // changes. The trip as it was is kept once, without a word, in case the change got it wrong.
+    await expect(page.getByRole('status').filter({ hasText: /changed to fit/ })).toHaveCount(0);
+    expect(await stored(page, NOTES_KEY)).toBeNull();
+    expect(await stored(page, BEFORE_KEY)).toBeNull();
+    expect(JSON.parse((await stored(page, ARRIVE_KEY))!)).toEqual(OLD);
+  });
+
+  test('a reload reads the trip as version 4 and keeps the copy of the old one as it was', async ({ page }) => {
+    await openPlanner(page);
+    await expect.poll(() => savedVersion(page)).toBe(4);
+    const copy = await stored(page, ARRIVE_KEY);
+    expect(JSON.parse(copy!)).toEqual(OLD);
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: `Trip: ${TRIP_NAME}` })).toBeVisible();
+    await expect(transportRow(dayColumn(page, DAY1), PLACE.nijo.name)).toHaveAccessibleName(`Transport to ${PLACE.nijo.name}: Taxi, 1 h, 10:30 to 11:30`);
+    await expect(page.getByRole('status').filter({ hasText: /changed to fit/ })).toHaveCount(0);
+    expect(await stored(page, ARRIVE_KEY)).toBe(copy);
+    expect((await savedTrip(page))!.events[EVENT.nijo.id]!.inbound).toEqual(TAXI);
   });
 });

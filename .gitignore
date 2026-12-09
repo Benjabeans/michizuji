@@ -15,3 +15,7 @@ uploads/
 # The one-off import for the Japan sheet names the trip's hotels and restaurants by date.
 # Its generic helpers in scripts/import/ are tracked; this file is local until you decide otherwise.
 scripts/import-sheet.ts
+# The design mock-ups and the plan document show the real trip (hotels by date, travel dates,
+# bookings). Kept on this machine only.
+sketches/
+docs/plan.md

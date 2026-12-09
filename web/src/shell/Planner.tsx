@@ -160,7 +160,7 @@ export function Planner() {
         )}
         {layout !== 'plan' && (
           <div className="map-side min-w-0 flex-1">
-            <MapPane state={state} menu={seat === 'card' ? menu || null : null} floats={seat === 'card'} />
+            <MapPane state={state} menu={seat === 'card' ? menu || null : null} floats={seat === 'card'} besidePlan={layout === 'split'} />
           </div>
         )}
       </div>

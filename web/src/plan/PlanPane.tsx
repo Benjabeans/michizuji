@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Clock3, List, Pencil, Plus } from 'lucide-react';
 import { buildDay, dateParts, datesInRange, nowInZone, ownerKey } from '@shared';
@@ -122,6 +122,27 @@ export function PlanPane({ state, showsMap }: { state: TripState; showsMap: bool
     return () => window.removeEventListener('keydown', onKey);
   }, [ref, step]);
 
+  // How tall the day headings are, for what stays in sight just under them (the timeline's
+  // "Any time" row, plan.css); and how tall all that stays pinned is, so that a block the
+  // keyboard moves to is scrolled clear of it (--plan-pin-h, also plan.css).
+  const head = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = head.current;
+    const box = scroller.current;
+    if (!el || !box) return;
+    const shelf = timed ? box.querySelector<HTMLElement>('.tg-shelf-name') : null;
+    const set = () => {
+      box.style.setProperty('--plan-head-h', `${el.offsetHeight}px`);
+      box.style.setProperty('--plan-pin-h', `${el.offsetHeight + (shelf?.offsetHeight ?? 0)}px`);
+    };
+    set();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(set);
+    watch.observe(el);
+    if (shelf) watch.observe(shelf);
+    return () => watch.disconnect();
+  }, [timed]);
+
   const views = useMemo(() => shown.map((date) => buildDay(state, date)), [state, shown]);
   const stays = useMemo(() => Object.values(state.stays), [state.stays]);
 
@@ -192,7 +213,7 @@ export function PlanPane({ state, showsMap }: { state: TripState; showsMap: bool
         style={pan.colW !== null ? ({ '--pan-base': `${-before * pan.colW}px` } as CSSProperties) : undefined}
         onPointerDown={pan.onPointerDown}
       >
-        <div className="sticky top-0 z-10">
+        <div ref={head} className="sticky top-0 z-10" data-pinned>
           <div className="grid border-b border-rule-strong bg-sunken" style={headColumns}>
             {/* Over the days as they slide past, like the hours under it. */}
             {timed && <div className="relative z-[2] border-r border-rule bg-sunken" aria-hidden />}

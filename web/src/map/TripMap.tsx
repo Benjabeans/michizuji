@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type JSX } from 'react';
-import { AttributionControl, Map as MapLibreMap, NavigationControl, setWorkerUrl } from 'maplibre-gl';
+import { AttributionControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './map.css';
@@ -36,6 +36,8 @@ const OPEN_ZOOM_STEP = 1.5;
 const DEFAULT_CENTER: [number, number] = [137.5, 37.5];
 const DEFAULT_ZOOM = 4.6;
 const REVEAL_MS = 450;
+/** A right-click this many px off a pin is still taken for the pin. */
+const MENU_SLOP = 6;
 const FIT_MAX_MS = 2200;
 
 const noop = () => {};
@@ -128,6 +130,14 @@ export function TripMap(props: TripMapProps): JSX.Element {
     pinsRef.current = new PinLayer(m, {
       onPick: (id) => latest.current.onSelect(id),
       onEscape: () => latest.current.onSelect(null),
+      onCarry: (id, press, pin) => latest.current.onPinCarry?.(id, press, pin) ?? false,
+      onMenu: (ids, at, pin, keys) => {
+        const q = latest.current;
+        const stop = q.stops.find((s) => s.id === ids[0]);
+        if (!q.onMenu || !stop) return false;
+        q.onMenu({ spot: { kind: 'pins', ids, lng: stop.lng, lat: stop.lat }, x: at.x, y: at.y, from: pin, keys });
+        return true;
+      },
       // A block's "+N": frame its stops, so they come apart. When they are already framed
       // (they sit almost on one spot), go closer instead.
       onOpen: (ids) => {
@@ -266,8 +276,31 @@ export function TripMap(props: TripMapProps): JSX.Element {
         return;
       }
       latest.current.onSelect(null);
-      latest.current.onMapClick?.({ lng: e.lngLat.lng, lat: e.lngLat.lat });
+      // A world copy left or right of the first is the same spot: its longitude is brought back to -180..180.
+      const { lng, lat } = e.lngLat.wrap();
+      latest.current.onMapClick?.({ lng, lat });
     });
+    // A right-click, where the map was given something to do with it (MapLibre then keeps the
+    // browser's own menu off the map). On a pin it is the pin's, and the pin says so itself;
+    // a few px off one it is still taken for the pin. On a stretch's line it is the stretch's.
+    // Anywhere else it is that spot on the map.
+    if (p.onMenu) {
+      m.on('contextmenu', (e) => {
+        const q = latest.current;
+        if (!q.onMenu) return;
+        const { clientX: x, clientY: y } = e.originalEvent;
+        const near = pinsRef.current?.near(x, y, MENU_SLOP) ?? null;
+        const stop = near ? q.stops.find((s) => s.id === near.ids[0]) : undefined;
+        if (near && stop) {
+          q.onMenu({ spot: { kind: 'pins', ids: near.ids, lng: stop.lng, lat: stop.lat }, x, y, from: near.pin, keys: false });
+          return;
+        }
+        // Not while the map is still gliding: the lines are moving under the pointer.
+        const stretch = m.isMoving() ? null : (routesRef.current?.hit(e.point.x, e.point.y) ?? null);
+        const { lng, lat } = e.lngLat.wrap();
+        q.onMenu({ spot: stretch ? { kind: 'route', stretch, lng, lat } : { kind: 'map', lng, lat }, x, y, from: null, keys: false });
+      });
+    }
     m.on('move', () => layoutTipRef.current());
     m.on('resize', () => layoutTipRef.current());
 
@@ -337,6 +370,20 @@ export function TripMap(props: TripMapProps): JSX.Element {
   useLayoutEffect(() => {
     if (map) routesRef.current?.sync(lines, paletteFor(theme), lifted ?? null);
   }, [map, lines, theme, lifted]);
+
+  // ---- The spot a menu was opened on, marked for as long as the host says. A picture only.
+  const spotLng = props.spot?.lng;
+  const spotLat = props.spot?.lat;
+  useEffect(() => {
+    if (!map || spotLng === undefined || spotLat === undefined || !isValidLngLat(spotLng, spotLat)) return;
+    const el = document.createElement('div');
+    el.className = 'trip-map__spot';
+    el.setAttribute('aria-hidden', 'true');
+    const marker = new Marker({ element: el, anchor: 'center' }).setLngLat([spotLng, spotLat]).addTo(map);
+    return () => {
+      marker.remove();
+    };
+  }, [map, spotLng, spotLat]);
 
   // ---- Theme: swap the style by diff. Markers are HTML and the camera is not part of the style.
   useEffect(() => {

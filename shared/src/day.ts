@@ -3,6 +3,7 @@
  * is optional on every event. Everything here is derived from trip state, so the order is the
  * same for everyone looking at the same trip and never needs storing.
  */
+import { nameOf } from './face.ts';
 import { distanceKm } from './geo.ts';
 import { compareKeys, keyBetween } from './order.ts';
 import { routeFits } from './route.ts';
@@ -125,9 +126,9 @@ export type DayRow =
   /**
    * Getting from one stop to the next (or to or from the night's stay): the transport saved
    * for that stretch, or the room for one. `hop` is the stretch's index in the day's `hops`.
-   * It sits under the stop it leaves from. When events with no place on the map lie between
-   * the two stops, it sits above the stop it arrives at instead, after them: they come
-   * first, wherever they are. The stretch from the morning's stay sits above the first stop.
+   * It sits above the stop it arrives at, which it belongs to. The stretch to the night's
+   * stay has no stop to arrive at: it sits under the last stop, or after everything when
+   * events with no place on the map come after that stop.
    */
   | { kind: 'transport'; hop: number }
   /** Saved transport that is not between two stops. `loose` is its index in the day's `loose`. */
@@ -148,7 +149,7 @@ export const TRAVEL_MIN_KM = 0.15;
 /** A stretch at least this long is a journey, not a walk between sights. */
 export const JOURNEY_MIN_KM = 10;
 
-/** Who holds a stretch's transport: the stop it leaves from, or the day for the one that leaves the morning's stay. */
+/** Who holds a stretch's transport: the stop it arrives at, or the day for the one that ends at the night's stay. */
 export type HopOwner = { kind: 'event'; id: Id } | { kind: 'day'; date: DateStr };
 
 export function sameOwner(a: HopOwner | null | undefined, b: HopOwner | null | undefined): boolean {
@@ -163,7 +164,7 @@ export function ownerKey(owner: HopOwner): string {
 
 /** The transport an owner holds, if any. */
 export function transportOf(state: TripState, owner: HopOwner): Transport | null {
-  return (owner.kind === 'event' ? state.events[owner.id]?.onward : state.days[owner.date]?.onward) ?? null;
+  return (owner.kind === 'event' ? state.events[owner.id]?.inbound : state.days[owner.date]?.outbound) ?? null;
 }
 
 /**
@@ -178,6 +179,8 @@ export interface DayHop {
   /** The places at the two ends. */
   fromPlace: Id;
   toPlace: Id;
+  /** The event it leaves, which is not the one that holds its transport. Null when it leaves a stay. */
+  fromEvent: Id | null;
   fromName: string;
   toName: string;
   /** Straight-line distance. */
@@ -200,7 +203,10 @@ export interface DayHop {
    */
   leaveAt: Minutes | null;
   arriveBy: Minutes | null;
-  /** A time of day to assume for it when the plan gives neither. */
+  /**
+   * A time of day to assume for it when the plan gives neither. With events that have no
+   * place on the way, never before the stop it leaves is over, nor before they are.
+   */
   around: Minutes;
   /** Which end is the night's stay rather than an event. */
   stay: 'from' | 'to' | 'both' | null;
@@ -233,9 +239,9 @@ export interface DayLoose {
   /**
    * 'arrive': the day has no stay to wake up in, so this is how it gets to its first stop
    * (or, with no stops, to the stay it ends in) from outside the plan: the flight in.
-   * 'leave': nothing follows the stop (or, on a day with no stops and no stay to end in, the
-   * stay it woke up in), so this is how the day leaves it: the flight home. 'none': there is
-   * no stop for it to leave from (its event has no place on the map, or the day has no stops).
+   * 'leave': the day has no stay to end in, so this is how it leaves its last stop (or, with
+   * no stops, the stay it woke up in): the flight home. 'none': there is nowhere for it to
+   * arrive (its event has no place on the map, or the day has neither stops nor stays).
    */
   end: 'arrive' | 'leave' | 'none';
   /** The stop it arrives at or leaves from; '' when there is none. */
@@ -244,7 +250,7 @@ export interface DayLoose {
 
 /** An end of the day's line that lies outside the plan (see DayView.ends). */
 export interface DayEnd {
-  /** Where transport for it is saved: the day, or the last stop. */
+  /** Where transport for it is saved: the first stop for arriving (the day, with no stops), the day for leaving. */
   owner: HopOwner;
   /** The stop or stay it arrives at or leaves from. */
   name: string;
@@ -313,6 +319,11 @@ export const MIN_FREE = 15;
 
 /** The time of day assumed for a stretch when nothing around it has a time. */
 const MIDDAY = 12 * 60;
+/** What a stay with no name, at a place with none, is called, as in its panel. */
+const UNTITLED_STAY = 'Untitled stay';
+
+/** The later of two times, either of which may be unknown. */
+const later = (a: Minutes | null, b: Minutes | null): Minutes | null => (a === null ? b : b === null ? a : Math.max(a, b));
 
 /**
  * The stay whose nights include `date`, when its place is on the map. Of two that overlap, the
@@ -393,7 +404,6 @@ export function buildDay(state: TripState, date: DateStr): DayView {
   interface Point {
     place: Place;
     name: string;
-    owner: HopOwner;
     /** When the plan says this point is left. */
     leaveAt: Minutes | null;
     around: Minutes | null;
@@ -403,32 +413,43 @@ export function buildDay(state: TripState, date: DateStr): DayView {
   const wake = stayOn(state, addDays(date, -1));
   const sleep = stayOn(state, date);
   const dayOwner: HopOwner = { kind: 'day', date };
-  let last: Point | null = wake ? { place: wake.place, name: wake.stay.name || wake.place.name, owner: dayOwner, leaveAt: null, around: null, entry: null } : null;
+  let last: Point | null = wake ? { place: wake.place, name: wake.stay.name || wake.place.name || UNTITLED_STAY, leaveAt: null, around: null, entry: null } : null;
   /** Owners whose transport has a stretch, so the rest can be listed as loose. */
   const placed = new Set<string>();
-  /** Main events with no place met since `last`, and a time of day for the latest of them. */
+  /**
+   * Main events with no place met since `last`: a time of day for the latest of them, and
+   * the latest that any of them is known to go on to.
+   */
   let between = 0;
   let betweenAround: Minutes | null = null;
+  let betweenEnd: Minutes | null = null;
 
   /**
-   * Carries the line on to `to`. The stretch gets a row when it has transport saved or is far
-   * enough to need some: under the event it leaves from; or, leaving the morning's stay or
-   * with placeless events on the way, in `above` (the entry of the event it arrives at; the
-   * day's tail when there is none).
+   * Carries the line on to `to`, which holds the stretch's transport (`owner`). The stretch
+   * gets a row when it has transport saved or is far enough to need some: in `above`, the
+   * entry of the event it arrives at. The one to the night's stay has no such entry: it goes
+   * under the event it leaves, or in the day's tail when that is a stay or placeless events
+   * come after it.
    */
-  const reach = (to: { place: Place; name: string; arriveBy: Minutes | null; around: Minutes | null; stay: boolean }, above: DayEntry | null): void => {
+  const reach = (to: { place: Place; name: string; owner: HopOwner; arriveBy: Minutes | null; around: Minutes | null; stay: boolean }, above: DayEntry | null): void => {
     if (!last) return;
     const km = distanceKm(last.place, to.place);
     const fromStay = last.entry === null;
     const detour = between > 0;
-    const transport = transportOf(state, last.owner);
-    if (transport) placed.add(ownerKey(last.owner));
+    // The time of day assumed for it. With placeless events on the way the plan gives no
+    // time to leave, but it still says what comes first: the stop before runs to its end,
+    // and so do they. The stretch is not taken to start before that.
+    const guess = detour ? (to.around ?? betweenAround ?? last.around) : (last.around ?? to.around);
+    const assumed = detour ? later(guess, later(last.leaveAt, betweenEnd)) : guess;
+    const transport = transportOf(state, to.owner);
+    if (transport) placed.add(ownerKey(to.owner));
     hops.push({
-      owner: last.owner,
+      owner: to.owner,
       from: [last.place.lng!, last.place.lat!],
       to: [to.place.lng!, to.place.lat!],
       fromPlace: last.place.id,
       toPlace: to.place.id,
+      fromEvent: last.entry?.id ?? null,
       fromName: last.name,
       toName: to.name,
       km,
@@ -436,13 +457,17 @@ export function buildDay(state: TripState, date: DateStr): DayView {
       fits: !transport?.route || (transport.route.date === date && routeFits(transport.route, last.place, to.place)),
       leaveAt: detour ? null : last.leaveAt,
       arriveBy: to.arriveBy,
-      around: transport?.start ?? (detour ? (to.around ?? betweenAround ?? last.around) : (last.around ?? to.around)) ?? MIDDAY,
+      around: transport?.start ?? assumed ?? MIDDAY,
       stay: fromStay && to.stay ? 'both' : fromStay ? 'from' : to.stay ? 'to' : null,
     });
     if (!transport && km < TRAVEL_MIN_KM) return;
     const row: DayRow = { kind: 'transport', hop: hops.length - 1 };
+    if (above) {
+      above.rows.push(row);
+      return;
+    }
     const under = detour ? null : last.entry;
-    if (!under) (above?.rows ?? tail).push(row);
+    if (!under) tail.push(row);
     // Free time comes after the transport that eats into it.
     else if (under.rows.at(-1)?.kind === 'free') under.rows.splice(under.rows.length - 1, 0, row);
     else under.rows.push(row);
@@ -450,8 +475,8 @@ export function buildDay(state: TripState, date: DateStr): DayView {
 
   let n = 0;
   let prev: Place | null = null;
-  /** The first and last stops of the day, for transport that arrives from or leaves for somewhere outside the plan. */
-  let first: { entry: DayEntry; name: string } | null = null;
+  /** The first stop of the day, for transport that arrives from somewhere outside the plan. */
+  let first: { owner: HopOwner; name: string } | null = null;
   const entryOf = new Map<string, DayEntry>();
   for (const group of groups) {
     const section: DaySection = { part: group.part, entries: [] };
@@ -466,19 +491,22 @@ export function buildDay(state: TripState, date: DateStr): DayView {
       let stop: number | null = null;
       let km: number | null = null;
       if (place) {
-        const name = place.name || ev.title;
+        const name = nameOf(state, ev);
         stop = ++n;
         if (prev) km = distanceKm(prev, place);
         stops.push({ event: ev, place, n: stop, backup: false });
-        reach({ place, name, arriveBy: ev.start, around: rough(ev), stay: false }, entry);
-        last = { place, name, owner: { kind: 'event', id: ev.id }, leaveAt: endOf(ev), around: rough(ev), entry };
-        first ??= { entry, name };
+        const owner: HopOwner = { kind: 'event', id: ev.id };
+        reach({ place, name, owner, arriveBy: ev.start, around: rough(ev), stay: false }, entry);
+        last = { place, name, leaveAt: endOf(ev), around: rough(ev), entry };
+        first ??= { owner, name };
         prev = place;
         between = 0;
         betweenAround = null;
+        betweenEnd = null;
       } else {
         between += 1;
         betweenAround = rough(ev) ?? betweenAround;
+        betweenEnd = later(betweenEnd, endOf(ev));
       }
       const over = overBefore.get(ev.id);
       if (over) entry.rows.push({ kind: 'over', beforeId: ev.id, ...over });
@@ -493,31 +521,31 @@ export function buildDay(state: TripState, date: DateStr): DayView {
       if (free !== undefined) entry.rows.push({ kind: 'free', afterId: ev.id, minutes: free });
     }
   }
-  if (sleep) reach({ place: sleep.place, name: sleep.stay.name || sleep.place.name, arriveBy: null, around: null, stay: true }, null);
+  const sleepName = sleep ? sleep.stay.name || sleep.place.name || UNTITLED_STAY : '';
+  if (sleep) reach({ place: sleep.place, name: sleepName, owner: dayOwner, arriveBy: null, around: null, stay: true }, null);
 
   // Transport saved where no stretch runs still shows, where it was put.
-  const dayTransport = state.days[date]?.onward;
-  if (dayTransport && !placed.has(ownerKey(dayOwner))) {
-    // No stay to wake up in: it is how the day gets to its first stop, or with no stops at
-    // all, to the stay it ends in (fly in, go to the hotel).
-    const arrive: { entry: DayEntry | null; name: string } | null = wake ? null : (first ?? (sleep ? { entry: null, name: sleep.stay.name || sleep.place.name } : null));
-    // A stay to wake up in and nothing after it: it is how the day leaves that stay.
-    const depart = wake && !first && !sleep ? wake.stay.name || wake.place.name : null;
-    loose.push({ owner: dayOwner, transport: dayTransport, end: arrive ? 'arrive' : depart ? 'leave' : 'none', name: arrive?.name ?? depart ?? '' });
-    const row: DayRow = { kind: 'loose', loose: loose.length - 1 };
-    if (arrive?.entry) arrive.entry.rows.unshift(row);
-    else tail.push(row);
-  }
   for (const it of flat) {
     const ev = it.event;
-    if (!ev.onward || placed.has(ownerKey({ kind: 'event', id: ev.id }))) continue;
-    // Only the last stop of a day with no stay to end in can be left over with a place.
+    if (!ev.inbound || placed.has(ownerKey({ kind: 'event', id: ev.id }))) continue;
+    // Only the first stop of a day with no stay to wake up in can be left over with a place:
+    // it is how the day gets there from outside the plan.
     const place = located(state, ev.placeId);
-    loose.push({ owner: { kind: 'event', id: ev.id }, transport: ev.onward, end: place ? 'leave' : 'none', name: place ? place.name || ev.title : '' });
+    loose.push({ owner: { kind: 'event', id: ev.id }, transport: ev.inbound, end: place ? 'arrive' : 'none', name: place ? nameOf(state, ev) : '' });
+    entryOf.get(ev.id)!.rows.unshift({ kind: 'loose', loose: loose.length - 1 });
+  }
+  const dayTransport = state.days[date]?.outbound;
+  if (dayTransport && !placed.has(ownerKey(dayOwner))) {
+    // A stay to end in and nothing before it: it is how the day gets to that stay from
+    // outside the plan (fly in, go to the hotel). No stay to end in: it is how the day leaves
+    // its last stop, or the stay it woke up in.
+    const lineEnd = last as Point | null;
+    loose.push({ owner: dayOwner, transport: dayTransport, end: sleep ? 'arrive' : lineEnd ? 'leave' : 'none', name: sleep ? sleepName : (lineEnd?.name ?? '') });
     const row: DayRow = { kind: 'loose', loose: loose.length - 1 };
-    const rows = entryOf.get(ev.id)!.rows;
-    if (rows.at(-1)?.kind === 'free') rows.splice(rows.length - 1, 0, row);
-    else rows.push(row);
+    const under = sleep ? null : (lineEnd?.entry ?? null);
+    if (!under) tail.push(row);
+    else if (under.rows.at(-1)?.kind === 'free') under.rows.splice(under.rows.length - 1, 0, row);
+    else under.rows.push(row);
   }
 
   // The same content as one flat list. Transport rows are added to earlier entries as the
@@ -534,10 +562,10 @@ export function buildDay(state: TripState, date: DateStr): DayView {
   const ends: DayView['ends'] = { arrive: null, leave: null };
   const lineEnd = last as Point | null;
   if (!holdsNight(state, addDays(date, -1))) {
-    const name = first?.name ?? (sleep ? sleep.stay.name || sleep.place.name : null);
-    if (name !== null) ends.arrive = { owner: dayOwner, name };
+    if (first) ends.arrive = first;
+    else if (sleep) ends.arrive = { owner: dayOwner, name: sleepName };
   }
-  if (!holdsNight(state, date) && lineEnd) ends.leave = { owner: lineEnd.owner, name: lineEnd.name };
+  if (!holdsNight(state, date) && lineEnd) ends.leave = { owner: dayOwner, name: lineEnd.name };
   return { date, sections, tail, rows, stops, hops, loose, ends, wake, sleep, clashes, count: flat.length };
 }
 

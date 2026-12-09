@@ -115,6 +115,9 @@ export class RouteError extends Error {
   }
 }
 
+/** How late a day's travel is looked for: 06:00 the morning after (transport.ts in shared, which keeps saved transport to it). */
+export { NIGHT_END } from '@shared';
+
 /** The instant a query asks about, as epoch milliseconds. */
 export function queryInstant(query: Pick<RouteQuery, 'date' | 'time' | 'tz'>): number {
   return zonedToEpochMs(query.date, query.time, query.tz);

@@ -21,14 +21,28 @@ export function isLocal(leg: Pick<RouteLeg, 'mode'>, coords: readonly [number, n
   return !(distanceKm({ lat: a[1], lng: a[0] }, { lat: b[1], lng: b[0] }) >= FAR_KM);
 }
 
+const sq = (a: readonly [number, number], b: readonly [number, number]): number => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+
 /**
  * One line per leg, walks and rides apart. A ride is drawn in its railway line's own colour
  * (`paint` when the timetable gives none), knows the stations it runs between, and says
  * whether it stays within a city. `as` says what the lines are part of and how they are drawn.
+ *
+ * `from` is where the route starts, as [lng, lat]. Given it, every leg is drawn the way it is
+ * travelled: each starts where the one before ended, and a path that was saved the other way
+ * round is turned. (The route service gives a walk found by its arrival time backwards, and
+ * the map's arrowheads follow the path.)
  */
-export function legLines(legs: readonly RouteLeg[], paint: string | null = null, as: Partial<MapLine> = {}): MapLine[] {
+export function legLines(legs: readonly RouteLeg[], paint: string | null = null, as: Partial<MapLine> = {}, from?: readonly [number, number]): MapLine[] {
+  let at = from;
   return legs.map((leg): MapLine => {
-    const coords = decodePath(leg.path).map(([lat, lng]): [number, number] => [lng, lat]);
+    let coords = decodePath(leg.path).map(([lat, lng]): [number, number] => [lng, lat]);
+    const first = coords[0];
+    const last = coords[coords.length - 1];
+    if (at && first && last) {
+      if (sq(last, at) < sq(first, at)) coords = coords.reverse();
+      at = coords[coords.length - 1];
+    }
     if (leg.mode === 'walk') return { ...as, kind: 'walk', color: null, coords };
     return { ...as, kind: 'ride', color: leg.color ?? paint, coords, from: leg.from, to: leg.to, local: isLocal(leg, coords) };
   });
@@ -77,9 +91,9 @@ export function dayLines(state: TripState, view: DayView, o: DayLinesOptions): M
       legs = need ? o.found[need.key]?.travel?.legs : undefined;
       suggested = legs !== undefined;
     }
-    if (legs) lines.push(...legLines(legs, o.paint, { ...part, strength: suggested && !chosen ? 'faint' : 'solid' }));
+    if (legs) lines.push(...legLines(legs, o.paint, { ...part, strength: suggested && !chosen ? 'faint' : 'solid' }, hop.from));
     else lines.push({ ...part, kind: 'link', coords: [hop.from, hop.to] });
-    if (o.pointed && sameOwner(o.pointed.owner, hop.owner)) lines.push(...legLines(o.pointed.legs, o.paint, { stretch, strength: 'preview' }));
+    if (o.pointed && sameOwner(o.pointed.owner, hop.owner)) lines.push(...legLines(o.pointed.legs, o.paint, { stretch, strength: 'preview' }, hop.from));
   }
   return lines;
 }

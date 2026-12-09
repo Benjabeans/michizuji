@@ -5,8 +5,8 @@ import { PlaceFinder, type FinderPick } from '../../places/PlaceFinder.tsx';
 import { knownPlace, placeFromHit } from '../../places/pick.ts';
 import { nearOf } from '../../places/near.ts';
 import { patchEvent, placeEvent } from '../../store/actions.ts';
-import { useUi } from '../../store/ui.ts';
 import { Pin, TextButton } from '../../ui/index.ts';
+import { PlaceEdit, placeNameId } from '../settings/PlaceEdit.tsx';
 import { Row } from './bits.tsx';
 import { sameNamePlace } from './parse.ts';
 
@@ -31,16 +31,38 @@ export function WhereFace({ place, stop, paint, backup }: { place: Place; stop: 
 }
 
 /**
- * The place, where it is on the map, and the way to the place's own panel. An event has one
- * place: getting from it to the next one is the transport between them, which has its own
- * block in the plan.
+ * Which place the event is at, and under it that place's own details, edited right here: its
+ * names, address, link and notes, and where it is on the map. A place the trip doesn't have yet
+ * is added here too, by picking it from the map's results, by its name alone, or blank to be
+ * filled in. An event has one place: getting from it to the next one is the transport between
+ * them, which has its own block in the plan.
  */
-export function WhereFields({ state, ev, uid, stop }: { state: TripState; ev: TripEvent; uid: string; stop: number | null }) {
+export function WhereFields({ state, ev, uid, stop, open = true }: { state: TripState; ev: TripEvent; uid: string; stop: number | null; open?: boolean }) {
   const paint = state.trip.categories.find((c) => c.id === ev.categoryId)?.paint;
   const backup = isBackup(state, ev);
   const place = ev.placeId ? state.places[ev.placeId] : undefined;
   const near = useMemo(() => nearOf(state, ev.date), [state, ev.date]);
   const all = useMemo(() => Object.values(state.places), [state.places]);
+
+  /** A place of its own, blank but for a name to type over, with the person started in that name. */
+  const addNew = () => {
+    placeEvent(ev.id, { name: 'New place' });
+    requestAnimationFrame(() => {
+      const field = document.getElementById(placeNameId(uid));
+      if (!(field instanceof HTMLInputElement)) return;
+      field.focus();
+      field.select();
+    });
+  };
+  const pin =
+    stop !== null ? (
+      <>
+        <Pin n={stop} paint={paint} selected />
+        <span className="sr-only">Stop {stop}</span>
+      </>
+    ) : backup ? (
+      <Pin paint={paint} backup />
+    ) : undefined;
 
   const pick = (choice: FinderPick, text: string) => {
     if (choice.kind === 'place') {
@@ -73,41 +95,16 @@ export function WhereFields({ state, ev, uid, stop }: { state: TripState; ev: Tr
           clearLabel="Clear the place"
         />
       </Row>
-      {place && <MapRow place={place} stop={stop} paint={paint} backup={backup} />}
-      {place && (
-        <Row label="This place" last>
-          <TextButton onClick={() => useUi.getState().openPanel({ kind: 'place', id: place.id })}>Rename it or move its pin</TextButton>
-        </Row>
+      {!place && (
+        <p className="pt-1 pb-1 text-[11.5px] leading-[1.35] text-text-2">
+          Type to find it among the trip's places or on the map, or{' '}
+          <TextButton className="align-baseline" onClick={addNew}>
+            add a new place
+          </TextButton>{' '}
+          and fill it in here.
+        </p>
       )}
+      {place && <PlaceEdit state={state} place={place} uid={uid} user={{ kind: 'event', id: ev.id }} lead={pin} open={open} />}
     </>
-  );
-}
-
-/** Its stop number and a Google Maps link, or a way to find a place that has no pin yet. */
-function MapRow({ place, stop, paint, backup = false }: { place: Place; stop: number | null; paint?: Paint; backup?: boolean }) {
-  if (place.lat === null || place.lng === null) {
-    return (
-      <Row label="On the map">
-        <span className="text-text-2">Not on the map yet</span>
-        <TextButton aria-label={`Find ${place.name || 'the place'} on the map`} onClick={() => useUi.getState().openPanel({ kind: 'place', id: place.id })}>
-          Find it
-        </TextButton>
-      </Row>
-    );
-  }
-  const href = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
-  return (
-    <Row label="On the map">
-      {stop !== null && (
-        <>
-          <Pin n={stop} paint={paint} selected />
-          <span className="sr-only">Stop {stop}</span>
-        </>
-      )}
-      {stop === null && backup && <Pin paint={paint} backup />}
-      <a className="link" href={href} target="_blank" rel="noopener">
-        Open<span className="sr-only"> {place.name}</span> in Google Maps
-      </a>
-    </Row>
   );
 }

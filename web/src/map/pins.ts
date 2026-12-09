@@ -26,6 +26,7 @@ interface TileEntry {
   many: number;
   pressed: boolean | null;
   describedBy: string | null;
+  carry: boolean;
 }
 
 /** The hairline from a tile to where one of its stops really is, and the dot there. */
@@ -68,6 +69,23 @@ export interface PinLayerOptions {
   onOpen: (ids: string[]) => void;
   /** The marks were made over: pins joined or came apart, or the stops changed. */
   onArrange?: () => void;
+  /** A pin that can be carried was pressed. True when the press is taken for that: the map does not pan with it. */
+  onCarry?: (id: string, press: PointerEvent, pin: HTMLElement) => boolean;
+  /**
+   * A pin was right-clicked, or the Menu key pressed on it: the stops it stands for, and where
+   * in the window a menu for them opens. True when a menu is shown: the browser's is then left out.
+   */
+  onMenu?: (ids: string[], at: { x: number; y: number }, pin: HTMLElement, keys: boolean) => boolean;
+}
+
+/**
+ * Where a menu asked for on a pin opens: at the pointer. Asked for with the keyboard there is
+ * no pointer in it (browsers put that event wherever they like), so it opens under the pin.
+ */
+function menuPoint(e: MouseEvent, pin: HTMLElement): { x: number; y: number } {
+  const box = pin.getBoundingClientRect();
+  const over = e.clientX >= box.left - 2 && e.clientX <= box.right + 2 && e.clientY >= box.top - 2 && e.clientY <= box.bottom + 2;
+  return over ? { x: e.clientX, y: e.clientY } : { x: box.left + box.width / 2, y: box.bottom };
 }
 
 /** Where a stop's mark is and how much room it takes, for what floats beside it. */
@@ -246,7 +264,7 @@ export class PinLayer {
       button.className = 'trip-map__pin';
       button.dataset.pinId = tile.ids[0]!;
       el.appendChild(button);
-      return { el: button, ids: tile.ids, label: '', text: '', state: '', strip: '', many: 0, pressed: null, describedBy: null };
+      return { el: button, ids: tile.ids, label: '', text: '', state: '', strip: '', many: 0, pressed: null, describedBy: null, carry: false };
     });
     let more: HTMLButtonElement | null = null;
     if (mark.more) {
@@ -296,8 +314,19 @@ export class PinLayer {
     const entry: MarkEntry = { mark, marker, el, block, lng, lat, tiles, more, moreHolds: false, leads, drawn: null, pointed: -1, focused: -1, z: -1, label: '' };
 
     let down: { x: number; y: number } | null = null;
+    /** The press now down is carrying a pin off the map. */
+    let carried = false;
     el.addEventListener('pointerdown', (e) => {
       down = { x: e.clientX, y: e.clientY };
+      carried = false;
+      const button = e.target instanceof Element ? e.target.closest<HTMLElement>('.trip-map__pin') : null;
+      const tile = button ? tiles.find((t) => t.el === button) : undefined;
+      if (button && tile?.carry && this.opts.onCarry) carried = this.opts.onCarry(tile.ids[0]!, e, button);
+    });
+    // The map pans from a press anywhere on it, a pin included: it hears the press as it
+    // passes up from here. Not one that is carrying the pin away.
+    el.addEventListener('mousedown', (e) => {
+      if (carried) e.stopPropagation();
     });
     el.addEventListener('click', (e) => {
       // Keep the map from treating this as a click on the bare map.
@@ -311,7 +340,28 @@ export class PinLayer {
     });
     // A double click on a pin selects it; it should not also zoom the map.
     el.addEventListener('dblclick', (e) => e.stopPropagation());
+    // A right-click on a pin is about the pin, not the spot of map under it.
+    el.addEventListener('contextmenu', (e) => {
+      const button = e.target instanceof Element ? e.target.closest<HTMLElement>('.trip-map__pin') : null;
+      if (!button) return;
+      const ids = button === more ? entry.mark.more?.ids : tiles.find((t) => t.el === button)?.ids;
+      if (!ids || ids.length === 0 || !this.opts.onMenu?.(ids.slice(), menuPoint(e, button), button, false)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    });
     el.addEventListener('keydown', (e) => {
+      // The Menu key, or Shift+F10, on a pin asks for its menu. Not every system turns those
+      // into a right-click of its own (macOS has neither), so the pin does.
+      if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+        const button = e.target instanceof Element ? e.target.closest<HTMLElement>('.trip-map__pin') : null;
+        const ids = button === more ? entry.mark.more?.ids : tiles.find((t) => t.el === button)?.ids;
+        if (!button || !ids || ids.length === 0) return;
+        const box = button.getBoundingClientRect();
+        if (!this.opts.onMenu?.(ids.slice(), { x: box.left + box.width / 2, y: box.bottom }, button, true)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       if (e.key !== 'Escape' || !(e.target instanceof Element) || e.target.getAttribute('aria-pressed') !== 'true') return;
       e.stopPropagation();
       this.opts.onEscape();
@@ -344,6 +394,27 @@ export class PinLayer {
       });
     }
     return entry;
+  }
+
+  /**
+   * The pin nearest a point in the window, when one is within `slop` px of it: a right-click
+   * that just misses a pin is meant for the pin.
+   */
+  near(x: number, y: number, slop: number): { ids: string[]; pin: HTMLElement } | null {
+    let found: { ids: string[]; pin: HTMLElement } | null = null;
+    let least = slop;
+    for (const entry of this.marks.values()) {
+      const buttons: [HTMLElement, readonly string[]][] = entry.tiles.map((t) => [t.el, t.ids]);
+      if (entry.more && entry.mark.more) buttons.push([entry.more, entry.mark.more.ids]);
+      for (const [pin, ids] of buttons) {
+        const box = pin.getBoundingClientRect();
+        const off = Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
+        if (off > least) continue;
+        least = off;
+        found = { ids: ids.slice(), pin };
+      }
+    }
+    return found;
   }
 
   /** Show where the stops of the pin being pointed at are (the pin with the keyboard's focus, when none is). */
@@ -391,6 +462,12 @@ export class PinLayer {
         tile.text = text;
         button.textContent = text;
         button.dataset.digits = String(text.length);
+      }
+      // Only a pin that is one stop can be carried: a tile of several is no one thing to pick up.
+      const carry = stops.length === 1 && first.carry === true;
+      if (tile.carry !== carry) {
+        tile.carry = carry;
+        button.toggleAttribute('data-carry', carry);
       }
       // A stop and its backup in one pin look like the stop.
       const state = stops.some((s) => s.state === 'placed') ? 'placed' : first.state;

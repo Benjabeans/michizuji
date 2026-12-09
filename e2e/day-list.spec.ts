@@ -1,5 +1,5 @@
-import { DAY1, DAY2, DAY3, DAY4, NAME, TITLE } from './fixture.ts';
-import { backupRow, dayColumn, dayHeader, eventRow, openPlanner, part, rowTitles, showDay, startAdding, stubMapSearch } from './helpers.ts';
+import { DAY1, DAY2, DAY3, DAY4, EVENT, NAME, TITLE, tripFile } from './fixture.ts';
+import { backupRow, dayColumn, dayHeader, eventRow, openPlanner, part, rowTitles, savedTrip, showDay, startAdding, stubMapSearch } from './helpers.ts';
 import { expect, test } from './test.ts';
 
 // The plan alone, with the menu's column beside it: three of the four days fit at once.
@@ -52,7 +52,7 @@ test('the trip shows each day in order, under its parts', async ({ page }) => {
   await expect(rowTitles(part(day4, 'Midday'))).toHaveText([TITLE.depart]);
 });
 
-test('a time range and words typed into the add box make a fixed-time block in the part its time falls in', async ({ page }) => {
+test('a time range and words typed into the add box make a block in the part its time falls in, its time a flexible one', async ({ page }) => {
   const day1 = dayColumn(page, DAY1);
   const field = await startAdding(day1, 'Add Meal');
   await field.fill('18:30-20:00 Dinner');
@@ -63,12 +63,17 @@ test('a time range and words typed into the add box make a fixed-time block in t
   const evening = part(day1, 'Evening');
   await expect(rowTitles(evening)).toHaveText([TITLE.pontocho, 'Dinner']);
   const added = eventRow(evening, 'Dinner');
-  await expect(added).toHaveAccessibleName('Dinner, Meal, at 18:30');
+  // A time typed for something new is a guide until it is said to be fixed.
+  await expect(added).toHaveAccessibleName('Dinner, Meal, around 18:30');
+  await expect(added).toHaveAttribute('data-flexible', 'true');
   await expect(added).toContainText('20:00');
   await expect(added).toHaveAttribute('aria-pressed', 'true');
   // The field stays open and empty, ready for the next line.
   await expect(field).toHaveValue('');
   await expect(field).toBeFocused();
+  await expect
+    .poll(async () => Object.values((await savedTrip(page))!.events).find((ev) => ev.date === DAY1 && ev.title === 'Dinner'))
+    .toMatchObject({ start: 18 * 60 + 30, end: 20 * 60, partId: null, flexible: true });
 });
 
 test('words alone typed into the add box make a block with no place under "Any time"', async ({ page }) => {
@@ -104,4 +109,24 @@ test('Escape closes the add box without adding what was typed', async ({ page })
   await expect(add).not.toHaveAttribute('aria-pressed');
   await expect(eventRow(page, 'Half-typed idea')).toHaveCount(0);
   await expect(rowTitles(day1)).toHaveCount(3);
+});
+
+test.describe('with dinner, which has no place, at a set time after the castle', () => {
+  test.use({
+    trip: (() => {
+      const file = tripFile();
+      const s = file.state;
+      s.events[EVENT.pontocho.id] = { ...EVENT.pontocho, partId: null, start: 18 * 60, end: 20 * 60 };
+      // A taxi back to the stay after dinner, saved on the day.
+      s.days[DAY1] = { date: DAY1, label: 'Arrival', notes: '', outbound: { kind: 'own', title: 'Taxi', start: null, end: null, estMin: 30, route: null, cost: null, booking: { status: 'none', dueAt: null, ref: '', party: null, note: '' }, notes: '' } };
+      return file;
+    })(),
+  });
+
+  test('the time between the castle and dinner is all free: the way back to the stay is taken after dinner', async ({ page }) => {
+    const day1 = dayColumn(page, DAY1);
+    await expect(eventRow(day1, NAME.pontocho)).toBeVisible();
+    await expect(day1.getByText('2 h free')).toBeVisible();
+    await expect(day1.getByText('1 h 30 free')).toHaveCount(0);
+  });
 });

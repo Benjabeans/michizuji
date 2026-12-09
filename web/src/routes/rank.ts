@@ -6,6 +6,7 @@
  */
 import { decodePath, pathKm } from '@shared';
 import type { RouteLeg } from '@shared';
+import { NIGHT_END } from './types.ts';
 import type { RouteOption, RouteQuery } from './types.ts';
 
 /** How many options the finder shows at once. */
@@ -37,14 +38,23 @@ function beats(b: RouteOption, a: RouteOption): boolean {
 }
 
 /**
- * The options worth showing, best first: those that leave on the event's own day, without
- * repeats or options another one beats outright. Leaving at a time, the earliest arrival comes
+ * A search that asks to leave late in the evening or after midnight also takes what leaves
+ * within this long of the time asked about. Anything later is the next morning's first train.
+ */
+export const NIGHT_SLACK = 180;
+
+/**
+ * The options worth showing, best first: those that leave on the event's own day (or, asked
+ * to leave near or after midnight, soon after the time asked about; asked to arrive by a time
+ * after midnight, before it), without repeats or options another one beats outright, and
+ * never after the night is over (`NIGHT_END`). Leaving at a time, the earliest arrival comes
  * first; arriving by a time, the latest departure does. Odd options go to the end.
  */
-export function rankOptions(options: readonly RouteOption[], query: Pick<RouteQuery, 'arriveBy'>): RankedOption[] {
+export function rankOptions(options: readonly RouteOption[], query: Pick<RouteQuery, 'arriveBy'> & Partial<Pick<RouteQuery, 'time'>>): RankedOption[] {
   const seen = new Set<string>();
+  const lastStart = query.time === undefined ? 1440 : Math.min(NIGHT_END, Math.max(1440, query.arriveBy ? query.time + 1 : query.time + NIGHT_SLACK));
   const onDay = options.filter((o) => {
-    if (!(o.start >= 0 && o.start < 1440 && o.end >= o.start)) return false;
+    if (!(o.start >= 0 && o.start < lastStart && o.end >= o.start)) return false;
     const k = key(o);
     if (seen.has(k)) return false;
     seen.add(k);
@@ -63,7 +73,16 @@ export function rankOptions(options: readonly RouteOption[], query: Pick<RouteQu
 export function laterQuery(query: RouteQuery, shown: readonly Pick<RouteOption, 'start' | 'end'>[]): RouteQuery | null {
   if (shown.length === 0) return null;
   const time = Math.max(...shown.map((o) => o.start)) + 1;
-  return time < 1440 ? { ...query, time, arriveBy: false } : null;
+  return time < NIGHT_END ? { ...query, time, arriveBy: false } : null;
+}
+
+/**
+ * A time typed over the one a search asks about. Where the search is for the night after the
+ * day (its stop ran past midnight), a small hour typed there stays in that night: 00:30 is
+ * half past midnight after the stop, not before the day began.
+ */
+export function typedTime(typed: number, was: number): number {
+  return was >= 1440 && typed + 1440 < NIGHT_END ? typed + 1440 : typed;
 }
 
 /** The time to ask about next, to see options before the ones showing: arriving a minute before the first arrival. */

@@ -47,7 +47,8 @@ function PlaceSheet({ state, place, onClose }: { state: TripState; place: Place;
     >
       <SectionHeading>Place</SectionHeading>
       <AttrRow label="Name" labelFor={ids.name}>
-        <BoundText id={ids.name} value={place.name} onValue={(v) => edit({ name: v }, 'name')} {...name.bind} className="w-56" />
+        {/* A place that has no name yet (one just put on the map) opens ready to be given one. */}
+        <BoundText id={ids.name} value={place.name} onValue={(v) => edit({ name: v }, 'name')} {...name.bind} autoFocus={place.name === ''} className="w-56" />
       </AttrRow>
       {name.blank && (
         <Line tone="error" id={name.errorId}>

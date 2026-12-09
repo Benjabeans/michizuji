@@ -11,10 +11,10 @@ import { tidyTransport } from './transport.ts';
 import type { Category, DateStr, Day, DayPart, Id, Place, Stay, Transport, Trip, TripEvent, TripState } from './types.ts';
 
 export type TripPatch = Partial<Pick<Trip, 'name' | 'tz' | 'startDate' | 'endDate' | 'currency' | 'usesParts'>>;
-/** `onward: null` takes the transport away. */
-export type DayPatch = Partial<Pick<Day, 'label' | 'notes'>> & { onward?: Transport | null };
+/** `outbound: null` takes the transport away. */
+export type DayPatch = Partial<Pick<Day, 'label' | 'notes'>> & { outbound?: Transport | null };
 /** `flexible: false` makes the start a fixed one again. */
-export type EventPatch = Partial<Omit<TripEvent, 'id' | 'onward' | 'flexible'>> & { onward?: Transport | null; flexible?: boolean };
+export type EventPatch = Partial<Omit<TripEvent, 'id' | 'inbound' | 'flexible'>> & { inbound?: Transport | null; flexible?: boolean };
 export type PlacePatch = Partial<Omit<Place, 'id'>>;
 export type StayPatch = Partial<Omit<Stay, 'id'>>;
 
@@ -75,11 +75,11 @@ function tidyEvent(state: TripState, ev: TripEvent): TripEvent {
   if (main && state.events[main]!.date !== out.date) set({ date: state.events[main]!.date });
   // "No transport" is the field left out, so asking to remove one that isn't there changes
   // nothing. A backup is not on the day's line, so it has none.
-  if ('onward' in out) {
-    const onward = out.onward == null || main ? null : tidyTransport(out.onward);
-    if (onward) set({ onward });
+  if ('inbound' in out) {
+    const inbound = out.inbound == null || main ? null : tidyTransport(out.inbound);
+    if (inbound) set({ inbound });
     else {
-      const { onward: _none, ...rest } = out;
+      const { inbound: _none, ...rest } = out;
       out = rest;
     }
   }
@@ -87,19 +87,19 @@ function tidyEvent(state: TripState, ev: TripEvent): TripEvent {
 }
 
 /**
- * An event with the patch laid over it. A patch's `onward: null` means "none", which the
+ * An event with the patch laid over it. A patch's `inbound: null` means "none", which the
  * event writes by leaving the field out. Transport that is not well-formed is not taken, so
  * a bad patch can't wipe out what is saved.
  */
 function patched(prev: TripEvent, patch: EventPatch): TripEvent {
-  const { onward: asked, flexible, ...rest } = patch;
+  const { inbound: asked, flexible, ...rest } = patch;
   // Anything but true is "fixed", which tidyEvent writes by leaving the field out.
   const next = { ...prev, ...rest, ...(flexible === undefined ? null : { flexible }), id: prev.id } as TripEvent;
   if (asked === undefined) return next;
-  const onward = asked === null ? null : tidyTransport(asked);
-  if (onward) return { ...next, onward };
+  const inbound = asked === null ? null : tidyTransport(asked);
+  if (inbound) return { ...next, inbound };
   if (asked !== null) return next;
-  const { onward: _none, ...bare } = next;
+  const { inbound: _none, ...bare } = next;
   return bare;
 }
 
@@ -160,12 +160,12 @@ export function applyOp(state: TripState, op: Op): TripState {
 
     case 'day.patch': {
       const prev = state.days[op.date] ?? { date: op.date, label: '', notes: '' };
-      const { onward: asked, ...text } = op.patch;
+      const { outbound: asked, ...text } = op.patch;
       // Transport that is not well-formed is not taken: what is saved stays.
-      const onward = asked === undefined ? prev.onward : asked === null ? null : (tidyTransport(asked) ?? prev.onward);
-      const day: Day = { date: op.date, label: text.label ?? prev.label, notes: text.notes ?? prev.notes, ...(onward ? { onward } : null) };
+      const outbound = asked === undefined ? prev.outbound : asked === null ? null : (tidyTransport(asked) ?? prev.outbound);
+      const day: Day = { date: op.date, label: text.label ?? prev.label, notes: text.notes ?? prev.notes, ...(outbound ? { outbound } : null) };
       // A day with nothing to say needs no entry.
-      if (!day.label && !day.notes && !day.onward) {
+      if (!day.label && !day.notes && !day.outbound) {
         return state.days[op.date] ? { ...state, days: without(state.days, op.date) } : state;
       }
       return sameJson(day, state.days[op.date]) ? state : { ...state, days: { ...state.days, [op.date]: day } };
@@ -188,7 +188,7 @@ export function applyOp(state: TripState, op: Op): TripState {
       let events = without(state.events, op.id);
       // Its first backup is the likely replacement. It takes the slot in the day (and the time,
       // when it has none of its own), and any other backups stay on as its backups. It also
-      // takes the transport onward: that says how the day leaves this slot, whoever fills it.
+      // takes the transport to it: that says how the day gets to this slot, whoever fills it.
       const backups = Object.values(events)
         .filter((ev) => ev.backupOf === op.id)
         .sort((a, b) => (a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : a.id < b.id ? -1 : 1));
@@ -207,7 +207,7 @@ export function applyOp(state: TripState, op: Op): TripState {
             estMin: takesTime && heir.estMin === null ? gone.estMin : heir.estMin,
             // With the time comes whether it is a fixed one.
             ...(takesTime && gone.flexible ? { flexible: true as const } : null),
-            ...(gone.onward ? { onward: gone.onward } : null),
+            ...(gone.inbound ? { inbound: gone.inbound } : null),
           },
         };
         for (const ev of backups.slice(1)) events = { ...events, [ev.id]: { ...ev, backupOf: heir.id } };
@@ -231,10 +231,10 @@ export function applyOp(state: TripState, op: Op): TripState {
         estMin: takesTime && backup.estMin === null ? main.estMin : backup.estMin,
         // With the time comes whether it is a fixed one.
         ...(takesTime && main.flexible ? { flexible: true as const } : null),
-        // The transport onward stays with the slot in the day, not with the event that held it.
-        ...(main.onward ? { onward: main.onward } : null),
+        // The transport to it stays with the slot in the day, not with the event that held it.
+        ...(main.inbound ? { inbound: main.inbound } : null),
       };
-      const { onward: _moved, ...rest } = main;
+      const { inbound: _moved, ...rest } = main;
       const demoted: TripEvent = { ...rest, backupOf: backup.id, pos: backup.pos };
       let events = { ...state.events, [promoted.id]: promoted, [demoted.id]: demoted };
       for (const ev of Object.values(state.events)) {

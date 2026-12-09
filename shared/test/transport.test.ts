@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ownTransport, tidyTransport, transportEnd, transportLength } from '../src/transport.ts';
+import { NIGHT_END, ownTransport, tidyTransport, transportEnd, transportLength } from '../src/transport.ts';
 import { NO_BOOKING } from '../src/types.ts';
 import type { Transport } from '../src/types.ts';
 import { validateState } from '../src/validate.ts';
@@ -74,15 +74,18 @@ describe('tidyTransport', () => {
     [{ start: 1380, end: 1530 }, { start: 1380, end: 1530 }],
     [{ start: 1439, end: 4320 }, { start: 1439, end: 4320 }],
     [{ start: 600, end: 4321 }, { start: 600, end: null }],
-    // A start inside the day.
-    [{ start: 1440, end: 1500 }, { start: null, end: null }],
+    // A start inside the day, or in the night after it until six in the morning (the way back from a late stop).
+    [{ start: 1440, end: 1500 }, { start: 1440, end: 1500 }],
+    [{ start: NIGHT_END - 1, end: NIGHT_END + 20 }, { start: NIGHT_END - 1, end: NIGHT_END + 20 }],
+    [{ start: NIGHT_END, end: NIGHT_END + 20 }, { start: null, end: null }],
     [{ start: -1, end: 30 }, { start: null, end: null }],
     [{ start: 600, end: -5 }, { start: 600, end: null }],
     // Whole minutes, rounded before the end is compared with the start (the range is checked first).
     [{ start: 600.4, end: 630.6 }, { start: 600, end: 631 }],
     [{ start: 1438.6 }, { start: 1439, end: null }],
-    [{ start: 1439.4 }, { start: 1439, end: null }],
-    [{ start: 1439.6 }, { start: null, end: null }],
+    [{ start: NIGHT_END - 1.4 }, { start: NIGHT_END - 1, end: null }],
+    [{ start: NIGHT_END - 0.6 }, { start: NIGHT_END - 1, end: null }],
+    [{ start: NIGHT_END - 0.4 }, { start: null, end: null }],
     [{ start: 600, end: 600.4 }, { start: 600, end: null }],
     // Not numbers.
     [{ start: '600', end: 630 }, { start: null, end: null }],
@@ -204,7 +207,7 @@ describe('ownTransport', () => {
     const taxi: Transport = ownTransport('Taxi');
     expect(taxi).toEqual(transport({ title: 'Taxi' }));
     expect(JSON.stringify(tidyTransport(taxi))).toBe(JSON.stringify(taxi));
-    expect(validateState(stateWith([ev('a', { date: DAY, onward: taxi })]))).toEqual([]);
+    expect(validateState(stateWith([ev('a', { date: DAY, inbound: taxi })]))).toEqual([]);
   });
 
   it('gives a new object each time', () => {

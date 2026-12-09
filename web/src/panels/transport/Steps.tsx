@@ -15,7 +15,7 @@ import { rideLabel, rideName } from '../../routes/names.ts';
 import { timetable } from '../../routes/providers.ts';
 import type { Stepped } from '../../routes/swap.ts';
 import type { StopRef, Train } from '../../routes/timetable.ts';
-import { RouteError } from '../../routes/types.ts';
+import { NIGHT_END, RouteError } from '../../routes/types.ts';
 import type { LegDetail, StopTime } from '../../routes/types.ts';
 import { TextButton } from '../../ui/index.ts';
 
@@ -117,7 +117,7 @@ function Ride({
     const mine = new AbortController();
     request.current = mine;
     setTrains({ state: 'loading' });
-    timetable.trainsBetween({ from, to, date, time: Math.min(1439, Math.max(0, time)), arriveBy, tz }, mine.signal).then(
+    timetable.trainsBetween({ from, to, date, time: Math.min(NIGHT_END - 1, Math.max(0, time)), arriveBy, tz }, mine.signal).then(
       (value) => !mine.signal.aborted && setTrains({ state: 'done', value }),
       (err: unknown) => !mine.signal.aborted && setTrains({ state: 'error', message: failure(err) }),
     );

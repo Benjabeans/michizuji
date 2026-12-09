@@ -32,10 +32,10 @@ export function RouteFace({ way, clock }: { way: Way; clock: Clock }) {
       </span>
     </>
   );
-  const late = way.late > 0 && (
+  const late = (way.late > 0 || way.early > 0) && (
     <span className="sb-wide">
       <span className="tag" data-kind="warning">
-        Arrives {formatDuration(way.late)} late
+        {way.late > 0 ? `Arrives ${formatDuration(way.late)} late` : `Leaves ${formatDuration(way.early)} early`}
       </span>
     </span>
   );

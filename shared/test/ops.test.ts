@@ -270,13 +270,14 @@ describe('places and stays', () => {
   it('removes a place from the events and stays that used it, and nothing else', () => {
     const p = place('p', 35, 139);
     const q = place('q', 35.1, 139.1);
-    const onward = transport({ route: route(p, q), start: 595, end: 630 });
-    let s = stateWith([ev('a', { pos: 'c', placeId: 'p', onward }), ev('b', { pos: 'd', placeId: 'q' })], [p, q]);
+    // The way from q to p, kept on a, the stop it arrives at.
+    const inbound = transport({ route: route(q, p), start: 595, end: 630 });
+    let s = stateWith([ev('b', { pos: 'c', placeId: 'q' }), ev('a', { pos: 'd', placeId: 'p', inbound })], [p, q]);
     s = applyOp(s, { t: 'stay.put', stay: stay('s', { placeId: 'p' }) });
     s = applyOp(s, { t: 'place.delete', id: 'p' });
     expect(s.places.p).toBeUndefined();
-    // The transport onward, route and all, stays with the event: it says how the day leaves this slot.
-    expect(s.events.a).toEqual(ev('a', { pos: 'c', placeId: null, onward }));
+    // The transport to it, route and all, stays with the event: it says how the day gets to this slot.
+    expect(s.events.a).toEqual(ev('a', { pos: 'd', placeId: null, inbound }));
     expect(s.events.b?.placeId).toBe('q');
     expect(s.stays.s?.placeId).toBeNull();
     expect(validateState(s)).toEqual([]);
@@ -288,128 +289,138 @@ describe('places and stays', () => {
   });
 });
 
-describe('transport onward from an event', () => {
+describe('transport to an event', () => {
   const taxi = (over: Partial<Transport> = {}) => transport({ title: 'Taxi', start: 600, end: 630, ...over });
 
   it('is saved by a patch, tidied, kept through other edits and removed with null', () => {
-    let s = applyOp(stateWith([ev('a')]), { t: 'event.patch', id: 'a', patch: { onward: { ...taxi({ end: 590 }), extra: 1 } as Transport } });
-    expect(s.events.a?.onward).toEqual(taxi({ end: null }));
-    expect(Object.keys(s.events.a!.onward!)).not.toContain('extra');
+    let s = applyOp(stateWith([ev('a')]), { t: 'event.patch', id: 'a', patch: { inbound: { ...taxi({ end: 590 }), extra: 1 } as Transport } });
+    expect(s.events.a?.inbound).toEqual(taxi({ end: null }));
+    expect(Object.keys(s.events.a!.inbound!)).not.toContain('extra');
     s = applyOp(s, { t: 'event.patch', id: 'a', patch: { title: 'Museum', start: 540 } });
-    expect(s.events.a?.onward).toEqual(taxi({ end: null }));
+    expect(s.events.a?.inbound).toEqual(taxi({ end: null }));
     expect(validateState(s)).toEqual([]);
-    s = applyOp(s, { t: 'event.patch', id: 'a', patch: { onward: null } });
+    s = applyOp(s, { t: 'event.patch', id: 'a', patch: { inbound: null } });
     // None is the field left out, not null.
-    expect('onward' in s.events.a!).toBe(false);
+    expect('inbound' in s.events.a!).toBe(false);
     expect(s.events.a).toEqual(ev('a', { title: 'Museum', start: 540 }));
     expect(validateState(s)).toEqual([]);
   });
 
   it('replaces what was saved before', () => {
-    let s = stateWith([ev('a', { onward: taxi() })]);
-    s = applyOp(s, { t: 'event.patch', id: 'a', patch: { onward: transport({ title: 'Bus', estMin: 20 }) } });
-    expect(s.events.a?.onward).toEqual(transport({ title: 'Bus', estMin: 20 }));
+    let s = stateWith([ev('a', { inbound: taxi() })]);
+    s = applyOp(s, { t: 'event.patch', id: 'a', patch: { inbound: transport({ title: 'Bus', estMin: 20 }) } });
+    expect(s.events.a?.inbound).toEqual(transport({ title: 'Bus', estMin: 20 }));
   });
 
   it('is saved by a put, tidied, and left out when the put has none', () => {
-    let s = applyOp(emptyState(), { t: 'event.put', event: ev('a', { onward: { ...taxi(), start: 1440 } }) });
-    expect(s.events.a?.onward).toEqual(taxi({ start: null, end: null }));
+    let s = applyOp(emptyState(), { t: 'event.put', event: ev('a', { inbound: { ...taxi(), start: 1800 } }) });
+    expect(s.events.a?.inbound).toEqual(taxi({ start: null, end: null }));
     s = applyOp(s, { t: 'event.put', event: ev('a') });
-    expect('onward' in s.events.a!).toBe(false);
-    s = applyOp(s, { t: 'event.put', event: ev('a', { onward: undefined }) });
-    expect('onward' in s.events.a!).toBe(false);
-    s = applyOp(s, { t: 'event.put', event: ev('a', { onward: null as never }) });
-    expect('onward' in s.events.a!).toBe(false);
+    expect('inbound' in s.events.a!).toBe(false);
+    s = applyOp(s, { t: 'event.put', event: ev('a', { inbound: undefined }) });
+    expect('inbound' in s.events.a!).toBe(false);
+    s = applyOp(s, { t: 'event.put', event: ev('a', { inbound: null as never }) });
+    expect('inbound' in s.events.a!).toBe(false);
   });
 
   it('saves nothing the checker would turn down', () => {
-    const put = applyOp(emptyState(), { t: 'event.put', event: ev('a', { onward: taxi({ estMin: 0.4 }) }) });
+    const put = applyOp(emptyState(), { t: 'event.put', event: ev('a', { inbound: taxi({ estMin: 0.4 }) }) });
     expect(validateState(put)).toEqual([]);
-    const onDay = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { onward: taxi({ estMin: 0.4 }) } });
+    const onDay = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { outbound: taxi({ estMin: 0.4 }) } });
     expect(validateState(onDay)).toEqual([]);
   });
 
   it('is not saved when it is not one', () => {
     const s = stateWith([ev('a')]);
-    for (const onward of [{ ...taxi(), kind: 'bus' }, { ...taxi(), kind: 'route' }, 'Taxi', 42, {}]) {
-      expect(applyOp(s, { t: 'event.patch', id: 'a', patch: { onward: onward as never } })).toBe(s);
-      const put = applyOp(emptyState(), { t: 'event.put', event: ev('a', { onward: onward as never }) });
-      expect('onward' in put.events.a!).toBe(false);
+    for (const inbound of [{ ...taxi(), kind: 'bus' }, { ...taxi(), kind: 'route' }, 'Taxi', 42, {}]) {
+      expect(applyOp(s, { t: 'event.patch', id: 'a', patch: { inbound: inbound as never } })).toBe(s);
+      const put = applyOp(emptyState(), { t: 'event.put', event: ev('a', { inbound: inbound as never }) });
+      expect('inbound' in put.events.a!).toBe(false);
+    }
+  });
+
+  it('keeps what is saved when a patch brings transport that is not well-formed', () => {
+    const saved = stateWith([ev('a', { inbound: taxi() })]);
+    for (const bad of [{ ...taxi(), kind: 'bus' }, 'Taxi', 42, {}]) {
+      expect(applyOp(saved, { t: 'event.patch', id: 'a', patch: { inbound: bad as never } })).toBe(saved);
+      // Other fields in the same patch still go in.
+      const titled = applyOp(saved, { t: 'event.patch', id: 'a', patch: { title: 'Museum', inbound: bad as never } });
+      expect(titled.events.a).toEqual(ev('a', { title: 'Museum', inbound: taxi() }));
     }
   });
 
   it('changes nothing when asked to remove none, or to save the same again', () => {
     const none = stateWith([ev('a')]);
-    expect(applyOp(none, { t: 'event.patch', id: 'a', patch: { onward: null } })).toBe(none);
-    const saved = applyOp(none, { t: 'event.patch', id: 'a', patch: { onward: taxi() } });
+    expect(applyOp(none, { t: 'event.patch', id: 'a', patch: { inbound: null } })).toBe(none);
+    const saved = applyOp(none, { t: 'event.patch', id: 'a', patch: { inbound: taxi() } });
     expect(saved).not.toBe(none);
-    expect(applyOp(saved, { t: 'event.patch', id: 'a', patch: { onward: structuredClone(taxi()) } })).toBe(saved);
+    expect(applyOp(saved, { t: 'event.patch', id: 'a', patch: { inbound: structuredClone(taxi()) } })).toBe(saved);
     // The same transport written in another order is the same transport.
     const { kind, ...rest } = taxi();
-    expect(applyOp(saved, { t: 'event.patch', id: 'a', patch: { onward: { ...rest, kind } } })).toBe(saved);
+    expect(applyOp(saved, { t: 'event.patch', id: 'a', patch: { inbound: { ...rest, kind } } })).toBe(saved);
     // An edit that leaves it out keeps it.
     expect(applyOp(saved, { t: 'event.patch', id: 'a', patch: { title: 'a' } })).toBe(saved);
   });
 
   it('is never kept on a backup', () => {
-    const base = () => stateWith([ev('main', { pos: 'c', onward: taxi() }), ev('alt', { pos: 'd', backupOf: 'main' })]);
-    const put = applyOp(base(), { t: 'event.put', event: ev('alt2', { pos: 'e', backupOf: 'main', onward: taxi() }) });
+    const base = () => stateWith([ev('main', { pos: 'c', inbound: taxi() }), ev('alt', { pos: 'd', backupOf: 'main' })]);
+    const put = applyOp(base(), { t: 'event.put', event: ev('alt2', { pos: 'e', backupOf: 'main', inbound: taxi() }) });
     expect(put.events.alt2?.backupOf).toBe('main');
-    expect('onward' in put.events.alt2!).toBe(false);
+    expect('inbound' in put.events.alt2!).toBe(false);
     const s = base();
-    expect(applyOp(s, { t: 'event.patch', id: 'alt', patch: { onward: taxi() } })).toBe(s);
+    expect(applyOp(s, { t: 'event.patch', id: 'alt', patch: { inbound: taxi() } })).toBe(s);
     // A main event that becomes a backup leaves its transport behind.
     const demoted = applyOp(base(), { t: 'event.patch', id: 'main', patch: { backupOf: 'other' } });
-    expect('onward' in demoted.events.main!).toBe(true);
+    expect('inbound' in demoted.events.main!).toBe(true);
     const withOther = applyOp(base(), { t: 'event.put', event: ev('other', { pos: 'f' }) });
     const backedUp = applyOp(withOther, { t: 'event.patch', id: 'main', patch: { backupOf: 'other' } });
     expect(backedUp.events.main?.backupOf).toBe('other');
-    expect('onward' in backedUp.events.main!).toBe(false);
+    expect('inbound' in backedUp.events.main!).toBe(false);
     expect(validateState(backedUp)).toEqual([]);
   });
 
   it('is kept by an event whose backup link points at nothing, which is then no backup', () => {
-    const s = applyOp(emptyState(), { t: 'event.put', event: ev('a', { backupOf: 'gone', onward: taxi() }) });
-    expect(s.events.a).toMatchObject({ backupOf: null, onward: taxi() });
+    const s = applyOp(emptyState(), { t: 'event.put', event: ev('a', { backupOf: 'gone', inbound: taxi() }) });
+    expect(s.events.a).toMatchObject({ backupOf: null, inbound: taxi() });
   });
 
   it('goes with the slot when a backup is promoted', () => {
     let s = stateWith([
-      ev('main', { pos: 'c', start: 1020, end: 1170, onward: taxi() }),
+      ev('main', { pos: 'c', start: 1020, end: 1170, inbound: taxi() }),
       ev('alt', { pos: 'd', backupOf: 'main' }),
       ev('alt2', { pos: 'e', backupOf: 'main' }),
     ]);
     s = applyOp(s, { t: 'event.promote', id: 'alt' });
-    expect(s.events.alt).toMatchObject({ backupOf: null, onward: taxi() });
+    expect(s.events.alt).toMatchObject({ backupOf: null, inbound: taxi() });
     expect(s.events.main?.backupOf).toBe('alt');
-    expect('onward' in s.events.main!).toBe(false);
-    expect('onward' in s.events.alt2!).toBe(false);
+    expect('inbound' in s.events.main!).toBe(false);
+    expect('inbound' in s.events.alt2!).toBe(false);
     expect(validateState(s)).toEqual([]);
     // And back again.
     s = applyOp(s, { t: 'event.promote', id: 'main' });
-    expect(s.events.main).toMatchObject({ backupOf: null, onward: taxi() });
-    expect('onward' in s.events.alt!).toBe(false);
+    expect(s.events.main).toMatchObject({ backupOf: null, inbound: taxi() });
+    expect('inbound' in s.events.alt!).toBe(false);
   });
 
   it('is not made up when a backup takes a slot that had none', () => {
     let s = stateWith([ev('main', { pos: 'c' }), ev('alt', { pos: 'd', backupOf: 'main' })]);
     s = applyOp(s, { t: 'event.promote', id: 'alt' });
-    expect('onward' in s.events.alt!).toBe(false);
-    expect('onward' in s.events.main!).toBe(false);
+    expect('inbound' in s.events.alt!).toBe(false);
+    expect('inbound' in s.events.main!).toBe(false);
     s = applyOp(s, { t: 'event.delete', id: 'alt' });
-    expect('onward' in s.events.main!).toBe(false);
+    expect('inbound' in s.events.main!).toBe(false);
   });
 
   it('goes to the backup that takes the slot when its event is deleted', () => {
     let s = stateWith([
-      ev('main', { pos: 'c', onward: taxi() }),
+      ev('main', { pos: 'c', inbound: taxi() }),
       ev('alt', { pos: 'd', backupOf: 'main' }),
       ev('alt2', { pos: 'e', backupOf: 'main' }),
     ]);
     s = applyOp(s, { t: 'event.delete', id: 'main' });
-    expect(s.events.alt).toMatchObject({ backupOf: null, pos: 'c', onward: taxi() });
+    expect(s.events.alt).toMatchObject({ backupOf: null, pos: 'c', inbound: taxi() });
     expect(s.events.alt2?.backupOf).toBe('alt');
-    expect('onward' in s.events.alt2!).toBe(false);
+    expect('inbound' in s.events.alt2!).toBe(false);
     expect(validateState(s)).toEqual([]);
     // With no backup to take the slot, it goes with its event.
     s = applyOp(s, { t: 'event.delete', id: 'alt2' });
@@ -418,14 +429,14 @@ describe('transport onward from an event', () => {
   });
 
   it('never changes the state it was given', () => {
-    const before = stateWith([ev('main', { pos: 'c', onward: taxi() }), ev('alt', { pos: 'd', backupOf: 'main' })]);
-    before.days[DAY] = day({ onward: taxi() });
+    const before = stateWith([ev('main', { pos: 'c', inbound: taxi() }), ev('alt', { pos: 'd', backupOf: 'main' })]);
+    before.days[DAY] = day({ outbound: taxi() });
     const copy = structuredClone(before);
     applyOps(before, [
-      { t: 'event.patch', id: 'main', patch: { onward: null } },
+      { t: 'event.patch', id: 'main', patch: { inbound: null } },
       { t: 'event.promote', id: 'alt' },
       { t: 'event.delete', id: 'alt' },
-      { t: 'day.patch', date: DAY, patch: { onward: null } },
+      { t: 'day.patch', date: DAY, patch: { outbound: null } },
     ]);
     applyOp(before, { t: 'event.promote', id: 'alt' });
     applyOp(before, { t: 'event.delete', id: 'main' });
@@ -433,55 +444,63 @@ describe('transport onward from an event', () => {
   });
 });
 
-describe('transport onward from a day', () => {
+describe("transport to the night's stay, held by the day", () => {
   const taxi = () => transport({ title: 'Taxi', estMin: 20 });
 
   it('is saved on a day, tidied, and keeps the day entry by itself', () => {
-    let s = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { onward: { ...taxi(), extra: true } as Transport } });
-    expect(s.days[DAY]).toEqual(day({ onward: taxi() }));
-    expect(Object.keys(s.days[DAY]!.onward!)).not.toContain('extra');
+    let s = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { outbound: { ...taxi(), extra: true } as Transport } });
+    expect(s.days[DAY]).toEqual(day({ outbound: taxi() }));
+    expect(Object.keys(s.days[DAY]!.outbound!)).not.toContain('extra');
     s = applyOp(s, { t: 'day.patch', date: DAY, patch: { label: 'Kyoto' } });
-    expect(s.days[DAY]).toEqual(day({ label: 'Kyoto', onward: taxi() }));
+    expect(s.days[DAY]).toEqual(day({ label: 'Kyoto', outbound: taxi() }));
     s = applyOp(s, { t: 'day.patch', date: DAY, patch: { label: '' } });
-    expect(s.days[DAY]).toEqual(day({ onward: taxi() }));
+    expect(s.days[DAY]).toEqual(day({ outbound: taxi() }));
     expect(validateState(s)).toEqual([]);
     // Taking it away leaves a day with nothing to say, which needs no entry.
-    s = applyOp(s, { t: 'day.patch', date: DAY, patch: { onward: null } });
+    s = applyOp(s, { t: 'day.patch', date: DAY, patch: { outbound: null } });
     expect(s.days[DAY]).toBeUndefined();
   });
 
   it('takes only the transport away from a day that says something else', () => {
-    let s = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { notes: 'Rain', onward: taxi() } });
-    s = applyOp(s, { t: 'day.patch', date: DAY, patch: { onward: null } });
+    let s = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { notes: 'Rain', outbound: taxi() } });
+    s = applyOp(s, { t: 'day.patch', date: DAY, patch: { outbound: null } });
     expect(s.days[DAY]).toEqual({ date: DAY, label: '', notes: 'Rain' });
-    expect('onward' in s.days[DAY]!).toBe(false);
+    expect('outbound' in s.days[DAY]!).toBe(false);
   });
 
   it('is not saved when it is not one', () => {
     const s = emptyState();
-    expect(applyOp(s, { t: 'day.patch', date: DAY, patch: { onward: { kind: 'route', route: null } as never } })).toBe(s);
-    const labelled = applyOp(s, { t: 'day.patch', date: DAY, patch: { label: 'Kyoto', onward: 'Taxi' as never } });
+    expect(applyOp(s, { t: 'day.patch', date: DAY, patch: { outbound: { kind: 'route', route: null } as never } })).toBe(s);
+    const labelled = applyOp(s, { t: 'day.patch', date: DAY, patch: { label: 'Kyoto', outbound: 'Taxi' as never } });
     expect(labelled.days[DAY]).toEqual(day({ label: 'Kyoto' }));
-    expect('onward' in labelled.days[DAY]!).toBe(false);
+    expect('outbound' in labelled.days[DAY]!).toBe(false);
+  });
+
+  it('keeps what is saved when a patch brings transport that is not well-formed', () => {
+    const saved = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { outbound: taxi() } });
+    for (const bad of [{ kind: 'route', route: null }, 'Taxi', 42, {}]) {
+      expect(applyOp(saved, { t: 'day.patch', date: DAY, patch: { outbound: bad as never } })).toBe(saved);
+      expect(applyOp(saved, { t: 'day.patch', date: DAY, patch: { label: 'Kyoto', outbound: bad as never } }).days[DAY]).toEqual(day({ label: 'Kyoto', outbound: taxi() }));
+    }
   });
 
   it('changes nothing when asked to remove none, or to save the same again', () => {
     const s: TripState = emptyState();
-    expect(applyOp(s, { t: 'day.patch', date: DAY, patch: { onward: null } })).toBe(s);
+    expect(applyOp(s, { t: 'day.patch', date: DAY, patch: { outbound: null } })).toBe(s);
     expect(applyOp(s, { t: 'day.patch', date: DAY, patch: {} })).toBe(s);
-    const saved = applyOp(s, { t: 'day.patch', date: DAY, patch: { onward: taxi() } });
-    expect(applyOp(saved, { t: 'day.patch', date: DAY, patch: { onward: structuredClone(taxi()) } })).toBe(saved);
+    const saved = applyOp(s, { t: 'day.patch', date: DAY, patch: { outbound: taxi() } });
+    expect(applyOp(saved, { t: 'day.patch', date: DAY, patch: { outbound: structuredClone(taxi()) } })).toBe(saved);
     expect(applyOp(saved, { t: 'day.patch', date: DAY, patch: { label: '' } })).toBe(saved);
-    expect(applyOp(saved, { t: 'day.patch', date: DAY, patch: { onward: undefined } })).toBe(saved);
+    expect(applyOp(saved, { t: 'day.patch', date: DAY, patch: { outbound: undefined } })).toBe(saved);
     const labelled = applyOp(s, { t: 'day.patch', date: DAY, patch: { label: 'Kyoto' } });
-    expect(applyOp(labelled, { t: 'day.patch', date: DAY, patch: { onward: null } })).toBe(labelled);
+    expect(applyOp(labelled, { t: 'day.patch', date: DAY, patch: { outbound: null } })).toBe(labelled);
   });
 
   it("is the day's own, not another day's", () => {
-    let s = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { onward: taxi() } });
+    let s = applyOp(emptyState(), { t: 'day.patch', date: DAY, patch: { outbound: taxi() } });
     s = applyOp(s, { t: 'day.patch', date: '2030-05-03', patch: { label: 'Next' } });
     expect(s.days['2030-05-03']).toEqual(day({ label: 'Next' }, '2030-05-03'));
-    expect(s.days[DAY]?.onward).toEqual(taxi());
+    expect(s.days[DAY]?.outbound).toEqual(taxi());
   });
 });
 

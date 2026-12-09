@@ -28,7 +28,7 @@ const kept: Transport = {
 
 describe('savedWay', () => {
   it('reads a kept route by its legs and its own times', () => {
-    expect(savedWay(kept)).toEqual({ legs, title: '', start: 634, end: 663, length: 29, rough: false, late: 0 });
+    expect(savedWay(kept)).toEqual({ legs, title: '', start: 634, end: 663, length: 29, rough: false, late: 0, early: 0 });
   });
 
   it('reads transport typed by hand by its words, with a rough length when it has no end', () => {
@@ -42,7 +42,7 @@ describe('suggestedWay', () => {
   const travel = { start: 634, end: 663, transfers: 0, legs };
 
   it('gives the times found, and how late it gets in after the next stop starts', () => {
-    expect(suggestedWay(travel, { rough: false, arriveBy: false }, 840)).toMatchObject({ start: 634, end: 663, length: 29, rough: false, late: 0 });
+    expect(suggestedWay(travel, { rough: false, arriveBy: false }, 840)).toMatchObject({ start: 634, end: 663, length: 29, rough: false, late: 0, early: 0 });
     expect(suggestedWay(travel, { rough: false, arriveBy: false }, 650)).toMatchObject({ late: 13 });
   });
 
@@ -50,8 +50,20 @@ describe('suggestedWay', () => {
     expect(suggestedWay(travel, { rough: false, arriveBy: true }, 650).late).toBe(0);
   });
 
+  it('says how long before the stop before is over it has to leave, when it was asked to arrive', () => {
+    expect(suggestedWay(travel, { rough: false, arriveBy: true }, 663, 650)).toMatchObject({ start: 634, end: 663, late: 0, early: 16 });
+    expect(suggestedWay(travel, { rough: false, arriveBy: true }, 663, 634).early).toBe(0);
+    expect(suggestedWay(travel, { rough: false, arriveBy: true }, 663, 600).early).toBe(0);
+    // Nothing to leave by.
+    expect(suggestedWay(travel, { rough: false, arriveBy: true }, 663, null).early).toBe(0);
+    expect(suggestedWay(travel, { rough: false, arriveBy: true }, 663).early).toBe(0);
+    // Asked to leave when the stop before ends, it never leaves early.
+    expect(suggestedWay(travel, { rough: false, arriveBy: false }, 663, 650).early).toBe(0);
+  });
+
   it('gives only the length when the plan has no time at either end', () => {
-    expect(suggestedWay(travel, { rough: true, arriveBy: false }, null)).toMatchObject({ start: null, end: null, length: 29, rough: true, late: 0 });
+    expect(suggestedWay(travel, { rough: true, arriveBy: false }, null)).toMatchObject({ start: null, end: null, length: 29, rough: true, late: 0, early: 0 });
+    expect(suggestedWay(travel, { rough: true, arriveBy: true }, 650, 650)).toMatchObject({ late: 0, early: 0 });
   });
 });
 

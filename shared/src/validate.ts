@@ -1,7 +1,14 @@
 /**
  * Checks that a trip holds together: dates are real, references point at things that exist,
  * times and order keys are in range. Returns one human-readable line per problem, or an empty
- * list when the state is sound. Used on imported data and before loading a saved trip.
+ * list when the state is sound. Used on a trip file before it is opened.
+ *
+ * Whatever the app itself can save must pass, so a file it wrote always opens again unchanged:
+ * a check here is only for what the app never writes. Two things it does write, and so are not
+ * problems: events sharing an order key on a day (keys are made within each part of the day,
+ * see keyAtIndex in day.ts, and the order breaks ties by id), and events, stays and day notes
+ * outside the trip's dates (they are kept when the dates are narrowed, and show again when the
+ * dates cover them).
  */
 import { faceFrom } from './face.ts';
 import { isOrderKey } from './order.ts';
@@ -25,7 +32,7 @@ function isInt(n: unknown): n is number {
 }
 
 /** True when two plain values hold the same things, whatever order their fields are written in. */
-function sameJson(a: unknown, b: unknown): boolean {
+export function sameJson(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
@@ -46,9 +53,7 @@ export function validateState(state: TripState): string[] {
   const endOk = isRealDate(trip.endDate);
   if (!startOk) say(`trip start date "${trip.startDate}" is not a real date`);
   if (!endOk) say(`trip end date "${trip.endDate}" is not a real date`);
-  const datesOk = startOk && endOk && trip.startDate <= trip.endDate;
-  if (startOk && endOk && !datesOk) say(`trip ends (${trip.endDate}) before it starts (${trip.startDate})`);
-  const inTrip = (d: string): boolean => !datesOk || (d >= trip.startDate && d <= trip.endDate);
+  if (startOk && endOk && trip.startDate > trip.endDate) say(`trip ends (${trip.endDate}) before it starts (${trip.startDate})`);
 
   // Parts
   const partIds = new Set<string>();
@@ -71,8 +76,7 @@ export function validateState(state: TripState): string[] {
   for (const [key, day] of Object.entries(state.days)) {
     if (day.date !== key) say(`day stored under ${key} says its date is ${day.date}`);
     if (!isRealDate(key)) say(`day "${key}" is not a real date`);
-    else if (!inTrip(key)) say(`day ${key} is outside the trip (${trip.startDate} to ${trip.endDate})`);
-    if (day.onward !== undefined && !sameJson(tidyTransport(day.onward), day.onward)) say(`day ${key} has transport from its stay that is not well-formed`);
+    if (day.outbound !== undefined && !sameJson(tidyTransport(day.outbound), day.outbound)) say(`day ${key} has transport to its stay that is not well-formed`);
   }
 
   // Places
@@ -97,12 +101,10 @@ export function validateState(state: TripState): string[] {
     const called = faceFrom(e, place, category).title;
     return called ? `event "${called}" (${key})` : `event ${key}`;
   };
-  const keysByDay = new Map<string, Map<string, string>>();
   for (const [key, e] of Object.entries(events)) {
     const name = eventName(e, key);
     if (e.id !== key) say(`${name} is stored under ${key} but its id is ${e.id}`);
     if (!isRealDate(e.date)) say(`${name} has date "${e.date}", not a real date`);
-    else if (!inTrip(e.date)) say(`${name} is on ${e.date}, outside the trip (${trip.startDate} to ${trip.endDate})`);
 
     if (e.categoryId !== null && !categoryIds.has(e.categoryId)) say(`${name} has category "${e.categoryId}", which does not exist`);
     if (e.partId !== null && !partIds.has(e.partId)) say(`${name} is under part "${e.partId}", which does not exist`);
@@ -124,17 +126,10 @@ export function validateState(state: TripState): string[] {
     if (e.flexible !== undefined && e.flexible !== true) say(`${name} has flexible set to ${JSON.stringify(e.flexible)}; a fixed start leaves it out`);
     else if (e.flexible && e.start === null) say(`${name} is marked flexible but has no start`);
 
-    if (e.onward !== undefined && !sameJson(tidyTransport(e.onward), e.onward)) say(`${name} has transport onward that is not well-formed`);
-    if (e.onward !== undefined && e.backupOf !== null) say(`${name} is a backup but has transport onward`);
+    if (e.inbound !== undefined && !sameJson(tidyTransport(e.inbound), e.inbound)) say(`${name} has transport to it that is not well-formed`);
+    if (e.inbound !== undefined && e.backupOf !== null) say(`${name} is a backup but has transport to it`);
 
     if (!isOrderKey(e.pos)) say(`${name} has position "${e.pos}", not a valid order key`);
-    else {
-      const seen = keysByDay.get(e.date) ?? new Map<string, string>();
-      const other = seen.get(e.pos);
-      if (other) say(`${name} has the same position "${e.pos}" as ${other} on ${e.date}`);
-      seen.set(e.pos, key);
-      keysByDay.set(e.date, seen);
-    }
   }
 
   // Stays
@@ -143,7 +138,6 @@ export function validateState(state: TripState): string[] {
     if (s.id !== key) say(`${name} is stored under ${key} but its id is ${s.id}`);
     if (!isInt(s.nights) || s.nights < 1) say(`${name} has ${s.nights} nights; it needs at least 1`);
     if (!isRealDate(s.checkIn)) say(`${name} checks in on "${s.checkIn}", not a real date`);
-    else if (!inTrip(s.checkIn)) say(`${name} checks in on ${s.checkIn}, outside the trip (${trip.startDate} to ${trip.endDate})`);
     if (s.placeId !== null && !state.places[s.placeId]) say(`${name} points at place "${s.placeId}", which does not exist`);
   }
 

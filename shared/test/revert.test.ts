@@ -48,9 +48,10 @@ describe('revertOps', () => {
 
   it('brings a deleted place back to the events and stays that used it', () => {
     const p = place('p', 35, 135);
-    const onward = transport({ route: route(p, place('q', 35.1, 135.1)) });
+    // The way to b, at p, from somewhere else.
+    const inbound = transport({ route: route(place('q', 35.1, 135.1), p) });
     const start: TripState = {
-      ...stateWith([ev('a', { pos: 'c', placeId: 'p' }), ev('b', { pos: 'd', placeId: 'p', onward })], [p]),
+      ...stateWith([ev('a', { pos: 'c', placeId: 'p' }), ev('b', { pos: 'd', placeId: 'p', inbound })], [p]),
       stays: { s: stay('s', { placeId: 'p' }) },
     };
     const s = takeBack(start, { t: 'place.delete', id: 'p' }, [{ t: 'event.patch', id: 'a', patch: { title: 'Later' } }]);
@@ -102,54 +103,57 @@ describe('revertOps on transport', () => {
 
   it('takes back transport saved on an event, keeping later edits to its other fields', () => {
     const start = stateWith([ev('a')]);
-    const s = takeBack(start, { t: 'event.patch', id: 'a', patch: { onward: taxi } }, [{ t: 'event.patch', id: 'a', patch: { title: 'Later' } }]);
-    expect('onward' in s.events.a!).toBe(false);
+    const s = takeBack(start, { t: 'event.patch', id: 'a', patch: { inbound: taxi } }, [{ t: 'event.patch', id: 'a', patch: { title: 'Later' } }]);
+    expect('inbound' in s.events.a!).toBe(false);
     expect(s.events.a?.title).toBe('Later');
   });
 
   it("brings back an event's transport that was removed or changed", () => {
-    const start = stateWith([ev('a', { onward: taxi })]);
-    const removed = takeBack(start, { t: 'event.patch', id: 'a', patch: { onward: null } }, [{ t: 'event.patch', id: 'a', patch: { title: 'Later' } }]);
+    const start = stateWith([ev('a', { inbound: taxi })]);
+    const removed = takeBack(start, { t: 'event.patch', id: 'a', patch: { inbound: null } }, [{ t: 'event.patch', id: 'a', patch: { title: 'Later' } }]);
     expect(removed.events.a).toEqual({ ...start.events.a, title: 'Later' });
-    expect(takeBack(start, { t: 'event.patch', id: 'a', patch: { onward: bus } }).events.a?.onward).toEqual(taxi);
+    expect(takeBack(start, { t: 'event.patch', id: 'a', patch: { inbound: bus } }).events.a?.inbound).toEqual(taxi);
   });
 
   it('takes back only the transport when the same change also edited something else', () => {
     const start = stateWith([ev('a', { title: 'Museum' })]);
-    const s = takeBack(start, { t: 'event.patch', id: 'a', patch: { title: 'Gallery', onward: taxi } }, [{ t: 'event.patch', id: 'a', patch: { notes: 'Since' } }]);
+    const s = takeBack(start, { t: 'event.patch', id: 'a', patch: { title: 'Gallery', inbound: taxi } }, [{ t: 'event.patch', id: 'a', patch: { notes: 'Since' } }]);
     expect(s.events.a).toEqual(ev('a', { title: 'Museum', notes: 'Since' }));
   });
 
   it('brings back a deleted event with its transport, and takes it off the backup that inherited it', () => {
-    const start = stateWith([ev('main', { pos: 'c', onward: taxi }), ev('alt', { pos: 'd', backupOf: 'main' })]);
+    const start = stateWith([ev('main', { pos: 'c', inbound: taxi }), ev('alt', { pos: 'd', backupOf: 'main' })]);
     const s = takeBack(start, { t: 'event.delete', id: 'main' });
     expect(s.events.main).toEqual(start.events.main);
     expect(s.events.alt).toEqual(start.events.alt);
-    expect('onward' in s.events.alt!).toBe(false);
+    expect('inbound' in s.events.alt!).toBe(false);
   });
 
   it('puts the transport back on the old main when a promotion is taken back', () => {
-    const start = stateWith([ev('main', { pos: 'c', start: 600, onward: taxi }), ev('alt', { pos: 'd', backupOf: 'main' })]);
+    const start = stateWith([ev('main', { pos: 'c', start: 600, inbound: taxi }), ev('alt', { pos: 'd', backupOf: 'main' })]);
     const s = takeBack(start, { t: 'event.promote', id: 'alt' });
     expect(s.events).toEqual(start.events);
   });
 
   it('makes the old backup a backup again when a promotion is taken back, whatever order the events are stored in', () => {
-    const start = stateWith([ev('alt', { pos: 'd', backupOf: 'main' }), ev('main', { pos: 'c', start: 600, onward: taxi })]);
+    const start = stateWith([ev('alt', { pos: 'd', backupOf: 'main' }), ev('main', { pos: 'c', start: 600, inbound: taxi })]);
     const s = takeBack(start, { t: 'event.promote', id: 'alt' });
     expect(s.events.alt?.backupOf).toBe('main');
     expect(s.events).toEqual(start.events);
   });
 
-  it('takes back transport saved on a day', () => {
+  it("takes back transport to the night's stay, saved on a day", () => {
     const start = stateWith([]);
-    expect(takeBack(start, { t: 'day.patch', date: DAY, patch: { onward: taxi } }).days[DAY]).toBeUndefined();
+    expect(takeBack(start, { t: 'day.patch', date: DAY, patch: { outbound: taxi } }).days[DAY]).toBeUndefined();
   });
 
   it("brings back a day's transport that was removed or changed", () => {
     const start = stateWith([]);
-    start.days[DAY] = day({ label: 'Kyoto', onward: taxi });
-    expect(takeBack(start, { t: 'day.patch', date: DAY, patch: { onward: null } }).days[DAY]).toEqual(start.days[DAY]);
-    expect(takeBack(start, { t: 'day.patch', date: DAY, patch: { onward: bus } }).days[DAY]).toEqual(start.days[DAY]);
+    start.days[DAY] = day({ label: 'Kyoto', outbound: taxi });
+    expect(takeBack(start, { t: 'day.patch', date: DAY, patch: { outbound: null } }).days[DAY]).toEqual(start.days[DAY]);
+    expect(takeBack(start, { t: 'day.patch', date: DAY, patch: { outbound: bus } }).days[DAY]).toEqual(start.days[DAY]);
+    // A later edit to the day's other fields stays.
+    const relabelled = takeBack(start, { t: 'day.patch', date: DAY, patch: { outbound: null } }, [{ t: 'day.patch', date: DAY, patch: { label: 'Nara' } }]);
+    expect(relabelled.days[DAY]).toEqual(day({ label: 'Nara', outbound: taxi }));
   });
 });

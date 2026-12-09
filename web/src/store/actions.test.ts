@@ -1,7 +1,33 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_CATEGORIES, DEFAULT_PARTS, groupItems } from '@shared';
+import { DEFAULT_CATEGORIES, DEFAULT_PARTS, NO_BOOKING, groupItems, ownTransport } from '@shared';
 import type { TripState } from '@shared';
-import { addBackup, addBlock, addEvent, deleteEvent, moveEvent, moveOffClock, moveToDay, moveToTime, nudgeTime, patchEvent, placeEvent, schedulePlace, setFlexible, setTimes, setWhen, useBackup, addPlace } from './actions.ts';
+import {
+  addBackup,
+  addBlock,
+  addEvent,
+  addStay,
+  deleteEvent,
+  dropBlankPlace,
+  duplicateEvent,
+  moveEvent,
+  moveOffClock,
+  moveToDay,
+  moveToTime,
+  nameNewPlace,
+  nudgeTime,
+  patchBooking,
+  patchEvent,
+  patchPlace,
+  placeEvent,
+  placeStay,
+  schedulePlace,
+  setFlexible,
+  setTimes,
+  setTransport,
+  setWhen,
+  useBackup,
+  addPlace,
+} from './actions.ts';
 import { setNotifySink } from './notify.ts';
 import type { Note } from './notify.ts';
 import { useTrip } from './trip.ts';
@@ -38,7 +64,7 @@ const titles = (date: string, part: string | null) => groupItems(state(), date, 
 let said: Note[] = [];
 
 beforeEach(() => {
-  useTrip.getState().open({ version: 3, state: blank() });
+  useTrip.getState().open({ version: 4, state: blank() });
   said = [];
   setNotifySink((note) => said.push(note));
 });
@@ -92,7 +118,7 @@ describe('adding a block typed into a day', () => {
   });
 
   it('adds a block with no category to a trip that has none', () => {
-    useTrip.getState().open({ version: 3, state: { ...blank(), trip: { ...blank().trip, categories: [] } } });
+    useTrip.getState().open({ version: 4, state: { ...blank(), trip: { ...blank().trip, categories: [] } } });
     const id = addEvent({ date: DAY });
     expect(state().events[id]!.categoryId).toBeNull();
   });
@@ -118,6 +144,27 @@ describe('setWhen', () => {
     setWhen(id, { kind: 'fixed', start: 540, end: null });
     // 'ten' was filed straight after 'eight' when it was added, so 'open' is last.
     expect(titles(DAY, 'morning')).toEqual(['eight', 'nine', 'ten', 'open']);
+  });
+
+  it('makes a first time a flexible one, and leaves a time that is changed as it was', () => {
+    const open = addEvent({ date: DAY, partId: 'morning', title: 'open' });
+    setWhen(open, { kind: 'fixed', start: 600, end: 660 });
+    expect(state().events[open]).toMatchObject({ start: 600, end: 660, flexible: true });
+    // A flexible time that is changed stays flexible...
+    setWhen(open, { kind: 'fixed', start: 630, end: 690 });
+    expect(state().events[open]).toMatchObject({ start: 630, flexible: true });
+    // ...and a fixed one stays fixed.
+    const fixed = addEvent({ date: DAY, start: 540, title: 'fixed' });
+    setWhen(fixed, { kind: 'fixed', start: 570, end: null });
+    expect(state().events[fixed]?.start).toBe(570);
+    expect('flexible' in state().events[fixed]!).toBe(false);
+    // With no time there is nothing to be flexible about, and the next time is a first one again.
+    setWhen(open, { kind: 'part', partId: 'evening' });
+    expect('flexible' in state().events[open]!).toBe(false);
+    setWhen(open, { kind: 'fixed', start: 1080, end: null });
+    expect(state().events[open]).toMatchObject({ start: 1080, flexible: true });
+    setWhen(open, { kind: 'open' });
+    expect('flexible' in state().events[open]!).toBe(false);
   });
 });
 
@@ -373,6 +420,31 @@ describe('backups, places and undo', () => {
     expect(state().events[id]).toBeDefined();
   });
 
+  it('duplicates an event straight after it, without its booking or the way there', () => {
+    const a = addEvent({ date: DAY, partId: 'morning', title: 'a' });
+    const b = addEvent({ date: DAY, partId: 'morning', title: 'b' });
+    setTransport({ kind: 'event', id: a }, ownTransport('Taxi'));
+    patchBooking(a, { status: 'booked', ref: 'X1' });
+    const copy = duplicateEvent(a)!;
+    expect(ids(DAY, 'morning')).toEqual([a, copy, b]);
+    expect(state().events[copy]).toMatchObject({ title: 'a', partId: 'morning', booking: NO_BOOKING });
+    // The way to the copy is from the original, at the same place: nothing to carry over.
+    expect('inbound' in state().events[copy]!).toBe(false);
+    expect(state().events[a]).toMatchObject({ inbound: { title: 'Taxi' }, booking: { status: 'booked', ref: 'X1' } });
+    expect(useUi.getState().panel).toEqual({ kind: 'event', id: copy });
+  });
+
+  it('puts a stay at a new place as one step', () => {
+    const id = addStay(DAY);
+    const placeId = placeStay(id, { name: 'Harbour Inn', lat: 35.01, lng: 139.01, located: 'search' });
+    expect(state().stays[id]!.placeId).toBe(placeId);
+    expect(state().places[placeId]).toMatchObject({ name: 'Harbour Inn', lat: 35.01, lng: 139.01, located: 'search' });
+    expect(useTrip.getState().past.at(-1)?.label).toBe('Edit stay');
+    useTrip.getState().undo();
+    expect(state().stays[id]!.placeId).toBeNull();
+    expect(state().places[placeId]).toBeUndefined();
+  });
+
   it('closes the panel of a deleted event and can bring the event back', () => {
     const id = addEvent({ date: DAY, title: 'gone' });
     deleteEvent(id);
@@ -383,3 +455,173 @@ describe('backups, places and undo', () => {
     expect(state().events[id]?.title).toBe('gone');
   });
 });
+
+describe('dropBlankPlace: a place put on the map and left as it came', () => {
+  const spot = { lat: 35.01, lng: 135.77, located: 'manual' as const };
+
+  it('goes, with its menu and its pin-setting, and one message whose Undo brings it back', () => {
+    const id = addPlace({ name: '', ...spot });
+    useUi.getState().openPanel({ kind: 'place', id });
+    useUi.getState().setPinFor(id);
+    expect(dropBlankPlace(id)).toBe(true);
+    expect(state().places[id]).toBeUndefined();
+    expect(useUi.getState()).toMatchObject({ panel: null, pinFor: null });
+    expect(said).toHaveLength(1);
+    expect(said[0]).toMatchObject({ text: 'The new place had no name, so it was not kept.', action: { label: 'Undo' } });
+    said[0]!.action!.run();
+    expect(state().places[id]).toMatchObject({ name: '', ...spot });
+  });
+
+  it('counts a name of spaces as no name', () => {
+    const id = addPlace({ name: '  \t ', ...spot });
+    expect(dropBlankPlace(id)).toBe(true);
+    expect(state().places[id]).toBeUndefined();
+  });
+
+  it('brings it back with Undo after other changes too, and keeps those', () => {
+    const id = addPlace({ name: '', ...spot });
+    dropBlankPlace(id);
+    const later = addEvent({ date: DAY, title: 'later' });
+    said[0]!.action!.run();
+    expect(state().places[id]).toMatchObject({ name: '' });
+    expect(state().events[later]?.title).toBe('later');
+    expect(useTrip.getState().past.at(-1)?.label).toBe('Restore place');
+  });
+
+  it('keeps a place with a name, or one that an event, a backup or a stay uses, and says nothing', () => {
+    const named = addPlace({ name: 'Sake Bar', ...spot });
+    const byEvent = addPlace({ name: '', ...spot });
+    addEvent({ date: DAY, title: '', placeId: byEvent });
+    const byBackup = addPlace({ name: '', ...spot });
+    const main = addEvent({ date: DAY, title: 'main' });
+    patchEvent(addBackup(main)!, { placeId: byBackup });
+    const byStay = addPlace({ name: '', ...spot });
+    placeStayAt(byStay);
+    for (const id of [named, byEvent, byBackup, byStay]) {
+      useUi.getState().openPanel({ kind: 'place', id });
+      expect(dropBlankPlace(id), id).toBe(false);
+      expect(state().places[id], id).toBeDefined();
+      expect(useUi.getState().panel, id).toEqual({ kind: 'place', id });
+    }
+    expect(dropBlankPlace('nowhere')).toBe(false);
+    expect(said).toEqual([]);
+  });
+
+  it("leaves another place's menu open and another place waiting for its spot", () => {
+    const id = addPlace({ name: '', ...spot });
+    const other = addPlace({ name: 'Other', lat: null, lng: null });
+    useUi.getState().openPanel({ kind: 'place', id: other });
+    useUi.getState().setPinFor(other);
+    expect(dropBlankPlace(id)).toBe(true);
+    expect(useUi.getState()).toMatchObject({ panel: { kind: 'place', id: other }, pinFor: other });
+  });
+});
+
+describe('nameNewPlace: the name found for a place just added', () => {
+  const spot = { lat: 35.01, lng: 135.77, located: 'manual' as const };
+  const history = () => useTrip.getState().past.map((step) => step.label);
+
+  it('is part of adding the place while that is the last thing done', () => {
+    const id = addPlace({ name: '', ...spot });
+    nameNewPlace(id, 'Moss Garden', '苔庭');
+    expect(state().places[id]).toMatchObject({ name: 'Moss Garden', nameLocal: '苔庭' });
+    expect(history()).toEqual(['Add place']);
+    expect(useTrip.getState().undo()).toBe('Add place');
+    expect(state().places[id]).toBeUndefined();
+    expect(useTrip.getState().redo()).toBe('Add place');
+    expect(state().places[id]).toMatchObject({ name: 'Moss Garden', nameLocal: '苔庭' });
+  });
+
+  it('is part of adding the place with its event, so one undo takes back all three', () => {
+    const ev = addBlock({ date: DAY, partId: null }, { name: '', ...spot });
+    const id = state().events[ev]!.placeId!;
+    nameNewPlace(id, 'Moss Garden', '');
+    expect(history()).toEqual(['Add event']);
+    expect(useTrip.getState().undo()).toBe('Add event');
+    expect(state().places[id]).toBeUndefined();
+    expect(state().events[ev]).toBeUndefined();
+  });
+
+  it('comes in under what has been done since, to the place or not, as if it had come with the place', () => {
+    const id = addPlace({ name: '', ...spot });
+    patchPlace(id, { address: '1-2 Moss Lane' }, 'address');
+    nameNewPlace(id, 'Moss Garden', '');
+    expect(history()).toEqual(['Add place', 'Edit place']);
+    expect(state().places[id]).toMatchObject({ name: 'Moss Garden', address: '1-2 Moss Lane' });
+    useTrip.getState().undo();
+    expect(state().places[id]).toMatchObject({ name: 'Moss Garden', address: '' });
+
+    const other = addEvent({ date: DAY, title: 'lunch' });
+    const second = addPlace({ name: '', ...spot });
+    patchEvent(other, { notes: 'book ahead' }, 'notes');
+    nameNewPlace(second, 'Tea House', '');
+    useTrip.getState().undo();
+    expect(state().places[second]).toMatchObject({ name: 'Tea House' });
+    expect(state().events[other]?.notes).toBe('');
+  });
+
+  it('adds no step for a place there from the start, with nothing to undo before it', () => {
+    useTrip.getState().open({ version: 4, state: { ...blank(), places: { old: { id: 'old', name: '', nameLocal: '', address: '', url: '', notes: '', ...spot } } } });
+    nameNewPlace('old', 'Moss Garden', '');
+    expect(history()).toEqual([]);
+    expect(state().places.old).toMatchObject({ name: 'Moss Garden' });
+  });
+
+  it('leaves what can be redone as it was, and names the place there too', () => {
+    const id = addPlace({ name: '', ...spot });
+    const ev = addEvent({ date: DAY, title: 'lunch' });
+    expect(useTrip.getState().undo()).toBe('Add event');
+    nameNewPlace(id, 'Moss Garden', '');
+    expect(useTrip.getState().redo()).toBe('Add event');
+    expect(state().events[ev]).toBeDefined();
+    expect(state().places[id]).toMatchObject({ name: 'Moss Garden' });
+  });
+
+  it('does not break up typing that is going on when it comes', () => {
+    const id = addPlace({ name: '', ...spot });
+    patchPlace(id, { notes: 'Bring' }, 'notes');
+    nameNewPlace(id, 'Moss Garden', '');
+    patchPlace(id, { notes: 'Bring a mat' }, 'notes');
+    expect(history()).toEqual(['Add place', 'Edit place']);
+    useTrip.getState().undo();
+    expect(state().places[id]).toMatchObject({ name: 'Moss Garden', notes: '' });
+  });
+
+  it('names the place only where it is unnamed at the spot it is at now, and keeps a local name it has', () => {
+    const id = addPlace({ name: '', ...spot });
+    patchPlace(id, { lat: 35.02 }, 'pin');
+    patchPlace(id, { nameLocal: '庭園' }, 'local');
+    nameNewPlace(id, 'Moss Garden', '苔庭');
+    expect(state().places[id]).toMatchObject({ name: 'Moss Garden', nameLocal: '庭園', lat: 35.02 });
+    useTrip.getState().undo();
+    expect(state().places[id]).toMatchObject({ name: 'Moss Garden', nameLocal: '苔庭', lat: 35.02 });
+    // Before the pin moved, the name found for the spot it is at now is not its name.
+    useTrip.getState().undo();
+    expect(state().places[id]).toMatchObject({ name: '', lat: spot.lat });
+  });
+
+  it('does nothing to a place that has a name, or is gone', () => {
+    const id = addPlace({ name: 'Our picnic spot', ...spot });
+    const before = useTrip.getState();
+    nameNewPlace(id, 'Moss Garden', '');
+    nameNewPlace('nowhere', 'Moss Garden', '');
+    expect(useTrip.getState()).toBe(before);
+  });
+
+  it('leaves typing in the name afterwards as a step of its own', () => {
+    const id = addPlace({ name: '', ...spot });
+    nameNewPlace(id, 'Moss Garden', '');
+    patchPlace(id, { name: 'Moss Garden (north gate)' }, 'name');
+    expect(history()).toEqual(['Add place', 'Edit place']);
+    useTrip.getState().undo();
+    expect(state().places[id]!.name).toBe('Moss Garden');
+    useTrip.getState().undo();
+    expect(state().places[id]).toBeUndefined();
+  });
+});
+
+/** A stay that uses the place. */
+function placeStayAt(placeId: string): void {
+  const stay = addStay(DAY);
+  useTrip.getState().dispatch({ t: 'stay.patch', id: stay, patch: { placeId } }, { label: 'Edit stay' });
+}

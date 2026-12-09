@@ -22,7 +22,7 @@ export function heightFor(minutes: number | null): number | undefined {
 /** A distance worth mentioning: far enough that it isn't a short walk. */
 const FAR_KM = 1.5;
 /** How far the keyboard can take the foot of a block: the whole day, and on past midnight as far as the grid ever goes. */
-const KEY_RANGE = { from: 0, to: MAX_END };
+const KEY_RANGE = { from: 0, to: MAX_END, px: 1 };
 
 /**
  * One block in a day. Its title is its place, else the person's words, else its category;

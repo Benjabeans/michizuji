@@ -16,10 +16,11 @@ import { clockText, costText } from '../../plan/format.ts';
 import { Chain, Strip } from '../../routes/Chain.tsx';
 import { chainText, changesOf, changesText } from '../../routes/names.ts';
 import { providersFor } from '../../routes/providers.ts';
-import { earlierQuery, laterQuery, rankOptions } from '../../routes/rank.ts';
+import { earlierQuery, laterQuery, rankOptions, typedTime } from '../../routes/rank.ts';
 import { swapTrain } from '../../routes/swap.ts';
 import type { Stepped } from '../../routes/swap.ts';
 import type { Station, Train } from '../../routes/timetable.ts';
+import { assumedTime, canLeave, onDay } from '../../routes/travel.ts';
 import { RouteError } from '../../routes/types.ts';
 import type { RouteProvider, RouteProviderId, RouteQuery, RouteWishes } from '../../routes/types.ts';
 import { keepRoute } from '../../store/actions.ts';
@@ -56,19 +57,19 @@ interface Shown extends Stepped {
 }
 
 const legsKey = (legs: readonly RouteLeg[]): string => legs.map((l) => `${l.mode}:${l.line}:${l.from}:${l.to}:${l.start}:${l.end}`).join('>');
-const onDay = (m: number | null): m is number => m !== null && Number.isInteger(m) && m >= 0 && m < 1440;
 
 /**
  * What the first search asks. A kept route that still fits is looked for around its own
- * departure. Otherwise: leave when the stop before ends, else arrive by when the next one
- * starts, else leave at the time of day assumed for the stretch.
+ * departure. Otherwise, as the suggested way is timed (travelNeed): arrive by when the stop it
+ * is for starts, else leave when the stop before ends (after midnight too), else leave at
+ * the time of day assumed for the stretch.
  */
 function firstQuery(hop: DayHop, date: DateStr, tz: string, kept: Transport | null, wishes: RouteWishes | undefined): RouteQuery {
   const ends = { from: { lat: hop.from[1], lng: hop.from[0] }, to: { lat: hop.to[1], lng: hop.to[0] }, date, tz, ...(wishes ? { wishes } : null) };
-  if (kept && onDay(kept.start)) return { ...ends, time: kept.start, arriveBy: false };
-  if (onDay(hop.leaveAt)) return { ...ends, time: hop.leaveAt, arriveBy: false };
+  if (kept && canLeave(kept.start)) return { ...ends, time: kept.start, arriveBy: false };
   if (onDay(hop.arriveBy)) return { ...ends, time: hop.arriveBy, arriveBy: true };
-  return { ...ends, time: Math.min(1439, Math.max(0, Math.round(hop.around))), arriveBy: false };
+  if (canLeave(hop.leaveAt)) return { ...ends, time: hop.leaveAt, arriveBy: false };
+  return { ...ends, time: assumedTime(hop), arriveBy: false };
 }
 
 type Result = { kind: 'loading' } | { kind: 'done'; options: Shown[]; found: number } | { kind: 'error'; error: RouteError };
@@ -166,7 +167,7 @@ export function Finder({
   const time = useDraft(formatTime(query.time, clock), (text) => {
     const r = readClockTime(text);
     if (!r.ok || r.value === null) return TIME_ERROR;
-    search({ ...query, time: r.value }, provider);
+    search({ ...query, time: typedTime(r.value, query.time) }, provider);
     return null;
   });
 

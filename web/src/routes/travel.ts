@@ -10,11 +10,11 @@
  * part of the trip: it is worked out again on each device.
  */
 import { create } from 'zustand';
-import { TRAVEL_MIN_KM, buildDay, datesInRange, tidyRoute } from '@shared';
-import type { DateStr, DayHop, Minutes, RouteLeg, TripState } from '@shared';
+import { TRAVEL_MIN_KM, buildDay, datesInRange, ownerKey, tidyRoute } from '@shared';
+import type { DateStr, DayHop, HopOwner, Minutes, RouteLeg, TripState } from '@shared';
 import { rankOptions } from './rank.ts';
 import { createTransitous } from './transitous.ts';
-import { RouteError } from './types.ts';
+import { NIGHT_END, RouteError } from './types.ts';
 import type { RouteOption, RouteProvider, RouteQuery } from './types.ts';
 
 /** One stretch to look up. */
@@ -36,18 +36,28 @@ export interface Travel {
 }
 
 const round5 = (n: number): number => Math.round(n * 1e5) / 1e5;
-const onDay = (m: Minutes | null): m is Minutes => m !== null && Number.isInteger(m) && m >= 0 && m < 1440;
+/** A time on the day itself: when a stop starts. */
+export const onDay = (m: Minutes | null): m is Minutes => m !== null && Number.isInteger(m) && m >= 0 && m < 1440;
+/**
+ * A time a stretch can leave at: on the day, or in the night after it. A stop that runs to
+ * midnight or past it (an end of 24:00, or 01:30 the next day) is left then, not at a time
+ * made up for it.
+ */
+export const canLeave = (m: Minutes | null): m is Minutes => m !== null && Number.isInteger(m) && m >= 0 && m < NIGHT_END;
+/** The time to ask about for a stretch the plan gives no time: the time of day assumed for it. */
+export const assumedTime = (hop: Pick<DayHop, 'around'>): Minutes => Math.min(NIGHT_END - 1, Math.max(0, Math.round(hop.around)));
 
 /**
- * What to ask for a stretch: leave when the plan says it can start, else arrive by when it
- * has to be over, else leave at the time of day assumed for it. Null for a stretch too short
- * to need any travel.
+ * What to ask for a stretch. It belongs to the stop it arrives at, so it is timed for that
+ * stop: arrive by when it starts. With no time there (and for the stretch to the night's
+ * stay), leave when the stop before is over, even after midnight; else at the time of day
+ * assumed for it. Null for a stretch too short to need any travel.
  */
 export function travelNeed(hop: DayHop, date: DateStr, tz: string): TravelNeed | null {
   if (hop.km < TRAVEL_MIN_KM) return null;
-  const leave = onDay(hop.leaveAt);
-  const arrive = !leave && onDay(hop.arriveBy);
-  const time = leave ? hop.leaveAt! : arrive ? hop.arriveBy! : Math.min(1439, Math.max(0, Math.round(hop.around)));
+  const arrive = onDay(hop.arriveBy);
+  const leave = !arrive && canLeave(hop.leaveAt);
+  const time = leave ? hop.leaveAt! : arrive ? hop.arriveBy! : assumedTime(hop);
   const from = { lat: round5(hop.from[1]), lng: round5(hop.from[0]) };
   const to = { lat: round5(hop.to[1]), lng: round5(hop.to[0]) };
   const key = `${tz}|${date}|${from.lat},${from.lng}|${to.lat},${to.lng}|${arrive ? 'a' : 'd'}${time}`;
@@ -60,6 +70,49 @@ export function travelNeed(hop: DayHop, date: DateStr, tz: string): TravelNeed |
  */
 export function hopNeed(state: TripState, hop: DayHop, date: DateStr): TravelNeed | null {
   return hop.transport ? null : travelNeed(hop, date, state.trip.tz);
+}
+
+/** The way found for a stretch, as it is handed over to be kept in the plan. */
+export interface FoundRoute {
+  owner: HopOwner;
+  start: Minutes;
+  end: Minutes;
+  legs: RouteLeg[];
+  date: DateStr;
+  from: { lat: number; lng: number };
+  to: { lat: number; lng: number };
+}
+
+/**
+ * The way found for the stretch `owner` holds on `date`, among `entries`. Null when the
+ * stretch has transport saved (there is nothing to keep), is not in the day, or has had no
+ * way found for it.
+ */
+export function foundRoute(state: TripState, owner: HopOwner, date: DateStr, entries: Readonly<Record<string, { travel: Travel | null }>>): FoundRoute | null {
+  const key = ownerKey(owner);
+  const hop = buildDay(state, date).hops.find((h) => ownerKey(h.owner) === key);
+  const need = hop ? hopNeed(state, hop, date) : null;
+  const travel = need ? entries[need.key]?.travel : null;
+  if (!hop || !travel) return null;
+  return { owner, start: travel.start, end: travel.end, legs: travel.legs, date, from: { lat: hop.from[1], lng: hop.from[0] }, to: { lat: hop.to[1], lng: hop.to[0] } };
+}
+
+const timedKeys = new WeakMap<TripState, string[]>();
+
+/**
+ * When the last of the ways found for the trip's stretches is over, in minutes after its own
+ * day's midnight: past 1440 for one that runs into the night after. Only the stretches the
+ * plan gives a time count, since only their ways have a place on the clock. 0 with none found.
+ */
+export function lastFoundEnd(state: TripState, entries: Readonly<Record<string, { travel: Travel | null }>>): Minutes {
+  let keys = timedKeys.get(state);
+  if (!keys) {
+    keys = tripNeeds(state, null)
+      .filter((need) => !need.rough)
+      .map((need) => need.key);
+    timedKeys.set(state, keys);
+  }
+  return keys.reduce((last, key) => Math.max(last, entries[key]?.travel?.end ?? 0), 0);
 }
 
 /**
@@ -135,7 +188,7 @@ function readEntry(value: unknown): Entry | null {
   if (!v || typeof v !== 'object' || typeof v.at !== 'number' || !Number.isFinite(v.at)) return null;
   if (v.travel === null) return { travel: null, at: v.at };
   const t = v.travel as Partial<Travel> | undefined;
-  if (!t || typeof t !== 'object' || !onDay(t.start ?? null) || typeof t.end !== 'number' || !(t.end >= t.start!) || typeof t.transfers !== 'number') return null;
+  if (!t || typeof t !== 'object' || !canLeave(t.start ?? null) || typeof t.end !== 'number' || !(t.end >= t.start!) || typeof t.transfers !== 'number') return null;
   // The legs are checked the way a saved route's are.
   const legs = tidyRoute({ source: 'transitous', date: '2000-01-01', from: { lat: 0, lng: 0 }, to: { lat: 0, lng: 0 }, legs: t.legs })?.legs;
   return legs ? { travel: { start: t.start!, end: t.end, transfers: t.transfers, legs }, at: v.at } : null;

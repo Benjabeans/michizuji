@@ -21,6 +21,8 @@ export interface Way {
   rough: boolean;
   /** For a way found without being asked: the minutes it gets in after the next stop starts. */
   late: number;
+  /** For a way found to arrive when the next stop starts: the minutes it leaves before the stop before is over. */
+  early: number;
 }
 
 /** Saved transport: a kept route, or what was typed by hand. */
@@ -33,20 +35,24 @@ export function savedWay(t: Transport): Way {
     length: transportLength(t),
     rough: t.start === null || t.end === null,
     late: 0,
+    early: 0,
   };
 }
 
 /**
  * The way found for a stretch with nothing saved, as the plan's suggested block shows it. With
  * no time in the plan at either end (`rough`) the clock times found are only an example of the
- * day, so only the length is given. Leaving when the stop before ends, it says how late it
- * gets in when that is after the next stop starts (`arriveBy`).
+ * day, so only the length is given. Timed to arrive when the next stop starts, it says how
+ * long before the stop before is over it has to leave (`leaveAt`), when it does. Leaving when
+ * the stop before ends, it says how late it gets in when that is after the next stop starts
+ * (`arriveBy`).
  */
-export function suggestedWay(travel: Travel, need: { rough: boolean; arriveBy: boolean }, arriveBy: Minutes | null): Way {
+export function suggestedWay(travel: Travel, need: { rough: boolean; arriveBy: boolean }, arriveBy: Minutes | null, leaveAt: Minutes | null = null): Way {
   const length = travel.end - travel.start;
-  if (need.rough) return { legs: travel.legs, title: '', start: null, end: null, length, rough: true, late: 0 };
+  if (need.rough) return { legs: travel.legs, title: '', start: null, end: null, length, rough: true, late: 0, early: 0 };
   const late = !need.arriveBy && arriveBy !== null ? Math.max(0, travel.end - arriveBy) : 0;
-  return { legs: travel.legs, title: '', start: travel.start, end: travel.end, length, rough: false, late };
+  const early = need.arriveBy && leaveAt !== null ? Math.max(0, leaveAt - travel.start) : 0;
+  return { legs: travel.legs, title: '', start: travel.start, end: travel.end, length, rough: false, late, early };
 }
 
 /**

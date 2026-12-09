@@ -3,14 +3,14 @@ import { orderDay } from '../src/day.ts';
 import { isOrderKey } from '../src/order.ts';
 import { encodePath } from '../src/route.ts';
 import { DEFAULT_PARTS, NO_BOOKING } from '../src/types.ts';
-import type { Category, Day, DayPart, EventRoute, Place, Stay, Transport, TripEventV1, TripEventV2, TripFile, TripFileV2, TripStateV1, TripStateV2 } from '../src/types.ts';
+import type { Category, DayPart, DayV3, EventRoute, Place, Stay, Transport, TripEventV1, TripEventV2, TripFile, TripFileV2, TripFileV3, TripStateV1, TripStateV2 } from '../src/types.ts';
 import { readTripFile, upgradeState } from '../src/upgrade.ts';
 import { validateState } from '../src/validate.ts';
 import type { UpgradeNote } from '../src/upgrade.ts';
 
 // ---------------------------------------------------------------------------------------------
 // Small builders for version-1 trips (kept here on purpose: the shared helpers follow the new model).
-// upgradeState brings a trip to version 2; readTripFile goes on to version 3 (see rename.test.ts).
+// upgradeState brings a trip to version 2; readTripFile goes on to version 3 (see rename.test.ts) and then 4 (see arrive.test.ts).
 // ---------------------------------------------------------------------------------------------
 
 const PREV = '2030-05-01';
@@ -454,7 +454,7 @@ describe('upgradeState: where a ride arrives', () => {
 
 describe('upgradeState: rides that no stretch can take', () => {
   it('keeps a ride as a plain event when its stretch already had a transport in the file, saying why', () => {
-    const days = { [DAY]: { date: DAY, label: '', notes: '', onward: transport({ title: 'Taxi' }) } as Omit<Day, 'onward'> };
+    const days = { [DAY]: { date: DAY, label: '', notes: '', onward: transport({ title: 'Taxi' }) } as Omit<DayV3, 'onward'> };
     const { state, report } = upgradeState(
       v1(
         [leg('shink', { title: 'Shinkansen', start: HM(9), end: HM(11), pos: 'i' }), ev('lunch', { placeId: GYUTAN.id, start: HM(12), pos: 'r' })],
@@ -477,7 +477,7 @@ describe('upgradeState: rides that no stretch can take', () => {
   });
 
   it('keeps such a ride with its From as a stop there, so the next ride leaves from it', () => {
-    const days = { [DAY]: { date: DAY, label: '', notes: '', onward: transport({ title: 'Taxi' }) } as Omit<Day, 'onward'> };
+    const days = { [DAY]: { date: DAY, label: '', notes: '', onward: transport({ title: 'Taxi' }) } as Omit<DayV3, 'onward'> };
     const { state } = upgradeState(
       v1(
         [
@@ -1080,7 +1080,7 @@ describe('upgradeState: categories and leftovers', () => {
 
   it('drops fields the current model does not know from events and days', () => {
     const odd = { ...ev('museum', { placeId: TOKYO_ST.id }), legacy: true } as TripEventV1;
-    const days = { [DAY]: { date: DAY, label: 'x', notes: '', colour: 'red' } as Omit<Day, 'onward'> };
+    const days = { [DAY]: { date: DAY, label: 'x', notes: '', colour: 'red' } as Omit<DayV3, 'onward'> };
     const { state } = upgradeState(v1([odd], [], {}, days));
     expect(problems(state)).toEqual([]);
     expect(state.days[DAY]).toEqual({ date: DAY, label: 'x', notes: '' });
@@ -1172,7 +1172,7 @@ describe('upgradeState: odd data', () => {
       [leg('bus', { start: HM(9), title: 'Bus' }), leg('train', { date: NEXT, start: HM(9), title: 'Train' })],
       [WAKE_SHINJUKU, stay('stay-sendai-2', SENDAI_HOTEL.id, DAY, 2)],
       {},
-      { [DAY]: 'not a day' as unknown as Day },
+      { [DAY]: 'not a day' as unknown as DayV3 },
     );
     const { state, report } = upgradeState(input);
     expect(state.events.bus).toMatchObject({ categoryId: 'activity', title: 'Bus' });
@@ -1214,32 +1214,92 @@ describe('readTripFile', () => {
     },
   });
 
-  it('returns a version-3 file as it is, with no report', () => {
-    const v3: TripFile = readTripFile(v2())!.file;
-    const read = readTripFile(v3);
+  /** A version-3 trip: blocks called by their place, transport still kept on the stop it leaves from. */
+  const v3 = (): TripFileV3 => {
+    const { titleLocal: _l, ...shop } = ev2('shop', { title: 'Lunch', placeId: RAMEN.id, pos: 'j', onward: transport({ title: 'Bus' }) });
+    const { titleLocal: _m, ...station } = ev2('station', { title: '', placeId: TOKYO_ST.id, pos: 'i', onward: transport({ title: 'Walk' }) });
+    const { titleLocal: _n, ...gyutan } = ev2('gyutan', { title: '', placeId: GYUTAN.id, pos: 'k', onward: transport({ title: 'Last train' }) });
+    return {
+      version: 3,
+      state: {
+        trip: { ...v1([]).trip, categories: CATEGORIES.slice(0, 2) },
+        days: { [DAY]: { date: DAY, label: 'Tokyo', notes: '', onward: transport({ title: 'Taxi' }) } },
+        events: { station, shop, gyutan },
+        places: { [TOKYO_ST.id]: TOKYO_ST, [RAMEN.id]: RAMEN, [GYUTAN.id]: GYUTAN },
+        stays: {},
+      },
+    };
+  };
+
+  it('returns a version-4 file as it is, with no report', () => {
+    const v4: TripFile = readTripFile(v2())!.file;
+    expect(v4.version).toBe(4);
+    const read = readTripFile(v4);
     expect(read).not.toBeNull();
-    expect(read!.file).toBe(v3);
+    expect(read!.file).toBe(v4);
     expect(read!.report).toBeNull();
   });
 
-  it('converts a version-2 file to version 3, with no report when no block reads differently', () => {
+  it('converts a version-3 file, moving each transport to the stop it arrives at, with no report', () => {
+    const input = v3();
+    const copy = structuredClone(input);
+    const read = readTripFile(input)!;
+    expect(read.file.version).toBe(4);
+    // Nothing a person would notice changes, so there is nothing to tell.
+    expect(read.report).toBeNull();
+    const { events, days } = read.file.state;
+    // The way out of the morning goes to the first stop, each stop's to the next, and the
+    // last stop's (with no stay to end in, the way out of the plan) to the day.
+    expect(events.station!.inbound).toEqual(transport({ title: 'Taxi' }));
+    expect(events.shop!.inbound).toEqual(transport({ title: 'Walk' }));
+    expect(events.gyutan!.inbound).toEqual(transport({ title: 'Bus' }));
+    expect(days[DAY]).toEqual({ date: DAY, label: 'Tokyo', notes: '', outbound: transport({ title: 'Last train' }) });
+    expect(JSON.stringify(read.file)).not.toContain('onward');
+    // A version-3 block is already called by its place: its title is left alone.
+    expect(events.shop!.title).toBe('Lunch');
+    expect(validateState(read.file.state)).toEqual([]);
+    expect(input).toEqual(copy);
+    // What it produced is read as it is.
+    expect(readTripFile(read.file)!.file).toBe(read.file);
+  });
+
+  it('brings a file of every older version to version 4, with no transport left on the stop it leaves', () => {
+    const files: [string, unknown][] = [
+      ['version 1', { version: 1, state: busyTrip() }],
+      ['version 2', v2([ev2('a', { placeId: TOKYO_ST.id, onward: transport({ title: 'Walk' }) }), ev2('b', { placeId: RAMEN.id, pos: 'j' })], [TOKYO_ST, RAMEN])],
+      ['version 3', v3()],
+    ];
+    for (const [name, file] of files) {
+      const read = readTripFile(file)!;
+      expect(read.file.version, name).toBe(4);
+      expect(JSON.stringify(read.file), name).not.toContain('onward');
+      expect(JSON.stringify(read.file), name).toContain('inbound');
+      expect(validateState(read.file.state), name).toEqual([]);
+    }
+  });
+
+  it('converts a version-2 file to version 4, with no report when no block reads differently', () => {
     const input = v2([ev2('a', { title: 'Walk', titleLocal: '散歩' }), ev2('b', { title: 'Tokyo Station', placeId: TOKYO_ST.id, categoryId: 'meal', pos: 'j' })], [TOKYO_ST]);
     const copy = structuredClone(input);
     const read = readTripFile(input)!;
-    expect(read.file.version).toBe(3);
+    expect(read.file.version).toBe(4);
     expect(read.report).toBeNull();
     expect(read.file.state.events.a).toEqual({ ...(({ titleLocal: _l, ...rest }) => rest)(input.state.events.a!), title: 'Walk 散歩' });
-    expect(read.file.state.events.b).toMatchObject({ title: '', placeId: TOKYO_ST.id, categoryId: 'meal' });
+    // The day's transport out of the morning is now held by the stop it arrives at, the first
+    // one on the map; the day entry said nothing else, so it is gone.
+    expect(read.file.state.events.b).toMatchObject({ title: '', placeId: TOKYO_ST.id, categoryId: 'meal', inbound: transport({ title: 'Taxi' }) });
+    expect(read.file.state.events.a).not.toHaveProperty('inbound');
     for (const e of Object.values(read.file.state.events)) expect(e).not.toHaveProperty('titleLocal');
-    expect(read.file.state.days).toEqual(input.state.days);
+    expect(read.file.state.days).toEqual({});
     expect(read.file.state.trip).toEqual(input.state.trip);
     expect(input).toEqual(copy);
   });
 
   it('converts a version-2 file and reports the blocks now called by their place', () => {
     const read = readTripFile(v2([ev2('bags', { title: 'Store luggage at Tokyo Station', placeId: TOKYO_ST.id })], [TOKYO_ST]))!;
-    expect(read.file.version).toBe(3);
+    expect(read.file.version).toBe(4);
     expect(read.file.state.events.bags!.title).toBe('Store luggage');
+    expect(read.file.state.events.bags!.inbound).toEqual(transport({ title: 'Taxi' }));
     expect(read.report!.notes).toEqual([
       {
         date: DAY,
@@ -1252,14 +1312,15 @@ describe('readTripFile', () => {
 
   it('converts a version-1 file and reports what it did', () => {
     const read = readTripFile({ version: 1, state: v1([leg('taxi', { title: 'Taxi', start: HM(8) })], [WAKE_SHINJUKU]) });
-    expect(read!.file.version).toBe(3);
-    expect(read!.file.state.days[DAY]!.onward!.title).toBe('Taxi');
+    expect(read!.file.version).toBe(4);
+    // The ride out of the morning's stay was the day's; with no stop to arrive at, it stays the day's.
+    expect(read!.file.state.days[DAY]!.outbound!.title).toBe('Taxi');
     expect(read!.report!.notes).toHaveLength(1);
   });
 
   it('converts a version-1 file with no rides without a report', () => {
     const read = readTripFile({ version: 1, state: v1([ev('a', { toPlaceId: TOKYO_ST.id, route: null }), leg('b', { backupOf: 'a', pos: 'j' })]) });
-    expect(read!.file.version).toBe(3);
+    expect(read!.file.version).toBe(4);
     expect(read!.report).toBeNull();
     expect(read!.file.state.trip.categories.map((c) => c.id)).toEqual(['activity', 'meal']);
     expect(read!.file.state.events.a).not.toHaveProperty('toPlaceId');
@@ -1273,7 +1334,7 @@ describe('readTripFile', () => {
       state: v1([ev('lunch', { title: 'Lunch at Ramen Street', placeId: RAMEN.id, start: HM(12) }), leg('taxi', { date: NEXT, title: 'Taxi', start: HM(8) })], [stay('s', SHINJUKU_HOTEL.id, PREV, 3)]),
     })!;
     expect(read.file.state.events.lunch!.title).toBe('Lunch');
-    expect(read.file.state.days[NEXT]!.onward!.title).toBe('Taxi');
+    expect(read.file.state.days[NEXT]!.outbound!.title).toBe('Taxi');
     // By date, whichever step a note came from.
     expect(read.report!.notes).toEqual([
       { date: DAY, title: 'Lunch at Ramen Street', what: 'named', text: '"Lunch at Ramen Street" is now called by its place, Ramen Street, with "Lunch" under it.' },
@@ -1308,6 +1369,19 @@ describe('readTripFile', () => {
     const read = readTripFile({ version: 1, state: busyTrip() })!;
     for (const e of Object.values(read.file.state.events)) expect(e).not.toHaveProperty('titleLocal');
     expect(validateState(read.file.state)).toEqual([]);
+    // Each ride ends up with the stop it arrives at (see 'leaves a busy trip self-consistent'
+    // for where upgradeState first put them): the Shinkansen from the lockers with the stop
+    // at Sendai Station, the adrift ride from dinner with the day (on to the night's stay), the
+    // joined rides out of the morning with the first stop, and a flight on a day with no
+    // stops stays the day's.
+    const { events, days } = read.file.state;
+    expect(events['shink-to']!.inbound!.title).toBe('Hayabusa');
+    expect(events['lockers-any']).not.toHaveProperty('inbound');
+    expect(days[DAY]!.outbound!.title).toBe('Local train');
+    expect(events.dinner).not.toHaveProperty('inbound');
+    expect(events.lockers!.inbound!.title).toBe('Taxi, then Limited express');
+    expect(days[NEXT]).toBeUndefined();
+    expect(days['2030-05-04']!.outbound!.title).toBe('Flight home');
   });
 
   it('calls a stop the version-1 conversion added by its place, without a note that it was renamed', () => {
@@ -1341,7 +1415,7 @@ describe('readTripFile', () => {
     // Version 1: what is left of its events needs one, so the conversion adds Activity, as it does for a trip with only transit and flight.
     const fromV1 = readTripFile({ version: 1, state: v1([ev('a')], [], { categories: [] }) });
     expect(fromV1).not.toBeNull();
-    expect(fromV1!.file.version).toBe(3);
+    expect(fromV1!.file.version).toBe(4);
     expect(fromV1!.file.state.trip.categories).toEqual([{ id: 'activity', name: 'Activity', paint: 'blue' }]);
     expect(fromV1!.file.state.events.a!.categoryId).toBe('activity');
     expect(fromV1!.report).toBeNull();
@@ -1353,9 +1427,17 @@ describe('readTripFile', () => {
     expect(fromV2!.file.state.events.b!.categoryId).toBeNull();
     expect(fromV2!.report).toBeNull();
     expect(validateState(fromV2!.file.state)).toEqual([]);
-    // Version 3: as it is.
-    const v3: TripFile = { version: 3, state: { ...fromV2!.file.state, trip: { ...fromV2!.file.state.trip, categories: [] } } };
-    expect(readTripFile(v3)!.file).toBe(v3);
+    // Version 3: the transport moves, and the trip still has none.
+    const old = v3();
+    old.state.trip.categories = [];
+    const fromV3 = readTripFile(old);
+    expect(fromV3).not.toBeNull();
+    expect(fromV3!.file.state.trip.categories).toEqual([]);
+    expect(fromV3!.file.state.events.station!.categoryId).toBe('activity');
+    expect(fromV3!.report).toBeNull();
+    // Version 4: as it is.
+    const v4: TripFile = { version: 4, state: { ...fromV2!.file.state, trip: { ...fromV2!.file.state.trip, categories: [] } } };
+    expect(readTripFile(v4)!.file).toBe(v4);
   });
 
   it('reads a version-2 file with odd data in it rather than giving up on it', () => {
@@ -1374,7 +1456,7 @@ describe('readTripFile', () => {
     (file.state.events as Record<string, unknown>).broken = null;
     const read = readTripFile(file);
     expect(read).not.toBeNull();
-    expect(read!.file.version).toBe(3);
+    expect(read!.file.version).toBe(4);
     const { events } = read!.file.state;
     expect(Object.keys(events)).toEqual(['bags', 'ramen', 'walk']);
     expect(events.bags).toMatchObject({ title: 'Store luggage 荷物', categoryId: null });
@@ -1396,7 +1478,7 @@ describe('readTripFile', () => {
     for (const [name, file] of files) {
       const read = readTripFile(file);
       expect(read, name).not.toBeNull();
-      expect(read!.file.version, name).toBe(3);
+      expect(read!.file.version, name).toBe(4);
       expect(read!.file.state.events.a, name).toBeDefined();
     }
   });
@@ -1411,11 +1493,13 @@ describe('readTripFile', () => {
       [],
       {},
       { version: 0, state: good },
-      { version: 4, state: good },
+      { version: 5, state: good },
       { version: '1', state: good },
       { version: '3', state: good },
+      { version: '4', state: good },
       { version: 1 },
       { version: 3 },
+      { version: 4 },
       { version: 1, state: null },
       { version: 1, state: { ...good, trip: null } },
       { version: 1, state: { ...good, trip: { ...good.trip, id: 7 } } },
@@ -1427,6 +1511,8 @@ describe('readTripFile', () => {
       { version: 2, state: { ...good, places: undefined } },
       { version: 2, state: { ...good, stays: 'none' } },
       { version: 3, state: { ...good, stays: 'none' } },
+      { version: 4, state: { ...good, events: [] } },
+      { version: 4, state: { ...good, trip: { ...good.trip, categories: 'activity' } } },
       { version: 1, state: { ...good, days: [] } },
     ];
     for (const value of bad) expect(readTripFile(value), JSON.stringify(value)?.slice(0, 120)).toBeNull();

@@ -95,7 +95,8 @@ export function AddBox({
   const add = (pick: FinderPick, text: string) => {
     const typed = parseQuickAdd(text);
     const start = typed?.start ?? null;
-    const base = { date, partId: start === null ? partId : null, start, end: typed?.end ?? null, categoryId: category?.id ?? null };
+    // A new event's time is a flexible one until the person says it is fixed (the tickbox in When).
+    const base = { date, partId: start === null ? partId : null, start, end: typed?.end ?? null, categoryId: category?.id ?? null, ...(start !== null ? { flexible: true as const } : null) };
     let added: Id;
     if (pick.kind === 'place') added = addBlock({ ...base, placeId: pick.place.id });
     else if (pick.kind === 'hit') {

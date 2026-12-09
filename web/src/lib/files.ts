@@ -1,6 +1,6 @@
 import { validateState } from '@shared';
 import type { TripFile } from '@shared';
-import { parseTripFile } from '../store/trip.ts';
+import { noteUpgrade, parseTripFile, readTripFileText } from '../store/trip.ts';
 
 /** A trip's name as the start of a file name. */
 export function fileStem(name: string): string {
@@ -25,6 +25,22 @@ export function downloadTrip(file: TripFile): void {
   downloadJson(`${fileStem(file.state.trip.name)}.json`, JSON.stringify(file, null, 2));
 }
 
+/**
+ * The trip in a picked file's text, as "Open a trip file" takes it. Throws, with what to tell
+ * the person, when the text is not a trip or does not hold together. What bringing an older
+ * file up to date changed is noted only for a file that is taken.
+ */
+export function readTripText(text: string): TripFile {
+  const read = readTripFileText(text);
+  if (!read) throw new Error('That file is not a trip saved from this app');
+  // A file edited by hand can hold things the app would trip over; say what, rather than load it.
+  const problems = validateState(read.file.state);
+  if (problems.length === 1) throw new Error(`That trip file has a problem: ${problems[0]}. Fix it in the file, then open the file again.`);
+  if (problems.length > 1) throw new Error(`That trip file has ${problems.length} problems. The first: ${problems[0]}. Fix them in the file, then open the file again.`);
+  noteUpgrade(read.file, read.report);
+  return read.file;
+}
+
 /** Asks for a trip file and reads it. Null when cancelled; throws when the file isn't a trip. */
 export function pickTripFile(): Promise<TripFile | null> {
   return new Promise((resolve, reject) => {
@@ -34,12 +50,11 @@ export function pickTripFile(): Promise<TripFile | null> {
     input.onchange = async () => {
       const picked = input.files?.[0];
       if (!picked) return resolve(null);
-      const file = parseTripFile(await picked.text());
-      if (!file) return reject(new Error('That file is not a trip saved from this app'));
-      // A file edited by hand can hold things the app would trip over; say what, rather than load it.
-      const problems = validateState(file.state);
-      if (problems.length > 0) return reject(new Error(`That trip file has a problem: ${problems[0]}`));
-      resolve(file);
+      try {
+        resolve(readTripText(await picked.text()));
+      } catch (err) {
+        reject(err);
+      }
     };
     input.oncancel = () => resolve(null);
     input.click();

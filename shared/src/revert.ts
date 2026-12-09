@@ -14,7 +14,7 @@ function same(a: unknown, b: unknown): boolean {
 function changedFields<T extends object>(before: T, after: T): Partial<T> | null {
   const patch: Partial<T> = {};
   let any = false;
-  // A field the change added (an event's transport onward) goes back to "none", which a patch says with null.
+  // A field the change added (the transport to an event) goes back to "none", which a patch says with null.
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof T>) {
     if (key === 'id' || same(before[key], after[key])) continue;
     patch[key] = (key in before ? before[key] : null) as T[keyof T];
@@ -85,7 +85,7 @@ export function revertOps(before: TripState, after: TripState): Op[] {
   for (const date of new Set([...Object.keys(before.days), ...Object.keys(after.days)])) {
     const was = before.days[date] ?? { date, label: '', notes: '' };
     const now = after.days[date] ?? { date, label: '', notes: '' };
-    const patch = changedFields({ label: was.label, notes: was.notes, onward: was.onward ?? null }, { label: now.label, notes: now.notes, onward: now.onward ?? null });
+    const patch = changedFields({ label: was.label, notes: was.notes, outbound: was.outbound ?? null }, { label: now.label, notes: now.notes, outbound: now.outbound ?? null });
     if (patch) ops.push({ t: 'day.patch', date, patch });
   }
 

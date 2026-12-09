@@ -35,7 +35,7 @@ export function openStretch(owner: HopOwner, date: DateStr, lines: readonly MapL
 }
 
 function open(owner: HopOwner, date: DateStr, hop: Pick<DayHop, 'from' | 'to'> | null, legs: readonly RouteLeg[] | null): void {
-  openStretch(owner, date, legs ? legLines(legs) : hop ? [{ kind: 'link', coords: [hop.from, hop.to] }] : []);
+  openStretch(owner, date, legs ? legLines(legs, null, {}, hop?.from) : hop ? [{ kind: 'link', coords: [hop.from, hop.to] }] : []);
 }
 
 /**
@@ -317,8 +317,11 @@ function Suggested({ hop, date, tz, clock, selected, fit }: { hop: DayHop; date:
 
   const { travel } = view;
   const length = travel.end - travel.start;
+  // Timed to arrive when its stop starts: does it have to leave before the stop before is over?
   // Leaving when the stop before ends: does it get there before the next one starts?
   const late = !need.rough && !need.query.arriveBy && hop.arriveBy !== null ? travel.end - hop.arriveBy : 0;
+  const early = !need.rough && need.query.arriveBy && hop.leaveAt !== null ? hop.leaveAt - travel.start : 0;
+  const warning = late > 0 ? `Arrives ${formatDuration(late)} late` : early > 0 ? `Leaves ${formatDuration(early)} before ${hop.fromName} ends` : '';
   const times = need.rough ? '' : `, ${clockText(travel.start, clock)} to ${clockText(travel.end, clock)}`;
   const fromStay = hop.stay === 'from' || hop.stay === 'both';
   const keep = () =>
@@ -331,7 +334,7 @@ function Suggested({ hop, date, tz, clock, selected, fit }: { hop: DayHop; date:
       to: { lat: hop.to[1], lng: hop.to[0] },
       keep: true,
     });
-  const label = `Transport ${where}, suggested: ${chainText(travel.legs)}, ${need.rough ? 'about ' : ''}${formatDuration(length)}${times}${fromStay ? `, from ${hop.fromName}` : ''}${late > 0 ? `. Arrives ${formatDuration(late)} late` : ''}`;
+  const label = `Transport ${where}, suggested: ${chainText(travel.legs)}, ${need.rough ? 'about ' : ''}${formatDuration(length)}${times}${fromStay ? `, from ${hop.fromName}` : ''}${warning ? `. ${warning}` : ''}`;
 
   if (fit) {
     return (
@@ -341,7 +344,7 @@ function Suggested({ hop, date, tz, clock, selected, fit }: { hop: DayHop; date:
         legs={travel.legs}
         title=""
         length={`${need.rough ? 'About ' : ''}${formatDuration(length)}`}
-        warn={late > 0 ? 'Late' : ''}
+        warn={late > 0 ? 'Late' : early > 0 ? 'Early' : ''}
         second={`${need.rough ? '' : `${clockText(travel.start, clock)} to ${clockText(travel.end, clock)}, `}${where}`}
         label={label}
         selected={selected}
@@ -352,7 +355,7 @@ function Suggested({ hop, date, tz, clock, selected, fit }: { hop: DayHop; date:
   }
 
   return (
-    <div className="cal-tr" data-state="suggested" data-issue={late > 0 ? '' : undefined} data-selected={selected || undefined} style={{ minHeight: heightFor(length) }} {...lift}>
+    <div className="cal-tr" data-state="suggested" data-issue={warning ? '' : undefined} data-selected={selected || undefined} style={{ minHeight: heightFor(length) }} {...lift}>
       <button type="button" className="cal-tr-main" aria-pressed={selected} aria-label={label} onClick={() => open(hop.owner, date, hop, travel.legs)}>
         <span className="cal-time">
           {!need.rough && (
@@ -373,15 +376,15 @@ function Suggested({ hop, date, tz, clock, selected, fit }: { hop: DayHop; date:
             {fromStay ? `. From ${hop.fromName}` : ''}
           </span>
           <Strip legs={travel.legs} />
-          {late > 0 && (
+          {warning && (
             <span className="tag" data-kind="warning">
-              Arrives {formatDuration(late)} late
+              {warning}
             </span>
           )}
         </span>
       </button>
       {!need.rough && (
-        <button type="button" className="cal-tr-keep tap" aria-label={`Keep this route ${where}`} title="Keep this route: it then holds its times" onClick={keep}>
+        <button type="button" className="cal-tr-keep tap" aria-label={`Keep this route ${where}`} title="Keep this route: it stays until its stop is moved" onClick={keep}>
           <Check className="size-3.5" aria-hidden />
         </button>
       )}
@@ -473,7 +476,9 @@ export function LooseRow({ loose, date, clock, selected, fit }: { loose: DayLoos
 
 /**
  * Free time after a fixed event. The transport of the stretch that starts there comes out of
- * it, since that time isn't free: what is saved for it, or else the way found.
+ * it, since that time isn't free: what is saved for it, or else the way found. A way found to
+ * arrive when the next stop starts leaves the time before it sets off; one that sets off when
+ * this event ends leaves the time after it gets in.
  */
 export function FreeRow({ minutes, hop, date, tz, auto }: { minutes: number; hop: DayHop | null; date: DateStr; tz: string; auto: boolean }) {
   const saved = hop?.transport ?? null;
@@ -481,7 +486,9 @@ export function FreeRow({ minutes, hop, date, tz, auto }: { minutes: number; hop
   const view = useTravelFor(need?.key ?? null);
   let left = minutes;
   if (saved) left = minutes - (transportLength(saved) ?? 0);
-  else if (hop && need && view.state === 'found' && !need.rough && !need.query.arriveBy && hop.leaveAt !== null) left = minutes - (view.travel.end - hop.leaveAt);
+  else if (hop && need && view.state === 'found' && !need.rough && hop.leaveAt !== null) {
+    left = need.query.arriveBy ? Math.min(minutes, view.travel.start - hop.leaveAt) : minutes - (view.travel.end - hop.leaveAt);
+  }
   if (left < MIN_FREE) return null;
   return <div className="cal-gap">{formatDuration(left)} free</div>;
 }

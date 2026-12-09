@@ -5,11 +5,11 @@ import type { TripFile } from '@shared';
 import { listSeeds, loadSeed, pickTripFile } from '../lib/files.ts';
 import { dateSpan } from '../plan/format.ts';
 import { readClosed, useTrip } from '../store/trip.ts';
-import { AttrRow, Capsule, Field, Notice, SectionHeading, SheetHeader } from '../ui/index.ts';
+import { AttrRow, Capsule, Field, Notice, SectionHeading, SheetHeader, dismissProblems } from '../ui/index.ts';
 
 function newTrip(name: string, startDate: string, endDate: string): TripFile {
   return {
-    version: 3,
+    version: 4,
     state: {
       trip: {
         id: newId('tr'),
@@ -56,7 +56,10 @@ export function Start() {
   const openFile = async () => {
     try {
       const file = await pickTripFile();
-      if (file) open(file);
+      if (!file) return;
+      open(file);
+      // A message about a file that would not open, from before the trip was closed, is old news.
+      dismissProblems();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not open that file.');
     }

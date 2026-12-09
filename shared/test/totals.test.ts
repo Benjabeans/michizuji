@@ -26,13 +26,13 @@ describe('totals of transport', () => {
   const booked = { ...NO_BOOKING, status: 'booked' as const };
   const needed = { ...NO_BOOKING, status: 'needed' as const };
 
-  it("counts the cost and booking of every saved transport, events' and days'", () => {
+  it("counts the cost and booking of every saved transport: to events, and days' to their stays", () => {
     const s = stateWith([
-      ev('a', { pos: 'b', onward: transport({ title: 'Shinkansen', cost: { amount: 11000, currency: 'JPY', perPerson: true }, booking: booked }) }),
-      ev('b', { pos: 'c', cost: { amount: 20, currency: 'USD', perPerson: true }, onward: transport({ title: 'Taxi', cost: { amount: 3000, currency: 'JPY', perPerson: false } }) }),
+      ev('a', { pos: 'b', inbound: transport({ title: 'Shinkansen', cost: { amount: 11000, currency: 'JPY', perPerson: true }, booking: booked }) }),
+      ev('b', { pos: 'c', cost: { amount: 20, currency: 'USD', perPerson: true }, inbound: transport({ title: 'Taxi', cost: { amount: 3000, currency: 'JPY', perPerson: false } }) }),
     ]);
-    s.days[DAY] = day({ onward: transport({ title: 'Ferry', cost: { amount: 15, currency: 'USD', perPerson: true }, booking: needed }) });
-    s.days['2030-05-03'] = day({ onward: transport({ title: 'Opens soon', booking: { ...NO_BOOKING, status: 'opens' } }) }, '2030-05-03');
+    s.days[DAY] = day({ outbound: transport({ title: 'Ferry', cost: { amount: 15, currency: 'USD', perPerson: true }, booking: needed }) });
+    s.days['2030-05-03'] = day({ outbound: transport({ title: 'Opens soon', booking: { ...NO_BOOKING, status: 'opens' } }) }, '2030-05-03');
     expect(totals(s)).toEqual({
       perPerson: { JPY: 11000, USD: 20 + 15 },
       shared: { JPY: 3000 },
@@ -42,7 +42,7 @@ describe('totals of transport', () => {
   });
 
   it('counts transport and its event as two things to book', () => {
-    const s = stateWith([ev('a', { booking: booked, onward: transport({ booking: needed }) })]);
+    const s = stateWith([ev('a', { booking: booked, inbound: transport({ booking: needed }) })]);
     expect(totals(s)).toMatchObject({ bookable: 2, booked: 1 });
   });
 
@@ -50,15 +50,15 @@ describe('totals of transport', () => {
     const s = stateWith([
       ev('main', { pos: 'b' }),
       // A backup never keeps transport; even when a file has one, it is not counted.
-      ev('alt', { pos: 'c', backupOf: 'main', onward: transport({ cost: { amount: 99, currency: 'USD', perPerson: false }, booking: booked }) }),
-      ev('orphan', { pos: 'd', backupOf: 'gone', onward: transport({ cost: { amount: 7, currency: 'USD', perPerson: false }, booking: needed }) }),
+      ev('alt', { pos: 'c', backupOf: 'main', inbound: transport({ cost: { amount: 99, currency: 'USD', perPerson: false }, booking: booked }) }),
+      ev('orphan', { pos: 'd', backupOf: 'gone', inbound: transport({ cost: { amount: 7, currency: 'USD', perPerson: false }, booking: needed }) }),
     ]);
     expect(totals(s)).toEqual({ perPerson: {}, shared: { USD: 7 }, bookable: 1, booked: 0 });
   });
 
   it('counts nothing for transport with no cost and no booking', () => {
-    const s = stateWith([ev('a', { onward: transport({ title: 'Walk' }) })]);
-    s.days[DAY] = day({ onward: transport() });
+    const s = stateWith([ev('a', { inbound: transport({ title: 'Walk' }) })]);
+    s.days[DAY] = day({ outbound: transport() });
     expect(totals(s)).toEqual({ perPerson: {}, shared: {}, bookable: 0, booked: 0 });
   });
 });

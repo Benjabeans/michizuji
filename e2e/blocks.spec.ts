@@ -253,13 +253,15 @@ test.describe('adding to a day', () => {
     await field.press('Enter');
 
     const row = eventRow(part(day1, 'Midday'), NAME.nishiki);
-    await expect(row).toHaveAccessibleName('Nishiki Market, Meal, at 12:00, stop 2');
+    // The time typed is a guide, not an appointment, until it is said to be fixed.
+    await expect(row).toHaveAccessibleName('Nishiki Market, Meal, around 12:00, stop 2');
+    await expect(row).toHaveAttribute('data-flexible', 'true');
     await expect(row.locator('.cal-words')).toHaveCount(0);
     await expect(field).toHaveValue('');
     await expect(field).toBeFocused();
     await expect
       .poll(async () => Object.values((await savedTrip(page))!.events).find((ev) => ev.date === DAY1 && ev.placeId === PLACE.nishiki.id))
-      .toMatchObject({ title: '', categoryId: 'meal', start: 12 * 60, end: null, partId: null });
+      .toMatchObject({ title: '', categoryId: 'meal', start: 12 * 60, end: null, partId: null, flexible: true });
   });
 
   test('a place found on the map is added with the arrow keys, and one Undo takes back both the block and the place', async ({ page }) => {
@@ -533,11 +535,13 @@ test.describe('the event menu', () => {
     await expect(eventRow(day2, NAME.sannenzaka).locator('.cal-fact')).toHaveText(['about 45 min', 'no place yet']);
     await expect(subFace(sheet, 'When')).toContainText('about 45 min');
 
-    // A time, typed loosely: a fixed time now, in the part its clock puts it.
+    // A time, typed loosely: a clock time now, in the part its clock puts it. The first time an
+    // event is given is a flexible one.
     await start.fill('5pm');
     await start.press('Enter');
     await expect(start).toHaveValue('17:00');
-    await expect(eventRow(part(day2, 'Evening'), NAME.sannenzaka)).toHaveAccessibleName('Sannenzaka stroll, Activity, at 17:00');
+    await expect(eventRow(part(day2, 'Evening'), NAME.sannenzaka)).toHaveAccessibleName('Sannenzaka stroll, Activity, around 17:00');
+    await expect(when.getByRole('checkbox', { name: 'Flexible' })).toBeChecked();
     await expect(chip('Evening')).toHaveAttribute('aria-pressed', 'false');
     await expect(end).toBeEnabled();
     await end.fill('19:30');
@@ -581,7 +585,15 @@ test.describe('the event menu', () => {
     await expect(eventRow(dayColumn(page, DAY1), PLACE.gion.name)).toHaveAccessibleName(/^Gion, Meal, Dinner in Pontocho, stop 3$/);
     await expect(where.getByRole('link', { name: `Open ${PLACE.gion.name} in Google Maps` })).toHaveAttribute('href', /query=35\.0037,135\.7785$/);
 
-    await where.getByRole('button', { name: 'Rename it or move its pin' }).click();
+    // Under it, the place's own details, edited right here. The tea ceremony is at Gion too, so
+    // a change here changes it there, and the last line goes to the place's own panel to see that.
+    const here = where.getByRole('group', { name: 'This place' });
+    await expect(here.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(PLACE.gion.name);
+    await expect(here.getByRole('textbox', { name: 'Local name' })).toHaveValue(PLACE.gion.nameLocal);
+    await expect(here).toContainText('Also used by 1 other event. A change here changes it there too.');
+    const alone = here.getByRole('button', { name: `See what uses it, or delete it: ${PLACE.gion.name}` });
+    await expect(alone).toBeVisible();
+    await alone.click();
     await expect(panel(page, 'Place')).toHaveAccessibleName(`Place ${PLACE.gion.name}`);
   });
 
@@ -617,8 +629,11 @@ test.describe('the event menu', () => {
     await page.getByRole('option', { name: 'Add "Teramachi arcade" as a new place, not on the map yet' }).click();
     await expect(sheet).toHaveAccessibleName('Event Teramachi arcade');
     await expect(eventRow(page, 'Teramachi arcade')).toHaveAccessibleName('Teramachi arcade, Activity, Souvenir shopping');
+    // It can be put on the map right here: picked on the map, or its coordinates pasted.
     await expect(where.getByText('Not on the map yet', { exact: true })).toBeVisible();
-    await expect(where.getByRole('button', { name: 'Find Teramachi arcade on the map' })).toBeVisible();
+    await expect(where.getByRole('button', { name: 'Pick on the map where Teramachi arcade is' })).toBeVisible();
+    await expect(where.getByRole('textbox', { name: 'Coordinates or a Google Maps link' })).toBeVisible();
+    await expect(where.getByRole('group', { name: 'This place' }).getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Teramachi arcade');
     await expect(subFace(sheet, 'Where')).toContainText('Not on the map yet');
     await expect
       .poll(async () => Object.values((await savedTrip(page))!.places).find((p) => p.name === 'Teramachi arcade'))
@@ -688,7 +703,9 @@ test.describe('the event menu', () => {
   test('the link is kept with the notes', async ({ page }) => {
     const sheet = await openMenu(page, NAME.nijo);
     const where = await openSub(sheet, 'Where');
-    await expect(where.getByRole('textbox', { name: 'Link' })).toHaveCount(0);
+    // The link under Where is the place's own (its website or its page on a map), not the event's.
+    const placeLink = where.getByRole('group', { name: 'This place' }).getByRole('textbox', { name: 'Link' });
+    await expect(placeLink).toHaveValue('');
     const notes = await openSub(sheet, 'Notes');
     await notes.getByRole('textbox', { name: 'Notes' }).fill('Tickets at the east gate\nNo photos inside');
     const link = notes.getByRole('textbox', { name: 'Link' });
@@ -699,6 +716,9 @@ test.describe('the event menu', () => {
     // The first line of the notes shows on the block.
     await expect(eventRow(page, NAME.nijo).locator('.cal-meta')).toHaveText('Tickets at the east gate');
     await expect.poll(async () => (await savedTrip(page))?.events[EVENT.nijo.id]).toMatchObject({ url: 'https://www.example.org/nijo', notes: 'Tickets at the east gate\nNo photos inside' });
+    // The place's link is left as it was.
+    await expect(placeLink).toHaveValue('');
+    expect((await savedTrip(page))?.places[PLACE.nijo.id]?.url).toBe('');
   });
 
   test('a backup says what it stands in for, and its Backup sub-block can make it its own event', async ({ page }) => {

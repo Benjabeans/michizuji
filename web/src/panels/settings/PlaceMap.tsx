@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { ArrowUpRight, MapPin } from 'lucide-react';
 import type { Place } from '@shared';
 import { patchPlace, pickOnMap } from '../../store/actions.ts';
@@ -13,8 +13,12 @@ const HOW: Record<Place['located'], string> = {
   none: 'Not set',
 };
 
-/** Where the place is: its coordinates and a Google Maps link, or a field to paste them into. */
-export function PlaceMap({ place }: { place: Place }) {
+/**
+ * Where the place is: its coordinates and a Google Maps link, or a field to paste them into.
+ * `compact` is the same without the coordinates, for a menu's Where block; `lead` goes in front
+ * of its links (the stop's pin).
+ */
+export function PlaceMap({ place, compact = false, lead }: { place: Place; compact?: boolean; lead?: ReactNode }) {
   const fieldId = useId();
   const openRef = useRef<HTMLAnchorElement>(null);
   const placed = useRef(false);
@@ -36,6 +40,63 @@ export function PlaceMap({ place }: { place: Place }) {
     if (located && placed.current) openRef.current?.focus();
     placed.current = false;
   }, [located]);
+
+  if (located && compact) {
+    return (
+      <div aria-live="polite" className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1">
+        <span className="inline-flex items-center gap-2">
+          {lead}
+          <a ref={openRef} className="link" href={googleMapsLink(place.lat!, place.lng!)} target="_blank" rel="noopener">
+            Open<span className="sr-only"> {place.name}</span> in Google Maps
+          </a>
+        </span>
+        {/* The two that change the pin stay together when the row wraps. */}
+        <span className="inline-flex items-center gap-3">
+          <TextButton onClick={() => pickOnMap(place.id)} aria-label={`Move the pin of ${place.name || 'the place'}`}>
+            Move the pin
+          </TextButton>
+          <TextButton onClick={() => patchPlace(place.id, { lat: null, lng: null, located: 'none' })} aria-label={`Remove ${place.name || 'the place'} from the map`}>
+            Remove
+          </TextButton>
+        </span>
+      </div>
+    );
+  }
+
+  if (compact) {
+    return (
+      <div aria-live="polite" className="min-w-0 flex-1 text-left">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="text-text-2">Not on the map yet</span>
+          <TextButton onClick={() => pickOnMap(place.id)} aria-label={`Pick on the map where ${place.name || 'the place'} is`}>
+            <MapPin className="size-3.5" aria-hidden />
+            Pick on the map
+          </TextButton>
+        </div>
+        <Field
+          id={fieldId}
+          {...paste.input}
+          aria-label="Coordinates or a Google Maps link"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="Or paste coordinates or a Google Maps link"
+          className="mt-1.5 w-full text-left"
+        />
+        {paste.error ? (
+          <Line tone="error" id={paste.errorId}>
+            {paste.error}
+          </Line>
+        ) : (
+          paste.draft !== null && <Line>Press Enter to place it.</Line>
+        )}
+        {fromLink && (
+          <TextButton className="mt-1" onClick={() => patchPlace(place.id, { ...fromLink, located: 'link' })}>
+            Use the coordinates in its link
+          </TextButton>
+        )}
+      </div>
+    );
+  }
 
   if (located) {
     return (

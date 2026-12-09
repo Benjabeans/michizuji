@@ -63,8 +63,12 @@ export interface Day {
   /** Route or city for the day ("Kyoto → Osaka"). */
   label: string;
   notes: string;
-  /** How the day gets from where it wakes up (the stay of the night before) to its first stop, once decided. */
-  onward?: Transport;
+  /**
+   * How the day gets from its last stop to the stay it ends in, once decided: the one stretch
+   * with no stop to arrive at (see Transport). With no stay to end in, it is how the day
+   * leaves the plan (the flight home).
+   */
+  outbound?: Transport;
 }
 
 export interface Place {
@@ -146,9 +150,10 @@ export interface EventRoute {
 /**
  * Transport: how the plan gets from one stop to the next (docs/plan.md §9). A day is a line of
  * stops, from the stay it wakes up in to the stay it ends in, and each stretch between two of
- * them has at most one of these. It belongs to the stop it leaves from (`TripEvent.onward`),
- * or to the day for the stretch that leaves the morning's stay (`Day.onward`); where it goes
- * is never stored, it is whatever stop comes next.
+ * them has at most one of these. It belongs to the stop it arrives at (`TripEvent.inbound`):
+ * it is how the day gets there, and it goes where that stop goes. The last stretch, to the
+ * night's stay, has no stop to arrive at and belongs to the day (`Day.outbound`). Where a
+ * stretch comes from is never stored, it is whatever stop comes before.
  *
  * A stretch with none is filled in on screen with the fastest route found, which is not part
  * of the trip.
@@ -161,7 +166,11 @@ export interface Transport {
   kind: 'route' | 'own';
   /** What it is, in the person's words ("Taxi", "Yamagata Shinkansen"). May be empty for a route, which is named by its lines. */
   title: string;
-  /** When it leaves and arrives, on the day of the stop it leaves from. Null when it has no clock times. */
+  /**
+   * When it leaves and arrives, on the day of the stop it arrives at. Null when it has no clock
+   * times. Unlike an event's, a start may be in the small hours after the day (1440 or more, up
+   * to `NIGHT_END` in transport.ts): the way back after a stop that runs past midnight.
+   */
   start: Minutes | null;
   /** Only meaningful with a start. May exceed 1440 (see Minutes). */
   end: Minutes | null;
@@ -201,8 +210,11 @@ export interface TripEvent {
   /** Null for a block with no category. */
   categoryId: Id | null;
   placeId: Id | null;
-  /** How the day gets from this stop to the next, once decided (see Transport). Left out when it isn't. */
-  onward?: Transport;
+  /**
+   * How the day gets to this stop from the one before (or from the stay it wakes up in), once
+   * decided (see Transport). Left out when it isn't.
+   */
+  inbound?: Transport;
   /** Set on a backup: the event it would replace. */
   backupOf: Id | null;
   cost: Money | null;
@@ -237,8 +249,33 @@ export interface TripState {
 
 /** What a saved trip file holds. */
 export interface TripFile {
-  version: 3;
+  version: 4;
   state: TripState;
+}
+
+/**
+ * The model before transport belonged to the stop it arrives at (file version 3). A stretch's
+ * transport was kept on the stop it leaves from (`onward`), and the day held the one out of
+ * the morning's stay. Files of this version are still read; see arrive.ts.
+ */
+export interface TripEventV3 extends Omit<TripEvent, 'inbound'> {
+  /** How the day gets from this stop to the next. */
+  onward?: Transport;
+}
+
+export interface DayV3 extends Omit<Day, 'outbound'> {
+  /** How the day gets from the stay it wakes up in to its first stop. */
+  onward?: Transport;
+}
+
+export interface TripStateV3 extends Omit<TripState, 'events' | 'days'> {
+  days: Record<DateStr, DayV3>;
+  events: Record<Id, TripEventV3>;
+}
+
+export interface TripFileV3 {
+  version: 3;
+  state: TripStateV3;
 }
 
 /**
@@ -246,13 +283,13 @@ export interface TripFile {
  * of its own, which most of the time repeated its place's name, a title in local script, and
  * always a category. Files of this version are still read; see rename.ts.
  */
-export interface TripEventV2 extends Omit<TripEvent, 'categoryId'> {
+export interface TripEventV2 extends Omit<TripEventV3, 'categoryId'> {
   /** Title in local script, when it differs. */
   titleLocal: string;
   categoryId: Id;
 }
 
-export interface TripStateV2 extends Omit<TripState, 'events'> {
+export interface TripStateV2 extends Omit<TripStateV3, 'events'> {
   events: Record<Id, TripEventV2>;
 }
 
@@ -274,7 +311,7 @@ export interface TripEventV1 extends Omit<TripEventV2, 'onward'> {
 }
 
 export interface TripStateV1 extends Omit<TripStateV2, 'events' | 'days'> {
-  days: Record<DateStr, Omit<Day, 'onward'>>;
+  days: Record<DateStr, Omit<DayV3, 'onward'>>;
   events: Record<Id, TripEventV1>;
 }
 

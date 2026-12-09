@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { ChevronDown, Plus } from 'lucide-react';
 import { reducedMotion } from '../../ui/ExitGhost.tsx';
 
-/** How long the fields take to unfold (menu.css), and a little more. */
-const UNFOLD_MS = 240;
+/** How long to wait for the fields to unfold (menu.css, 220 ms) when the browser doesn't say they have. */
+const UNFOLD_MS = 400;
 
 /** What one sub-block of a menu is: its name, what it reads when shut, and what opens under it. */
 export interface Sub {
@@ -50,10 +50,26 @@ function Drop({ sub, open, uid }: { sub: Sub; open: boolean; uid: string }) {
   useEffect(() => {
     const opened = open && !was.current;
     was.current = open;
-    if (!opened) return;
+    const el = ref.current;
+    if (!opened || !el) return;
     const still = reducedMotion();
-    const timer = setTimeout(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }), still ? 0 : UNFOLD_MS);
-    return () => clearTimeout(timer);
+    let done = false;
+    const show = () => {
+      if (done) return;
+      done = true;
+      el.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+    };
+    // When the unfolding has really ended, however tall the fields are: a timer alone can
+    // fire a moment early, and the scroll then stops short by what was still to come.
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target === el && e.propertyName === 'grid-template-rows') show();
+    };
+    el.addEventListener('transitionend', onEnd);
+    const timer = setTimeout(show, still ? 0 : UNFOLD_MS);
+    return () => {
+      el.removeEventListener('transitionend', onEnd);
+      clearTimeout(timer);
+    };
   }, [open]);
   return (
     <div ref={ref} className="sb-drop" data-open={open || undefined}>

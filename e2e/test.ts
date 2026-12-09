@@ -8,7 +8,7 @@
  */
 import { test as base, expect } from '@playwright/test';
 import type { BrowserContext, BrowserContextOptions } from '@playwright/test';
-import type { TripFile, TripFileV1, TripFileV2 } from '@shared';
+import type { TripFile, TripFileV1, TripFileV2, TripFileV3 } from '@shared';
 import { tripFile } from './fixture.ts';
 
 export { expect };
@@ -20,8 +20,8 @@ const SEEDED_KEY = 'trip-planner:e2e-seeded';
 
 /** What a context starts with in localStorage. Null leaves the key out. */
 export interface Seed {
-  /** An older file (version 1 or 2) is seeded as it is, for the app to bring up to date. */
-  trip: TripFile | TripFileV1 | TripFileV2 | null;
+  /** An older file (version 1, 2 or 3) is seeded as it is, for the app to bring up to date. */
+  trip: TripFile | TripFileV1 | TripFileV2 | TripFileV3 | null;
   /** Merged over the app's defaults by the app itself (store/ui.ts). */
   prefs: Record<string, unknown> | null;
 }
@@ -84,7 +84,7 @@ async function seed(context: BrowserContext, origin: string, { trip, prefs }: Se
 
 interface Options {
   /** The trip in localStorage when the page first loads. Null opens the start screen. */
-  trip: TripFile | TripFileV1 | TripFileV2 | null;
+  trip: TripFile | TripFileV1 | TripFileV2 | TripFileV3 | null;
   prefs: Record<string, unknown> | null;
 }
 
