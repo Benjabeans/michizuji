@@ -1,13 +1,14 @@
 #!/bin/sh
-# Builds the web app from the last commit and puts it on the trip planner server, where Tailscale
-# serves it to the tailnet only, over HTTPS (https://<server>.<tailnet>.ts.net/).
+# Builds the web app from the last commit and puts it on the trip planner server.
 #
 #   npm run deploy
 #
 # Each deploy goes to /srv/trip-planner/releases/<commit>, and /srv/trip-planner/current is
 # switched to it. One-time setup on the server (done for trip-planner):
 #
-#   tailscale serve --bg /srv/trip-planner/current
+#   tailscale serve --bg /srv/trip-planner/current      # the tailnet, over HTTPS
+#   apt install caddy, with deploy/Caddyfile as /etc/caddy/Caddyfile
+#                                                       # port 8080, for a reverse proxy
 #
 # DEPLOY_HOST names another server (default root@trip-planner); SSH replaces the ssh command.
 set -eu
