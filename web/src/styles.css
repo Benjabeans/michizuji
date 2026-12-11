@@ -267,6 +267,13 @@ body,
 #root {
   height: 100%;
 }
+/* The planner fills the window and scrolls only inside its panes: the page never bounces or
+   takes a scroll passed on from them, and a sideways swipe on the plan, which moves between
+   days, is never taken for the browser's back or forward. */
+html,
+body {
+  overscroll-behavior: none;
+}
 body {
   background: var(--canvas);
   color: var(--ink);

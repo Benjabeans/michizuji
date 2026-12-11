@@ -113,7 +113,9 @@ export function Planner() {
   const menu = panel !== null && <PanelHost state={state} panel={panel} />;
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-canvas text-ink">
+    // Clipped, not hidden: a hidden box can still be scrolled by the browser, to bring something
+    // into view, and the page would then sit shifted with no way to scroll it back.
+    <div className="flex h-dvh min-h-0 flex-col overflow-clip bg-canvas text-ink">
       <Header state={state} layout={layout} canSplit={width === 0 || width >= SPLIT_MIN_WIDTH} />
       <ChangesBar tripId={trip.id} />
       <div

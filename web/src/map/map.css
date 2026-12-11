@@ -48,9 +48,13 @@
   --tm-danger: var(--danger, #ff6b6b);
 }
 
+/* Everything MapLibre draws (the picture, the lines, the pins, its controls) stacks inside this
+   one layer, so the tooltip and the error above it are drawn over every pin, however high a
+   pin is stacked among the others. */
 .trip-map > .trip-map__canvas {
   position: absolute;
   inset: 0;
+  z-index: 0;
   font: inherit;
 }
 

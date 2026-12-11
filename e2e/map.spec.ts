@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { DAY1, DAY3, NAME, PLACE, STAY } from './fixture.ts';
 import { bareMapPoint, dayColumn, dayHeader, eventRow, openPlanner, panel, pin, pins, savedTrip } from './helpers.ts';
 import { expect, test } from './test.ts';
@@ -44,6 +44,71 @@ test('selecting an event presses its pin and opens its menu beside it, and press
   // Where menus float on the map, a pin opens its event's menu as a press in the plan does.
   await expect(panel(page, 'Event')).toHaveAccessibleName(`Event ${NAME.nijo}`);
   await expect(tip(NAME.nijo)).toHaveCount(0);
+});
+
+/**
+ * Moves the tooltip so that it covers a pin (as it does where stops are close together) and
+ * says what is drawn on top at the middle of the pin: 'the tooltip', or the pin's name when
+ * the pin is drawn over it. Done in one go inside the page, before anything can move or redraw.
+ */
+async function onTopOf(pin: Locator): Promise<string> {
+  return pin.evaluate((el) => {
+    const tip = document.querySelector<HTMLElement>('.trip-map__tip')!;
+    const was = tip.style.transform;
+    tip.style.transform = 'translate(0px, 0px)';
+    const origin = tip.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    tip.style.transform = `translate(${r.left - origin.left - 10}px, ${r.top - origin.top - 10}px)`;
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    tip.style.transform = was;
+    return tip.contains(hit) ? 'the tooltip' : (hit?.closest('.trip-map__pin')?.getAttribute('aria-label') ?? hit?.className.toString() ?? 'nothing');
+  });
+}
+
+/** Waits for the map to be still: every pin where it was a few frames before. */
+async function mapAtRest(page: Page): Promise<void> {
+  const where = () =>
+    pins(page).evaluateAll(
+      (els) =>
+        new Promise<string>((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => done(JSON.stringify(els.map((el) => [Math.round(el.getBoundingClientRect().x), Math.round(el.getBoundingClientRect().y)]))))),
+        ),
+    );
+  let was = '';
+  await expect.poll(async () => was === (was = await where())).toBe(true);
+}
+
+test('the tooltip of the selected stop is drawn over every other pin, also one pointed at or one with the focus', async ({ page }) => {
+  // The whole trip, for the most pins.
+  await page.getByRole('group', { name: 'What the map shows' }).getByRole('button', { name: 'Trip' }).click();
+  await expect(pins(page)).toHaveCount(10);
+  const nijo = pin(page, `Day 1: ${NAME.nijo}`);
+  await nijo.click();
+  await panel(page, 'Event').getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.trip-map').getByRole('group', { name: NAME.nijo, exact: true })).toBeVisible();
+  await mapAtRest(page);
+
+  // Each pin on the map in turn, as they are stacked among themselves (pins of placed stops
+  // higher than backups and ideas). The tray's chips under the map are pins too, but outside it.
+  const others = page.locator('.trip-map .trip-map__pin:not([aria-pressed="true"])');
+  const names = await others.evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().width > 0).map((el) => el.getAttribute('aria-label')!));
+  expect(names.length).toBeGreaterThan(5);
+  const seen: Record<string, string> = {};
+  for (const name of names) seen[name] = await onTopOf(pin(page, name));
+  expect(seen).toEqual(Object.fromEntries(names.map((name) => [name, 'the tooltip'])));
+
+  // A pin pointed at is lifted over the others; still not over the tooltip.
+  const kiyomizu = pin(page, `Day 2: ${NAME.kiyomizu}`);
+  await kiyomizu.hover();
+  expect(await kiyomizu.evaluate((el) => el.closest('.trip-map__mark')!.matches(':hover'))).toBe(true);
+  expect(await onTopOf(kiyomizu)).toBe('the tooltip');
+
+  // So is a pin with the focus.
+  const inari = pin(page, `Day 3: ${NAME.inari}`);
+  await inari.focus();
+  await expect(inari).toBeFocused();
+  expect(await inari.evaluate((el) => el.closest('.trip-map__mark')!.matches(':focus-within'))).toBe(true);
+  expect(await onTopOf(inari)).toBe('the tooltip');
 });
 
 test('the Day / Trip switch changes which pins show', async ({ page }) => {

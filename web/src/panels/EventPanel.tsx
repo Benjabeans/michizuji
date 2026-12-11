@@ -52,7 +52,7 @@ function EventSheet({ state, ev, onClose }: { state: TripState; ev: TripEvent; o
     useUi.getState().setPrefs({ menuOpen: opening ? [...openIds.filter((x) => x !== sub.id && x !== BESIDE[sub.id]), sub.id] : openIds.filter((x) => x !== sub.id) });
     // "+ Cost" is pressed to fill it in: start in its first field.
     if (opening && sub.empty) {
-      requestAnimationFrame(() => document.getElementById(`${uid}-${sub.id}`)?.querySelector<HTMLElement>('input, textarea, button, [role="combobox"]')?.focus());
+      requestAnimationFrame(() => document.getElementById(`${uid}-${sub.id}`)?.querySelector<HTMLElement>('input, textarea, button, [role="combobox"]')?.focus({ preventScroll: true }));
     }
   };
 

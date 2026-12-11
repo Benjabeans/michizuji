@@ -242,11 +242,14 @@
  * Shut, the fields are out of reach of the keyboard and of screen readers too. The clip is
  * positioned so that text kept for screen readers only (placed against the nearest positioned
  * box) is clipped with the rest, and cannot stretch the menu's scroll from inside a shut drawer.
+ * Clipped, not hidden: a field given the focus while the drawer unfolds can't scroll it.
  */
 .sb-drop > .sb-clip {
   position: relative;
+  /* Both: unlike a hidden box, a clipped one would otherwise keep its content's width and height. */
+  min-width: 0;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
   visibility: hidden;
   transition: visibility 0s 160ms;
 }

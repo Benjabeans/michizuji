@@ -1,12 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
 import { DAY1, DAY2, DAY3, DAY4, NAME, PLACE, STAY } from './fixture.ts';
-import { dayColumn, dayName, drag, eventRow, openMenu, openPlanner, panel, part, pin, startAdding, stubMapSearch } from './helpers.ts';
+import { calmBand, dayColumn, dayName, drag, eventRow, openMenu, openPlanner, panel, part, pin, startAdding, stubMapSearch } from './helpers.ts';
 import { expect, test } from './test.ts';
 
 /**
  * Sliding the plan sideways between days (web/src/plan/pan.ts): with the left and right arrow
- * keys, the header's "Earlier days" and "Later days", or by dragging the calendar. The days
- * slide and come to rest on a day.
+ * keys, the header's "Earlier days" and "Later days", by dragging the calendar, or with a
+ * sideways wheel (two fingers on a trackpad, Shift and a mouse wheel). The days slide and come
+ * to rest on a day.
  *
  * At rest the plan's scroller (`[data-drag-scroll]`) draws exactly the window's days, a header
  * cell (`[data-drop-day]`) each. While it slides it carries `data-panning` and `--pan-x`, and
@@ -28,6 +29,8 @@ interface Frame {
   /** The left edge of the timeline's first hour label, and the top of its grid. Null in the list. */
   hour: number | null;
   grid: number | null;
+  /** How far the plan is scrolled down, in px. */
+  top: number;
 }
 
 interface Seen {
@@ -63,6 +66,7 @@ async function watchPlan(page: Page): Promise<void> {
         x: parseFloat(box.style.getPropertyValue('--pan-x') || '0'),
         hour: hour ? hour.getBoundingClientRect().left : null,
         grid: grid ? grid.getBoundingClientRect().top : null,
+        top: box.scrollTop,
       });
       requestAnimationFrame(frame);
     };
@@ -176,6 +180,29 @@ async function sweep(page: Page, at: Point, dx: number, dy: number, { hold }: { 
   // The rest is the gesture itself, not a wait for the page.
   if (hold) await page.waitForTimeout(200);
   await page.mouse.up();
+}
+
+/** How far the plan is scrolled down, and how much further down it can go, in px. */
+const scrolled = (page: Page) => scroller(page).evaluate((box) => ({ top: box.scrollTop, room: box.scrollHeight - box.clientHeight - box.scrollTop }));
+
+/** Puts the mouse over the middle of the plan, under its pinned rows, where the wheel is turned. */
+async function overPlan(page: Page): Promise<void> {
+  const box = (await scroller(page).boundingBox())!;
+  const { pinned } = await calmBand(page);
+  await page.mouse.move(box.x + box.width / 2, (pinned + box.y + box.height) / 2);
+}
+
+/**
+ * Turns the wheel as two fingers on a trackpad do: `dx` and `dy` px in all (`dx` above 0 is
+ * towards later days, `dy` above 0 down the plan), in `steps` small turns about a frame apart.
+ * The gesture is over once the wheel has been still for 120 ms; pan.ts then lets the days come
+ * to rest.
+ */
+async function trackpad(page: Page, dx: number, dy: number, steps = 8): Promise<void> {
+  for (let i = 0; i < steps; i++) {
+    await page.mouse.wheel(dx / steps, dy / steps);
+    await page.waitForTimeout(16);
+  }
 }
 
 for (const view of ['list', 'time'] as const) {
@@ -374,6 +401,158 @@ for (const view of ['list', 'time'] as const) {
     });
   });
 
+  test.describe(view === 'list' ? 'in the list, by the wheel' : 'on the timeline, by the wheel', () => {
+    test.use({ prefs: { layout: 'plan', calView: view, daysShown: 2 } });
+
+    test.beforeEach(async ({ page }) => {
+      await openPlanner(page);
+      await watchPlan(page);
+      await restsOn(page, [DAY1, DAY2]);
+      await overPlan(page);
+    });
+
+    test('a short sideways nudge moves on a day; a slighter one goes back', async ({ page }) => {
+      const width = await dayWidth(page);
+      await trackpad(page, width * 0.3, 0, 4);
+      await restsOn(page, [DAY2, DAY3]);
+      // The days followed the wheel three tenths of a day along, then went on by themselves.
+      const xs = (await seenSoFar(page)).frames.filter((f) => f.panning).map((f) => f.x);
+      expect(xs.some((x) => Math.abs(x + width * 0.3) < 1), 'the days followed the wheel').toBe(true);
+      expect(xs.filter((x) => x > 0.5), 'frames shifted the wrong way').toEqual([]);
+
+      // A tenth of a day is short of a nudge: the days slide a little, and come back.
+      await forget(page);
+      await trackpad(page, -width * 0.1, 0, 2);
+      await restsOn(page, [DAY2, DAY3]);
+      expect((await seenSoFar(page)).frames.some((f) => f.panning && f.x > width * 0.05)).toBe(true);
+
+      await trackpad(page, -width * 0.3, 0, 4);
+      await restsOn(page, [DAY1, DAY2]);
+    });
+
+    test('past the first or the last day the wheel moves the plan only a little, and it comes back', async ({ page }) => {
+      await trackpad(page, -100, 0, 4);
+      await restsOn(page, [DAY1, DAY2]);
+      // A hundred pixels turned, thirty given.
+      expect(Math.max(...(await seenSoFar(page)).frames.map((f) => f.x))).toBeCloseTo(30, 0);
+
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await restsOn(page, [DAY3, DAY4]);
+      await forget(page);
+      // However far it is turned: a day and a half, and less than half a day given.
+      const width = await dayWidth(page);
+      await trackpad(page, width * 1.5, 0, 8);
+      await restsOn(page, [DAY3, DAY4]);
+      expect(Math.min(...(await seenSoFar(page)).frames.map((f) => f.x)) + width * 0.45).toBeCloseTo(0, 0);
+    });
+
+    test('turned up and down, a little sideways too, the wheel scrolls the plan and slides nothing', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 480 });
+      await overPlan(page);
+      const start = await scrolled(page);
+      expect(start.room, 'room to scroll down').toBeGreaterThan(150);
+      await forget(page);
+      await trackpad(page, 25, 150, 6);
+      await expect.poll(async () => (await scrolled(page)).top).toBeGreaterThan(start.top + 100);
+      await stayedOn(page, [DAY1, DAY2]);
+    });
+
+    test('turned sideways, a little up and down too, the wheel slides the plan and never scrolls it', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 480 });
+      await overPlan(page);
+      const start = await scrolled(page);
+      expect(start.room, 'room to scroll down').toBeGreaterThan(100);
+      const width = await dayWidth(page);
+      await forget(page);
+      await trackpad(page, width * 0.6, 60, 6);
+      await restsOn(page, [DAY2, DAY3]);
+      const sliding = (await seenSoFar(page)).frames.filter((f) => f.panning);
+      expect(sliding.length, 'frames drawn while sliding').toBeGreaterThan(2);
+      expect(sliding.map((f) => f.top).filter((top) => top !== start.top), 'the plan scrolled while it slid').toEqual([]);
+    });
+
+    test('Shift and a wheel turned up and down slide the plan, as a mouse does it', async ({ page }) => {
+      const width = await dayWidth(page);
+      const start = await scrolled(page);
+      await page.keyboard.down('Shift');
+      await trackpad(page, 0, width * 0.6, 3);
+      await page.keyboard.up('Shift');
+      await restsOn(page, [DAY2, DAY3]);
+      const sliding = (await seenSoFar(page)).frames.filter((f) => f.panning);
+      expect(sliding.map((f) => f.top).filter((top) => top !== start.top), 'the plan scrolled while it slid').toEqual([]);
+
+      await page.keyboard.down('Shift');
+      await trackpad(page, 0, -width * 0.6, 3);
+      await page.keyboard.up('Shift');
+      await restsOn(page, [DAY1, DAY2]);
+    });
+
+    // page.mouse.wheel only ever counts in pixels: these wheels are sent from inside the page.
+    test('a wheel that counts in lines, as Firefox\'s does with a mouse, slides the plan forty pixels a line', async ({ page }) => {
+      const width = await dayWidth(page);
+      const first = await scroller(page).evaluate(async (box, turns) => {
+        const turn = () => box.dispatchEvent(new WheelEvent('wheel', { deltaX: 3, deltaMode: WheelEvent.DOM_DELTA_LINE, bubbles: true, cancelable: true }));
+        const kept = !turn();
+        const x = parseFloat(box.style.getPropertyValue('--pan-x'));
+        for (let i = 1; i < turns; i++) {
+          await new Promise((done) => setTimeout(done, 16));
+          turn();
+        }
+        return { kept, x };
+      }, Math.ceil((width * 0.6) / 120));
+      // Three lines, 120px; the browser was kept from doing anything with it.
+      expect(first).toEqual({ kept: true, x: -120 });
+      await restsOn(page, [DAY2, DAY3]);
+    });
+
+    test('a sideways wheel while a key\'s slide is on its way takes the days on from where they are', async ({ page }) => {
+      const width = await dayWidth(page);
+      // Caught a third of a day along, a turn of 20px, then on to just short of two days along.
+      const caught = scroller(page).evaluate(async (box, width) => {
+        const x = () => parseFloat(box.style.getPropertyValue('--pan-x') || '0');
+        await new Promise<void>((done) => {
+          const tick = () => (x() < -width / 3 ? done() : requestAnimationFrame(tick));
+          requestAnimationFrame(tick);
+        });
+        const turn = (deltaX: number) => box.dispatchEvent(new WheelEvent('wheel', { deltaX, bubbles: true, cancelable: true }));
+        const from = x();
+        turn(20);
+        const to = x();
+        const rest = width * 1.8 + from - 20;
+        for (let i = 0; i < 4; i++) {
+          await new Promise((done) => setTimeout(done, 16));
+          turn(rest / 4);
+        }
+        return { from, to };
+      }, width);
+      await page.keyboard.press('ArrowRight');
+      const { from, to } = await caught;
+      expect(from).toBeLessThan(-width / 3);
+      expect(from).toBeGreaterThan(-width * 0.75);
+      expect(to).toBeCloseTo(from - 20, 1);
+      // Where the key was taking them, a day on, the wheel took them on to nearly two.
+      await restsOn(page, [DAY3, DAY4]);
+    });
+
+    if (view === 'time') {
+      test('Ctrl or Cmd and the wheel still zoom the timeline, and slide nothing, however sideways the wheel goes', async ({ page }) => {
+        const width = await dayWidth(page);
+        const hourPx = async () => Number(await page.locator('.tg-col[data-drop-time]').first().getAttribute('data-px')) * 60;
+        expect(await hourPx()).toBe(60);
+        for (const key of ['Control', 'Meta']) {
+          const was = await hourPx();
+          await forget(page);
+          await page.keyboard.down(key);
+          await trackpad(page, width * 0.6, -60, 3);
+          await page.keyboard.up(key);
+          await expect.poll(hourPx, `${key} and the wheel zoom in`).toBeGreaterThan(was);
+          await stayedOn(page, [DAY1, DAY2]);
+        }
+      });
+    }
+  });
+
   test.describe(view === 'list' ? 'in the list, one day at a time' : 'on the timeline, one day at a time', () => {
     test.use({ prefs: { layout: 'plan', calView: view, daysShown: 1 } });
 
@@ -390,6 +569,17 @@ for (const view of ['list', 'time'] as const) {
       await sweep(page, await bareSpot(page, view, DAY1), -60, 0, { hold: false });
       await restsOn(page, [DAY2]);
       await sweep(page, await bareSpot(page, view, DAY2), 60, 0, { hold: false });
+      await restsOn(page, [DAY1]);
+    });
+
+    test('a long sideways swipe of the wheel goes several days, drawing each day as it comes', async ({ page }) => {
+      const width = await dayWidth(page);
+      await overPlan(page);
+      await trackpad(page, width * 2.7, 0, 18);
+      await restsOn(page, [DAY4]);
+      // One day at rest; on the way, every day to the last.
+      expect(Math.max(...(await seenSoFar(page)).frames.map((f) => f.days))).toBe(4);
+      await trackpad(page, -width * 2.7, 0, 18);
       await restsOn(page, [DAY1]);
     });
 
@@ -552,6 +742,16 @@ test.describe('when every day fits', () => {
     await sweep(page, await bareSpot(page, 'list', DAY2), -200, 0, { hold: true });
     await stayedOn(page, [DAY1, DAY2, DAY3, DAY4]);
     expect((await seenSoFar(page)).classes).not.toContain('is-panning');
+  });
+
+  test('a sideways wheel moves nothing either', async ({ page }) => {
+    await openPlanner(page);
+    await watchPlan(page);
+    await restsOn(page, [DAY1, DAY2, DAY3, DAY4]);
+    await overPlan(page);
+    await trackpad(page, 200, 0, 4);
+    await trackpad(page, -200, 0, 4);
+    await stayedOn(page, [DAY1, DAY2, DAY3, DAY4]);
   });
 });
 

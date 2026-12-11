@@ -41,6 +41,23 @@ function Face({ sub, open, uid, onToggle }: { sub: Sub; open: boolean; uid: stri
   );
 }
 
+/**
+ * Scrolls the menu just enough to show `el`, as `scrollIntoView` with `block: 'nearest'` would:
+ * its foot comes into view, and its head too when it is taller than the menu. Only the menu that
+ * holds it moves. `scrollIntoView` moves every box around it as well, the page among them, and a
+ * drawer taller than the menu then pushed the whole page up with no way to scroll it back.
+ */
+function reveal(el: HTMLElement, behavior: ScrollBehavior): void {
+  let box = el.parentElement;
+  while (box && !/^(auto|scroll)$/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  if (!box) return;
+  const r = el.getBoundingClientRect();
+  const top = box.getBoundingClientRect().top + box.clientTop;
+  const bottom = top + box.clientHeight;
+  const by = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;
+  if (Math.abs(by) >= 1) box.scrollBy({ top: by, behavior });
+}
+
 /** The fields, unfolding downward: a grid row that grows from nothing, clipped as it goes. */
 function Drop({ sub, open, uid }: { sub: Sub; open: boolean; uid: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -57,7 +74,7 @@ function Drop({ sub, open, uid }: { sub: Sub; open: boolean; uid: string }) {
     const show = () => {
       if (done) return;
       done = true;
-      el.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
+      reveal(el, still ? 'auto' : 'smooth');
     };
     // When the unfolding has really ended, however tall the fields are: a timer alone can
     // fire a moment early, and the scroll then stops short by what was still to come.

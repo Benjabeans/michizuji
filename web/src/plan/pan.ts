@@ -1,6 +1,7 @@
 /**
- * Moving the plan sideways between days: with the arrow keys, the arrows in its header, or by
- * dragging it. The days slide, and come to rest on a day.
+ * Moving the plan sideways between days: with the arrow keys, the arrows in its header, by
+ * dragging it, or with a sideways wheel (two fingers on a trackpad, Shift and a mouse wheel).
+ * The days slide, and come to rest on a day.
  *
  * At rest the plan draws only the days of its window, sharing the width. While it slides it
  * also draws the days that come into view (so many `before` and `after` the window), each at
@@ -10,7 +11,8 @@
  * slide ends, the window moves and the extra days go, in one commit, so nothing jumps.
  *
  * The markup contract:
- *  - the scroller gets `onPointerDown`, and `data-panning` while `colW` is set;
+ *  - the scroller gets `onPointerDown`, and `data-panning` while `colW` is set; the wheel is
+ *    heard on the scroller itself;
  *  - a day's cells carry `.pan`; whatever stays put beside them (the timeline's hours) is
  *    drawn over them;
  *  - `[data-drop-day]` is a day's header cell: its width is the width of a day;
@@ -36,6 +38,15 @@ const FLICK = 0.35;
 const CARRY_MS = 140;
 /** A pointer that has rested this long before the release, in ms, was placed, not thrown. */
 const REST_MS = 80;
+/**
+ * A wheel gesture is over once the wheel has been still this long, in ms. A trackpad goes on
+ * sending the swipe's glide after the fingers lift, so the days come to rest when that ends.
+ */
+const WHEEL_REST_MS = 120;
+/** A line of a wheel that counts in lines (Firefox, with a mouse), in px. */
+const LINE_PX = 40;
+/** A wheel gesture that took the days this share of a day moves on a day, however short of half a day it stopped. */
+const NUDGE = 0.2;
 
 export interface Pan {
   /** Days drawn before and after the window while it slides. 0 at rest. */
@@ -66,8 +77,20 @@ interface Drag {
   trail: { t: number; x: number }[];
 }
 
+/** One gesture of the wheel. */
+interface Wheel {
+  /** What it is for, from its first move: the days ('x'), or the list's own scroll ('y'). */
+  axis: 'x' | 'y';
+  /** When it last moved, on the events' clock. */
+  at: number;
+  /** How far it has taken the days, before any give past the first or last day. */
+  x: number;
+  /** Ends it, once it has been still. */
+  timer: number;
+}
+
 interface Engine {
-  mode: 'idle' | 'drag' | 'glide';
+  mode: 'idle' | 'drag' | 'glide' | 'wheel';
   /** How far the days are shifted right, in px. */
   offset: number;
   /** Where a glide is going, in days to the right. */
@@ -75,6 +98,7 @@ interface Engine {
   raf: number;
   buffer: Buffer | null;
   drag: Drag | null;
+  wheel: Wheel | null;
 }
 
 const reducedMotion = (): boolean => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -88,7 +112,7 @@ export function usePan(scroller: RefObject<HTMLElement | null>, opts: { first: n
   const [buffer, setBuffer] = useState<Buffer | null>(null);
   const live = useRef(opts);
   live.current = opts;
-  const engine = useRef<Engine>({ mode: 'idle', offset: 0, target: 0, raf: 0, buffer: null, drag: null }).current;
+  const engine = useRef<Engine>({ mode: 'idle', offset: 0, target: 0, raf: 0, buffer: null, drag: null, wheel: null }).current;
 
   const api = useMemo(() => {
     const write = () => scroller.current?.style.setProperty('--pan-x', `${engine.offset}px`);
@@ -113,6 +137,20 @@ export function usePan(scroller: RefObject<HTMLElement | null>, opts: { first: n
         flushSync(() => setBuffer(next));
       }
       return true;
+    };
+
+    /** Where the days are drawn for a shift of `x`: past the first or last day they give only a little. */
+    const give = (x: number): number => {
+      const { before, after, colW } = engine.buffer!;
+      const lo = -after * colW;
+      const hi = before * colW;
+      return x > hi ? hi + (x - hi) * RUBBER : x < lo ? lo + (x - lo) * RUBBER : x;
+    };
+
+    /** The wheel's gesture is forgotten: it ended, or something else took the plan. */
+    const forgetWheel = () => {
+      if (engine.wheel) clearTimeout(engine.wheel.timer);
+      engine.wheel = null;
     };
 
     const release = () => {
@@ -141,6 +179,7 @@ export function usePan(scroller: RefObject<HTMLElement | null>, opts: { first: n
 
     /** Gives a slide up where it is: the plan changed under it. */
     const abort = () => {
+      forgetWheel();
       if (engine.mode === 'idle' && !engine.drag) return;
       cancelAnimationFrame(engine.raf);
       release();
@@ -178,7 +217,7 @@ export function usePan(scroller: RefObject<HTMLElement | null>, opts: { first: n
     };
 
     const step = (by: number) => {
-      if (engine.mode === 'drag') return;
+      if (engine.mode === 'drag' || engine.mode === 'wheel') return;
       const { earlier, later } = room();
       // A second press while it slides goes a day further.
       const steps = Math.max(-later, Math.min(earlier, (engine.mode === 'glide' ? engine.target : 0) - by));
@@ -201,19 +240,16 @@ export function usePan(scroller: RefObject<HTMLElement | null>, opts: { first: n
           release();
           return;
         }
-        // Caught while it was sliding: it goes on from where it is.
+        // Caught while it was sliding, or moved by the wheel: it goes on from where it is.
         cancelAnimationFrame(engine.raf);
+        forgetWheel();
         engine.mode = 'drag';
         d.started = true;
         d.base = engine.offset - dx;
         document.documentElement.classList.add('is-panning');
       }
       e.preventDefault();
-      const { before, after, colW } = engine.buffer!;
-      const lo = -after * colW;
-      const hi = before * colW;
-      const x = d.base + dx;
-      engine.offset = x > hi ? hi + (x - hi) * RUBBER : x < lo ? lo + (x - lo) * RUBBER : x;
+      engine.offset = give(d.base + dx);
       write();
       d.trail.push({ t: e.timeStamp, x: e.clientX });
       // Only the last tenth of a second says how fast it was going.
@@ -252,6 +288,76 @@ export function usePan(scroller: RefObject<HTMLElement | null>, opts: { first: n
       if (engine.drag && e.pointerId === engine.drag.pointerId) drop(null);
     }
 
+    /** The wheel has been still: on to the day the plan is nearest, or a day on when it was nudged. */
+    const wheelRest = () => {
+      const w = engine.wheel;
+      engine.wheel = null;
+      if (!w || w.axis !== 'x' || engine.mode !== 'wheel' || !engine.buffer) return;
+      const { before, after, colW } = engine.buffer;
+      let steps = Math.round(engine.offset / colW);
+      if (steps === 0 && Math.abs(engine.offset) >= NUDGE * colW) steps = Math.sign(engine.offset);
+      glide(Math.max(-after, Math.min(before, steps)));
+    };
+
+    /** The days follow the wheel, and more are drawn as it goes on towards them. */
+    const follow = (w: Wheel, dx: number) => {
+      w.x -= dx;
+      const { before, after, colW } = engine.buffer!;
+      const { earlier, later } = room();
+      const { count } = live.current;
+      if (w.x > (before - 1) * colW && before < earlier) open(Math.min(earlier, before + count), after);
+      else if (-w.x > (after - 1) * colW && after < later) open(before, Math.min(later, after + count));
+      engine.offset = give(w.x);
+      write();
+      clearTimeout(w.timer);
+      w.timer = window.setTimeout(wheelRest, WHEEL_REST_MS);
+    };
+
+    /**
+     * A wheel that goes sideways moves the days, as a drag does; up and down is the list's. A
+     * gesture's first move decides which it is for, so a swipe down that drifts sideways keeps
+     * scrolling, and one sideways never scrolls the list. Ctrl or Cmd with the wheel zooms the
+     * timeline instead (TimeGrid.tsx).
+     */
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || e.defaultPrevented) return;
+      const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? LINE_PX : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? (scroller.current?.clientWidth ?? 0) : 1;
+      let dx = e.deltaX * unit;
+      let dy = e.deltaY * unit;
+      // Shift turns a mouse wheel sideways, where the system hasn't already.
+      if (e.shiftKey && dx === 0) [dx, dy] = [dy, 0];
+      const w = engine.wheel;
+      if (w && e.timeStamp - w.at <= WHEEL_REST_MS) {
+        w.at = e.timeStamp;
+        if (w.axis === 'y') return;
+        e.preventDefault();
+        if (engine.mode === 'wheel') follow(w, dx);
+        return;
+      }
+      forgetWheel();
+      if (Math.abs(dx) <= Math.abs(dy)) {
+        engine.wheel = { axis: 'y', at: e.timeStamp, x: 0, timer: 0 };
+        return;
+      }
+      // A block or the plan being dragged keeps the pointer's say.
+      if (engine.mode === 'drag' || useDrag.getState().item) return;
+      // Something in the plan that scrolls sideways itself keeps its wheel.
+      for (let n = e.target instanceof Element ? e.target : null; n && n !== scroller.current; n = n.parentElement) {
+        if (n.scrollWidth > n.clientWidth && /^(auto|scroll)$/.test(getComputedStyle(n).overflowX)) return;
+      }
+      const { earlier, later } = room();
+      const { count } = live.current;
+      if (earlier + later === 0) return;
+      if (!open(Math.min(earlier, count), Math.min(later, count))) return;
+      e.preventDefault();
+      // Caught while it was sliding: it goes on from where it is.
+      cancelAnimationFrame(engine.raf);
+      engine.mode = 'wheel';
+      const next: Wheel = { axis: 'x', at: e.timeStamp, x: engine.offset, timer: 0 };
+      engine.wheel = next;
+      follow(next, dx);
+    };
+
     const onPointerDown = (e: ReactPointerEvent<HTMLElement>) => {
       if (engine.drag || e.button !== 0 || !e.isPrimary) return;
       const { earlier, later } = room();
@@ -267,8 +373,16 @@ export function usePan(scroller: RefObject<HTMLElement | null>, opts: { first: n
       window.addEventListener('pointercancel', onCancel, true);
     };
 
-    return { step, onPointerDown, abort };
+    return { step, onPointerDown, onWheel, abort };
   }, [engine, scroller]);
+
+  // The wheel is heard on the scroller itself, where it can be kept from scrolling the list.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.addEventListener('wheel', api.onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', api.onWheel);
+  }, [api, scroller]);
 
   // The window, the trip or the width changed while it slid, by something else: start over from there.
   const { first, count, total, width } = opts;

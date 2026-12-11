@@ -110,7 +110,8 @@ export function SheetFrame({
       <SheetHeader title={kind} id={`${id}-kind`} onClose={onClose} closeLabel={closeLabel} headingRef={headingRef}>
         {headerExtra}
       </SheetHeader>
-      <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {/* Its scroll stops at its ends, and never carries on into the page behind it. */}
+      <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         {head ? (
           head(`${id}-title`)
         ) : (

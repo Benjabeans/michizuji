@@ -87,7 +87,7 @@ function TransportSheet({
     useUi.getState().setPrefs({ menuOpen: toggledIn(openIds, sub.id) });
     // "+ Cost" is pressed to fill it in: start in its first field.
     if (opening && sub.empty) {
-      requestAnimationFrame(() => document.getElementById(`${uid}-${sub.id}`)?.querySelector<HTMLElement>('input, textarea, button, [role="combobox"]')?.focus());
+      requestAnimationFrame(() => document.getElementById(`${uid}-${sub.id}`)?.querySelector<HTMLElement>('input, textarea, button, [role="combobox"]')?.focus({ preventScroll: true }));
     }
   };
 
@@ -186,8 +186,9 @@ function TransportSheet({
       )}
       flush
       onClose={onClose}
-      // Keeps the close button's phone-sized hit area from reaching past the panel's edge.
-      className="overflow-hidden"
+      // Keeps the close button's phone-sized hit area from reaching past the panel's edge. Clipped,
+      // not hidden, so nothing can scroll the menu's frame out of place.
+      className="overflow-clip"
       actions={
         transport && (
           <Capsule variant="danger" onClick={() => clearTransport(owner)}>
