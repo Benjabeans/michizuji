@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { Plus } from 'lucide-react';
 import { UNTITLED, faceFrom, formatDuration, ownerKey } from '@shared';
 import type { Category, Clock, DayHop, DayRow, DayView, Id, Place, TripEvent } from '@shared';
+import { useCanEdit } from '../store/live.ts';
 import { useUi } from '../store/ui.ts';
 import { SectionHeading } from '../ui/index.ts';
 import { AddBox, AddButtons, lastCategory } from './AddBox.tsx';
@@ -78,6 +79,8 @@ function DayColumnInner({
 
   /** Where the add box is open (a part's id, or '' for the foot of the day) and the category it adds with. Null for nowhere. */
   const [adding, setAdding] = useState<{ at: string; categoryId: Id | null } | null>(null);
+  // On a shared trip that may only be looked at, there is nothing to add.
+  const canEdit = useCanEdit();
   const shown = view.sections.filter((s) => s.entries.length > 0 || dragging || (s.part !== null && s.part.id === adding?.at));
   const categoryOf = (ev: TripEvent) => (ev.categoryId ? categories.find((c) => c.id === ev.categoryId) : undefined);
   const placeOf = (ev: TripEvent) => (ev.placeId ? places[ev.placeId] : undefined);
@@ -94,7 +97,7 @@ function DayColumnInner({
         <button
           type="button"
           className="tap -mb-1 border-l-2 border-rule-strong py-0.5 pr-1 pl-2 text-left text-[11.5px] leading-[1.4] text-text-2 hover:border-ink hover:text-ink"
-          aria-label="Day notes. Open to read or edit"
+          aria-label={canEdit ? 'Day notes. Open to read or edit' : 'Day notes. Open to read'}
           onClick={() => useUi.getState().openPanel({ kind: 'day', date: view.date })}
         >
           <span className="line-clamp-3 whitespace-pre-line">{notes.trim()}</span>
@@ -104,14 +107,15 @@ function DayColumnInner({
       {shown.map((section) => {
         const partId = section.part?.id ?? null;
         const name = section.part?.name ?? 'Any time';
-        const addingHere = partId !== null && adding?.at === partId;
+        const addingHere = canEdit && partId !== null && adding?.at === partId;
         return (
           <section key={partId ?? '_any'} className="group/part flex flex-col gap-1.5" aria-label={usesParts ? name : undefined}>
             {usesParts && (section.entries.length > 0 || addingHere) && (
               <SectionHeading
                 className="!my-0 h-6"
                 action={
-                  partId !== null && (
+                  partId !== null &&
+                  canEdit && (
                     <button
                       type="button"
                       className="tap grid size-6 place-items-center rounded-full border border-transparent text-text-2 opacity-0 group-focus-within/part:opacity-100 group-hover/part:opacity-100 hover:border-rule-strong hover:text-ink focus-visible:opacity-100 pointer-coarse:opacity-100"
@@ -172,7 +176,7 @@ function DayColumnInner({
       {/* The way from one night's stay to the next on a day with no stops, and transport saved on such a day. */}
       {view.tail.length > 0 && <div className="cal-list">{view.tail.map((row) => extra(row))}</div>}
 
-      {adding?.at === '' ? (
+      {!canEdit ? null : adding?.at === '' ? (
         <AddBox
           date={view.date}
           partId={null}

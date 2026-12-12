@@ -1,0 +1,28 @@
+# The trip server (accounts, shared trips, live edits), at
+# /etc/systemd/system/trip-planner.service on the server. It listens on 127.0.0.1:8787 only;
+# Caddy (deploy/Caddyfile) passes /api to it. Settings, the Google client secret among them,
+# are in /etc/trip-planner/env (deploy/env.example shows what goes there), never in git.
+[Unit]
+Description=Trip planner server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=trip
+Group=trip
+EnvironmentFile=/etc/trip-planner/env
+ExecStart=/opt/node/bin/node /srv/trip-planner/current/server/main.mjs
+Restart=on-failure
+RestartSec=2
+# It may write its database and nothing else.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/trip-planner
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

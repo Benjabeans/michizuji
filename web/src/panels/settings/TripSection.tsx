@@ -7,6 +7,8 @@ import { outsideDates, plural } from './derive.ts';
 import { BoundText, Line, useDraft, useRequired } from './fields.tsx';
 import { canonicalZone, zoneMatches, type Read } from './parse.ts';
 import { patchTrip } from '../../store/actions.ts';
+import { useCanChangeTrip, useCanEdit } from '../../store/live.ts';
+import { longDay } from '../../plan/format.ts';
 
 const MAX_DAYS = 366;
 
@@ -18,8 +20,13 @@ function allZones(): string[] {
   }
 }
 
-/** Name, dates, time zone and currency. */
+/**
+ * Name, dates, time zone and currency. On a shared trip only its owner changes the first three,
+ * and only those who can change the plan the currency; the rest read them.
+ */
 export function TripSection({ state }: { state: TripState }) {
+  const canChange = useCanChangeTrip();
+  const canEdit = useCanEdit();
   const { trip } = state;
   const nameId = useId();
   const startId = useId();
@@ -57,72 +64,97 @@ export function TripSection({ state }: { state: TripState }) {
     .filter(Boolean)
     .join(' and ');
 
+  const currency = currencyChoices(trip.currency).find((c) => c.code === trip.currency);
   return (
     <>
       <SectionHeading>Trip</SectionHeading>
-      <AttrRow label="Name" labelFor={nameId}>
-        <BoundText id={nameId} value={trip.name} onValue={(v) => patchTrip({ name: v }, 'name')} {...name.bind} className="w-56" />
+      {canChange ? (
+        <>
+          <AttrRow label="Name" labelFor={nameId}>
+            <BoundText id={nameId} value={trip.name} onValue={(v) => patchTrip({ name: v }, 'name')} {...name.bind} className="w-56" />
+          </AttrRow>
+          {name.blank && (
+            <Line tone="error" id={name.errorId}>
+              The trip needs a name.
+            </Line>
+          )}
+          <AttrRow label="First day" labelFor={startId}>
+            <Field id={startId} type="date" {...start.input} className="w-40" />
+          </AttrRow>
+          {start.error && (
+            <Line tone="error" id={start.errorId}>
+              {start.error}
+            </Line>
+          )}
+          <AttrRow label="Last day" labelFor={endId}>
+            <Field id={endId} type="date" min={trip.startDate} {...end.input} className="w-40" />
+          </AttrRow>
+          {end.error && (
+            <Line tone="error" id={end.errorId}>
+              {end.error}
+            </Line>
+          )}
+          {outsideText && (
+            <Line tone="warn">
+              {outsideText} {outside.events + outside.stays === 1 ? 'falls' : 'fall'} outside these dates. They are kept, and show again when the
+              dates cover them.
+            </Line>
+          )}
+          <AttrRow label="Time zone" labelFor={tzId}>
+            <span className="text-text-2" aria-hidden>
+              {zoneAbbrev(Date.now(), trip.tz)}
+            </span>
+            <Field id={tzId} {...tz.input} autoComplete="off" spellCheck={false} className="w-48" />
+          </AttrRow>
+          {tz.error && (
+            <Line tone="error" id={tz.errorId}>
+              {tz.error}
+            </Line>
+          )}
+          {suggestions.length > 0 && (
+            <p className="mb-1 flex flex-wrap items-center gap-x-3 text-[11.5px] text-text-2">
+              Did you mean
+              {suggestions.map((z) => (
+                <TextButton key={z} className="text-[12px] text-ink" onMouseDown={(ev) => ev.preventDefault()} onClick={() => tz.choose(z)}>
+                  {z}
+                </TextButton>
+              ))}
+            </p>
+          )}
+          {tz.draft !== null && !tz.error && <Line>Times already on the plan stay as written.</Line>}
+        </>
+      ) : (
+        <>
+          <AttrRow label="Name">
+            <span className="[overflow-wrap:anywhere]">{trip.name}</span>
+          </AttrRow>
+          <AttrRow label="First day">{longDay(trip.startDate)}</AttrRow>
+          <AttrRow label="Last day">{longDay(trip.endDate)}</AttrRow>
+          <AttrRow label="Time zone">
+            <span className="text-text-2">{zoneAbbrev(Date.now(), trip.tz)}</span>
+            {trip.tz}
+          </AttrRow>
+        </>
+      )}
+      <AttrRow label="Currency" labelFor={canEdit ? curId : undefined} last>
+        {canEdit ? (
+          <Select id={curId} value={trip.currency} onChange={(ev) => patchTrip({ currency: ev.target.value })}>
+            {currencyChoices(trip.currency).map((c) => (
+              <option key={c.code} value={c.code}>
+                <span className="font-semibold">{c.code}</span>
+                {c.name && <span className="ml-2 text-text-2">{c.name}</span>}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          <span>
+            <span className="font-semibold">{trip.currency}</span>
+            {currency?.name && <span className="ml-2 text-text-2">{currency.name}</span>}
+          </span>
+        )}
       </AttrRow>
-      {name.blank && (
-        <Line tone="error" id={name.errorId}>
-          The trip needs a name.
-        </Line>
-      )}
-      <AttrRow label="First day" labelFor={startId}>
-        <Field id={startId} type="date" {...start.input} className="w-40" />
-      </AttrRow>
-      {start.error && (
-        <Line tone="error" id={start.errorId}>
-          {start.error}
-        </Line>
-      )}
-      <AttrRow label="Last day" labelFor={endId}>
-        <Field id={endId} type="date" min={trip.startDate} {...end.input} className="w-40" />
-      </AttrRow>
-      {end.error && (
-        <Line tone="error" id={end.errorId}>
-          {end.error}
-        </Line>
-      )}
-      {outsideText && (
-        <Line tone="warn">
-          {outsideText} {outside.events + outside.stays === 1 ? 'falls' : 'fall'} outside these dates. They are kept, and show again when the
-          dates cover them.
-        </Line>
-      )}
-      <AttrRow label="Time zone" labelFor={tzId}>
-        <span className="text-text-2" aria-hidden>
-          {zoneAbbrev(Date.now(), trip.tz)}
-        </span>
-        <Field id={tzId} {...tz.input} autoComplete="off" spellCheck={false} className="w-48" />
-      </AttrRow>
-      {tz.error && (
-        <Line tone="error" id={tz.errorId}>
-          {tz.error}
-        </Line>
-      )}
-      {suggestions.length > 0 && (
-        <p className="mb-1 flex flex-wrap items-center gap-x-3 text-[11.5px] text-text-2">
-          Did you mean
-          {suggestions.map((z) => (
-            <TextButton key={z} className="text-[12px] text-ink" onMouseDown={(ev) => ev.preventDefault()} onClick={() => tz.choose(z)}>
-              {z}
-            </TextButton>
-          ))}
-        </p>
-      )}
-      {tz.draft !== null && !tz.error && <Line>Times already on the plan stay as written.</Line>}
-      <AttrRow label="Currency" labelFor={curId} last>
-        <Select id={curId} value={trip.currency} onChange={(ev) => patchTrip({ currency: ev.target.value })}>
-          {currencyChoices(trip.currency).map((c) => (
-            <option key={c.code} value={c.code}>
-              <span className="font-semibold">{c.code}</span>
-              {c.name && <span className="ml-2 text-text-2">{c.name}</span>}
-            </option>
-          ))}
-        </Select>
-      </AttrRow>
-      <Line>New costs start in this currency.</Line>
+      {canEdit && <Line>New costs start in this currency.</Line>}
+      {canEdit && !canChange && <Line>Only the trip's owner can change its name, dates and time zone.</Line>}
     </>
   );
 }

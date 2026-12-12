@@ -6,6 +6,7 @@ import { DayPanel } from './DayPanel.tsx';
 import { EventPanel } from './EventPanel.tsx';
 import { PlacePanel } from './PlacePanel.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
+import { SharePanel } from './SharePanel.tsx';
 import { StayPanel } from './StayPanel.tsx';
 import { TransportPanel } from './TransportPanel.tsx';
 
@@ -32,5 +33,7 @@ export function PanelHost({ state, panel, resting = false }: { state: TripState;
       return <ChangesPanel state={state} onClose={close} />;
     case 'settings':
       return <SettingsPanel state={state} onClose={close} />;
+    case 'share':
+      return <SharePanel state={state} onClose={close} />;
   }
 }

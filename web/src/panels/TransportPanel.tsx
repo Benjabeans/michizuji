@@ -9,21 +9,24 @@
  * Every change applies at once through the store's actions; there is no Save.
  */
 import { useId, useState } from 'react';
-import { buildDay, hopIssue, hopOf, openEnd, ownerKey, sameOwner, transportOf } from '@shared';
-import type { DayHop, DayLoose, HopOwner, Transport, TripState } from '@shared';
+import { buildDay, formatDuration, formatTime, hopIssue, hopOf, openEnd, ownerKey, sameOwner, transportEnd, transportLength, transportOf } from '@shared';
+import type { Clock, DateStr, DayHop, DayLoose, HopOwner, RouteLeg, Transport, TripState } from '@shared';
 import { longDay } from '../plan/format.ts';
 import { issueText } from '../plan/TransportRow.tsx';
 import { travelNeed, useTravelFor } from '../routes/travel.ts';
 import { clearTransport, patchTransport } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { useUi } from '../store/ui.ts';
 import { Capsule, Notice, Segmented, SheetFrame, Stamp } from '../ui/index.ts';
 import { BookingFace, BookingRows, CostFace, CostRows, noBooking } from './event/BookingSection.tsx';
 import type { BookingEdits } from './event/BookingSection.tsx';
+import { ReadRows } from './event/bits.tsx';
 import { SubBlock, SubPair, type Sub } from './event/SubBlock.tsx';
 import { NotesFace, NotesField, NothingFace, RouteFace } from './transport/Faces.tsx';
-import { Finder } from './transport/Finder.tsx';
+import { Finder, googleDirections } from './transport/Finder.tsx';
 import { ROUTE, isOpenIn, nothingText, savedWay, suggestedWay, toggledIn } from './transport/menu.ts';
 import { OwnForm } from './transport/OwnForm.tsx';
+import { Steps } from './transport/Steps.tsx';
 import './event/menu.css';
 import './transport/transport.css';
 
@@ -63,6 +66,8 @@ function TransportSheet({
   onClose: () => void;
 }) {
   const uid = useId();
+  // On a trip that may only be looked at: what is saved or found to read, with no search and nothing to keep.
+  const canEdit = useCanEdit();
   const clock = useUi((s) => s.clock);
   const auto = useUi((s) => s.autoTravel);
   const openIds = useUi((s) => s.menuOpen);
@@ -130,7 +135,9 @@ function TransportSheet({
     ) : (
       hop && <NothingFace km={hop.km} text={nothingText(auto, view.state)} />
     ),
-    body: (
+    body: !canEdit ? (
+      <ReadWay hop={hop} transport={transport} found={need && view.state === 'found' ? view.travel.legs : null} date={date} tz={state.trip.tz} clock={clock} />
+    ) : (
       <>
         {hop && (
           <div className="pt-2">
@@ -171,6 +178,8 @@ function TransportSheet({
 
   const saved = transport ? savedSubs(state, owner, transport, uid, isOpen('tr-notes')) : null;
   const openInPair = saved?.pair.find((s) => isOpen(s.id))?.id ?? null;
+  /** A sub-block with nothing set offers to fill it in, so only those who can change the trip see it. */
+  const shown = (...subs: Sub[]) => subs.filter((sub) => canEdit || !sub.empty);
 
   return (
     <SheetFrame
@@ -190,7 +199,8 @@ function TransportSheet({
       // not hidden, so nothing can scroll the menu's frame out of place.
       className="overflow-clip"
       actions={
-        transport && (
+        transport &&
+        canEdit && (
           <Capsule variant="danger" onClick={() => clearTransport(owner)}>
             {hop && auto ? 'Back to suggested' : 'Remove'}
           </Capsule>
@@ -200,12 +210,15 @@ function TransportSheet({
       <div className="menu-body tp-menu">
         {hop && issue && (
           <Notice tone="warn" title={issueText(issue, hop.fromName)}>
-            {issue.kind === 'moved'
-              ? 'A stop on one side of this route was moved, added or taken away since it was kept, so it no longer runs between these two. Pick a route again below, or go back to the suggested one.'
-              : 'This transport keeps its times while the plan moves around it. Pick another below, or change the stops on either side.'}
+            {!canEdit
+              ? undefined
+              : issue.kind === 'moved'
+                ? 'A stop on one side of this route was moved, added or taken away since it was kept, so it no longer runs between these two. Pick a route again below, or go back to the suggested one.'
+                : 'This transport keeps its times while the plan moves around it. Pick another below, or change the stops on either side.'}
           </Notice>
         )}
-        {!hop && (loose?.end === 'arrive' || loose?.end === 'leave') && (
+        {!canEdit && !hop && !transport && <p className="menu-lead">Nothing is saved for this yet.</p>}
+        {canEdit && !hop && (loose?.end === 'arrive' || loose?.end === 'leave') && (
           <p className="menu-lead">
             {loose.end === 'arrive' ? `How the day gets to ${loose.name} from outside the plan: a flight in, a train from home.` : `How the day leaves ${loose.name} for somewhere outside the plan: a flight home.`} Its other end
             is not a stop, so there are no routes to look up. Type what it is.
@@ -213,12 +226,17 @@ function TransportSheet({
         )}
         {!hop && loose?.end !== 'arrive' && loose?.end !== 'leave' && (
           <Notice tone="warn" title="This transport is not between two stops">
-            The stop it goes to has no place on the map any more, or the day has no stops. It is kept so nothing typed is lost: put the stop back on the map, or remove this.
+            {canEdit
+              ? 'The stop it goes to has no place on the map any more, or the day has no stops. It is kept so nothing typed is lost: put the stop back on the map, or remove this.'
+              : 'The stop it goes to has no place on the map any more, or the day has no stops.'}
           </Notice>
         )}
-        <SubBlock sub={route} open={routeOpen} uid={uid} onToggle={() => toggle(route)} />
-        {saved && <SubPair subs={saved.pair} open={openInPair} uid={uid} onToggle={(id) => toggle(saved.pair.find((s) => s.id === id)!)} />}
-        {saved && <SubBlock sub={saved.notes} open={isOpen(saved.notes.id)} uid={uid} onToggle={() => toggle(saved.notes)} />}
+        {shown(route).map((sub) => (
+          <SubBlock key={sub.id} sub={sub} open={routeOpen} uid={uid} onToggle={() => toggle(sub)} />
+        ))}
+        {saved && <SubPair subs={shown(...saved.pair)} open={openInPair} uid={uid} onToggle={(id) => toggle(saved.pair.find((s) => s.id === id)!)} />}
+        {saved &&
+          shown(saved.notes).map((sub) => <SubBlock key={sub.id} sub={sub} open={isOpen(sub.id)} uid={uid} onToggle={() => toggle(sub)} />)}
       </div>
     </SheetFrame>
   );
@@ -255,4 +273,60 @@ function savedSubs(state: TripState, owner: HopOwner, transport: Transport, uid:
       body: <NotesField notes={transport.notes} open={notesOpen} onChange={(text) => patchTransport(owner, { notes: text }, 'notes')} />,
     },
   };
+}
+
+/**
+ * How a stretch is covered, to read on a trip that may only be looked at: what was typed for
+ * it, or the steps of the route kept or found, and the way in Google Maps.
+ */
+function ReadWay({
+  hop,
+  transport,
+  found,
+  date,
+  tz,
+  clock,
+}: {
+  hop: DayHop | null;
+  transport: Transport | null;
+  /** The way found for a stretch with nothing saved. */
+  found: RouteLeg[] | null;
+  date: DateStr;
+  tz: string;
+  clock: Clock;
+}) {
+  const legs = transport ? (transport.route?.legs ?? null) : found;
+  const length = transport ? transportLength(transport) : null;
+  const end = transport ? transportEnd(transport) : null;
+  return (
+    <div className="mt-2">
+      {transport && !legs && (
+        <ReadRows
+          rows={[
+            ['What', transport.title || 'Your own way'],
+            ['Leaves', transport.start !== null && formatTime(transport.start, clock)],
+            ['Arrives', transport.start !== null && end !== null && formatTime(end, clock)],
+            ['Takes', length !== null && `${transport.end === null ? 'About ' : ''}${formatDuration(length)}`],
+          ]}
+        />
+      )}
+      {legs && (
+        <Steps
+          route={{ legs, detail: legs.map(() => null) }}
+          toName={hop?.toName ?? ''}
+          date={date}
+          tz={tz}
+          clock={clock}
+          timetabled={transport ? transport.route?.source === 'transitous' : true}
+        />
+      )}
+      {hop && (
+        <p className="mt-2">
+          <a className="link" href={googleDirections({ lat: hop.from[1], lng: hop.from[0] }, { lat: hop.to[1], lng: hop.to[0] }, false)} target="_blank" rel="noopener">
+            Open in Google Maps
+          </a>
+        </p>
+      )}
+    </div>
+  );
 }

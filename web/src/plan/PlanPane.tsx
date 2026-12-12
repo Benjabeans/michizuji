@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Clock3, List, Pencil, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock3, Info, List, Pencil, Plus } from 'lucide-react';
 import { buildDay, dateParts, datesInRange, nowInZone, ownerKey } from '@shared';
 import type { DateStr, TripState } from '@shared';
 import { useWidth } from '../lib/useSize.ts';
 import { addEvent } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { useUi } from '../store/ui.ts';
 import type { CalView } from '../store/ui.ts';
 import { Capsule, IconButton, SectionHeading, Segmented } from '../ui/index.ts';
@@ -75,6 +76,7 @@ export function PlanPane({ state, showsMap }: { state: TripState; showsMap: bool
   const setPrefs = useUi((s) => s.setPrefs);
   const openPanel = useUi((s) => s.openPanel);
   const dragging = useDrag((s) => s.item !== null);
+  const canEdit = useCanEdit();
   const today = nowInZone(trip.tz).date;
 
   // The day on the map is always on screen: when it changes to one outside the window, the window follows.
@@ -195,13 +197,15 @@ export function PlanPane({ state, showsMap }: { state: TripState; showsMap: bool
           <IconButton label="Later days" disabled={first + count >= dates.length} onClick={() => step(1)}>
             <ChevronRight aria-hidden />
           </IconButton>
-          <Capsule
-            variant="primary"
-            icon={<Plus aria-hidden />}
-            onClick={() => addEvent({ date: day && dates.includes(day) ? day : visible[0]! })}
-          >
-            Add event
-          </Capsule>
+          {canEdit && (
+            <Capsule
+              variant="primary"
+              icon={<Plus aria-hidden />}
+              onClick={() => addEvent({ date: day && dates.includes(day) ? day : visible[0]! })}
+            >
+              Add event
+            </Capsule>
+          )}
         </div>
       </div>
 
@@ -254,13 +258,14 @@ export function PlanPane({ state, showsMap }: { state: TripState; showsMap: bool
                     </span>
                   </button>
                   <IconButton
-                    label={`Edit ${p.weekday} ${p.day}`}
+                    // The day's menu is where it is edited, or, on a trip that may only be looked at, read.
+                    label={`${canEdit ? 'Edit' : 'About'} ${p.weekday} ${p.day}`}
                     small
                     tone={on ? 'strip' : 'quiet'}
                     className={`absolute right-2 bottom-1.5 opacity-0 group-focus-within/day:opacity-100 group-hover/day:opacity-100 pointer-coarse:opacity-100 ${on ? 'bg-strip' : 'bg-sunken'}`}
                     onClick={() => openPanel({ kind: 'day', date })}
                   >
-                    <Pencil aria-hidden />
+                    {canEdit ? <Pencil aria-hidden /> : <Info aria-hidden />}
                   </IconButton>
                 </div>
               );

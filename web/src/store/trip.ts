@@ -1,11 +1,12 @@
 /**
- * The open trip. Every change goes through `dispatch`, which runs the shared reducer, so this
- * store can later send the same ops to a server without the screens changing (docs/plan.md §6).
- * For now the trip lives in this browser's localStorage.
+ * The open trip. Every change goes through `dispatch`, which runs the shared reducer. A trip of
+ * this browser's own lives in its localStorage. A shared trip is kept by the server: `link`
+ * (live.ts) sends each change there and lays the others' changes in (docs/plan.md §6), and the
+ * screens work the same either way.
  */
 import { create } from 'zustand';
-import { applyOp, arrivalMoves, leftBehind, misfits, readTripFile, revertOps } from '@shared';
-import type { HopOwner, Op, TripFile, TripState, UpgradeNote, UpgradeReport } from '@shared';
+import { applyOp, arrivalMoves, leftBehind, misfits, opAllowed, readTripFile, revertOps } from '@shared';
+import type { HopOwner, Op, Role, TripFile, TripState, UpgradeNote, UpgradeReport } from '@shared';
 import { notify } from './notify.ts';
 import { useUi } from './ui.ts';
 
@@ -22,14 +23,33 @@ const BEFORE_KEY = 'trip-planner:before-transport';
 const BEFORE_ARRIVE_KEY = 'trip-planner:before-arrive';
 /** The trip that was open before the last close or replace, so neither is the end of it. */
 const CLOSED_KEY = 'trip-planner:closed';
+/**
+ * Which trip was open when the page was last left: the one of this browser ('local'), a shared
+ * one ('shared:<id>'), or none ('none'). Missing means 'local', as before trips were shared.
+ */
+const OPEN_KEY = 'trip-planner:open';
 const MAX_STEPS = 200;
 /** Edits with the same merge key closer together than this count as one undo step. */
 const MERGE_MS = 2500;
 
 interface Step {
+  /** The trip just before the change. */
   state: TripState;
+  /**
+   * The same trip with only this change made, others' changes left out. On a shared trip, Undo
+   * takes back what differs between the two and leaves what others have done since.
+   */
+  after: TripState;
   /** What the change was, for "Undid: …". */
   label: string;
+}
+
+/** Where a shared trip's changes go (live.ts). */
+export interface TripLink {
+  /** Sends the ops of one change, already shown here, to the server. */
+  send: (ops: Op[]) => void;
+  /** Stops following the trip. */
+  close: () => void;
 }
 
 export interface DispatchOptions {
@@ -42,6 +62,11 @@ export interface DispatchOptions {
 
 interface TripStore {
   state: TripState | null;
+  /**
+   * What the person may do on the open trip: null for a trip of this browser's own (anything),
+   * else their role on the shared trip (sync.ts in shared). The server checks it again.
+   */
+  role: Role | null;
   past: Step[];
   future: Step[];
   mergeKey: string | null;
@@ -59,8 +84,14 @@ interface TripStore {
    * the trip changed.
    */
   backfill: (edit: (state: TripState) => TripState) => boolean;
+  /** Opens a trip of this browser's own, from a file or new. A shared trip that was open is left. */
   open: (file: TripFile) => void;
+  /** Closes the open trip, of this browser or shared. */
   close: () => void;
+  /** Shows a shared trip, kept in step through `link`. The trip of this browser's own stays saved as it is. */
+  openShared: (state: TripState, role: Role, link: TripLink) => void;
+  /** Goes back to the trip saved in this browser, or to the start when there is none. */
+  openLocal: () => void;
 }
 
 /**
@@ -171,6 +202,57 @@ export function parseTripFile(text: string): TripFile | null {
   return read.file;
 }
 
+/** What `OPEN_KEY` says, with a `?trip=` in the address taking the place of what it says. */
+export type OpenPointer = { kind: 'local' } | { kind: 'none' } | { kind: 'shared'; id: string };
+
+function readPointer(): OpenPointer {
+  try {
+    const fromUrl = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('trip');
+    if (fromUrl) return { kind: 'shared', id: fromUrl };
+    const raw = localStorage.getItem(OPEN_KEY);
+    if (raw === 'none') return { kind: 'none' };
+    if (raw?.startsWith('shared:') && raw.length > 7) return { kind: 'shared', id: raw.slice(7) };
+  } catch {
+    // Storage blocked: the trip of this browser, as before.
+  }
+  return { kind: 'local' };
+}
+
+/** Which trip the page should open first (read once, when the page loads). */
+export const firstOpen: OpenPointer = readPointer();
+
+function writePointer(pointer: OpenPointer): void {
+  try {
+    if (pointer.kind === 'local') localStorage.removeItem(OPEN_KEY);
+    else localStorage.setItem(OPEN_KEY, pointer.kind === 'none' ? 'none' : `shared:${pointer.id}`);
+  } catch {
+    // Storage blocked: the next visit opens the trip of this browser.
+  }
+  // The address says which shared trip is open, so it can be reloaded or passed on.
+  if (typeof location === 'undefined' || typeof history === 'undefined') return;
+  const url = new URL(location.href);
+  const want = pointer.kind === 'shared' ? pointer.id : null;
+  if (url.searchParams.get('trip') === want) return;
+  if (want) url.searchParams.set('trip', want);
+  else url.searchParams.delete('trip');
+  history.replaceState(history.state, '', url);
+}
+
+/** Forgets which shared trip was asked for (it could not be opened), so the next visit starts at the start. */
+export function clearPointer(): void {
+  if (!localAway || link) return;
+  writePointer({ kind: 'none' });
+}
+
+/**
+ * True while the trip of this browser's own is not the one shown (a shared trip is, or none
+ * is after a shared one closed). It stays saved as it was: nothing here writes over it.
+ */
+let localAway = firstOpen.kind !== 'local';
+
+/** The open shared trip's link, or null when the trip of this browser is open. */
+let link: TripLink | null = null;
+
 /** True when the trip saved in this browser was read from an older form, so it has to be written again. */
 let savedWasOlder = false;
 
@@ -218,6 +300,23 @@ export function readClosed(): TripFile | null {
   }
 }
 
+/** The name and dates of the trip saved in this browser, without opening it. Null when there is none. */
+export function peekLocal(): { name: string; startDate: string; endDate: string } | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    const trip = raw ? (JSON.parse(raw) as { state?: { trip?: { name?: unknown; startDate?: unknown; endDate?: unknown } } } | null)?.state?.trip : null;
+    if (!trip || typeof trip.name !== 'string' || typeof trip.startDate !== 'string' || typeof trip.endDate !== 'string') return null;
+    return { name: trip.name, startDate: trip.startDate, endDate: trip.endDate };
+  } catch {
+    return null;
+  }
+}
+
+/** True while a shared trip, or none after one, is open: the trip of this browser is not the one shown. */
+export function isLocalAway(): boolean {
+  return localAway;
+}
+
 export function forgetClosed(): void {
   try {
     localStorage.removeItem(CLOSED_KEY);
@@ -254,33 +353,48 @@ export function routesTakenBy(after: TripState): string[] {
 }
 
 export const useTrip = create<TripStore>((set, get) => ({
-  state: readSaved(),
+  state: localAway ? null : readSaved(),
+  role: null,
   past: [],
   future: [],
   mergeKey: null,
   mergeAt: 0,
 
   dispatch(ops, options = {}) {
-    const { state, past, mergeKey, mergeAt } = get();
+    const { state, past, mergeKey, mergeAt, role } = get();
     if (!state) return false;
     const list = Array.isArray(ops) ? (ops as readonly Op[]) : [ops as Op];
+    if (role !== null && !list.every((op) => opAllowed(role, op))) {
+      refuse(role);
+      return false;
+    }
     const changed = list.reduce(applyOp, state);
     if (changed === state) return false;
     // Kept routes the change has left behind (kept.ts in shared) go in the same step, so the
     // stretches they were for follow the plan again and one undo brings everything back.
     const gone = leftBehind(state, changed);
-    let next = gone.map(({ owner }) => clearTransport(owner)).reduce(applyOp, changed);
+    const clears = gone.map(({ owner }) => clearTransport(owner));
+    let next = clears.reduce(applyOp, changed);
     // So does the way in to a day that gains its first stop or loses its last (arrival.ts).
-    next = arrivalMoves(state, next).reduce(applyOp, next);
+    const moves = arrivalMoves(state, next);
+    next = moves.reduce(applyOp, next);
+    const sent = [...list, ...clears, ...moves];
     const now = Date.now();
     const merges = past.length > 0 && (options.fold === true || (!!options.merge && options.merge === mergeKey && now - mergeAt < MERGE_MS));
+    const last = past.at(-1);
     set({
       state: next,
-      past: merges ? past : [...past, { state, label: options.label ?? 'Edit' }].slice(-MAX_STEPS),
+      past:
+        merges && last
+          ? // The step now holds this change too. Its `after` gets only this change, not what
+            // others did on a shared trip in the meantime, so Undo leaves theirs alone.
+            [...past.slice(0, -1), { ...last, after: link ? sent.reduce(applyOp, last.after) : next }]
+          : [...past, { state, after: next, label: options.label ?? 'Edit' }].slice(-MAX_STEPS),
       future: [],
       mergeKey: options.merge ?? null,
       mergeAt: now,
     });
+    link?.send(sent);
     lastGone = gone.length > 0 ? { after: next, names: gone.map((g) => g.name) } : null;
     if (gone.length > 0) {
       const after = next;
@@ -297,53 +411,193 @@ export const useTrip = create<TripStore>((set, get) => ({
   },
 
   undo() {
-    const { state, past, future } = get();
+    const { state, past, future, role } = get();
     const step = past.at(-1);
     if (!state || !step) return null;
-    set({ state: step.state, past: past.slice(0, -1), future: [...future, { state, label: step.label }], mergeKey: null });
+    if (link) {
+      // Others may have changed the trip since: take back only what this step did.
+      if (!step.after || !shiftShared(revertOps(step.state, step.after), role)) return null;
+      set({ past: past.slice(0, -1), future: [...future, step], mergeKey: null });
+      return step.label;
+    }
+    set({ state: step.state, past: past.slice(0, -1), future: [...future, { state, after: step.state, label: step.label }], mergeKey: null });
     return step.label;
   },
 
   redo() {
-    const { state, past, future } = get();
+    const { state, past, future, role } = get();
     const step = future.at(-1);
     if (!state || !step) return null;
-    set({ state: step.state, past: [...past, { state, label: step.label }], future: future.slice(0, -1), mergeKey: null });
+    if (link) {
+      // The step again, on the trip as it is now.
+      if (!shiftShared(revertOps(step.after, step.state), role)) return null;
+      set({ past: [...past, step], future: future.slice(0, -1), mergeKey: null });
+      return step.label;
+    }
+    set({ state: step.state, past: [...past, { state, after: step.state, label: step.label }], future: future.slice(0, -1), mergeKey: null });
     return step.label;
   },
 
   backfill(edit) {
-    const { state, past, future } = get();
+    const { state, past, future, role } = get();
     if (!state) return false;
+    // Someone who can't change a shared trip leaves it as the server has it.
+    if (role !== null && role !== 'owner' && role !== 'editor') return false;
     const next = edit(state);
     if (next === state) return false;
     const fill = (step: Step): Step => {
       const filled = edit(step.state);
-      return filled === step.state ? step : { ...step, state: filled };
+      const after = edit(step.after);
+      return filled === step.state && after === step.after ? step : { ...step, state: filled, after };
     };
     set({ state: next, past: past.map(fill), future: future.map(fill) });
+    // No step of its own, but the server still has to hear of it: the ops that make the trip
+    // as it was into the trip as it is now.
+    link?.send(revertOps(next, state));
     return true;
   },
 
   open(file) {
     const was = get().state;
-    if (was && was.trip.id !== file.state.trip.id) {
+    if (link) {
+      leave();
+      link.close();
+      link = null;
+    } else if (was && was.trip.id !== file.state.trip.id) {
       leave();
       setAside(get().state ?? was);
     } else if (readClosed()?.state.trip.id === file.state.trip.id) forgetClosed();
+    if (localAway) {
+      // The trip of this browser was kept while a shared one was open. It is set aside like
+      // any trip another takes the place of, so opening this one loses nothing.
+      const kept = readSaved();
+      if (kept && kept.trip.id !== file.state.trip.id) setAside(kept);
+      localAway = false;
+      lastSaved = undefined;
+    }
+    writePointer({ kind: 'local' });
     // Another trip starts on its own first day, with nothing selected.
     useUi.getState().reset();
-    set({ state: file.state, past: [], future: [], mergeKey: null });
+    set({ state: file.state, role: null, past: [], future: [], mergeKey: null });
   },
 
   close() {
     if (get().state) leave();
+    if (link) {
+      link.close();
+      link = null;
+      writePointer({ kind: 'none' });
+      useUi.getState().reset();
+      set({ state: null, role: null, past: [], future: [], mergeKey: null });
+      return;
+    }
     const { state } = get();
     if (state) setAside(state);
+    writePointer({ kind: 'local' });
     useUi.getState().reset();
     set({ state: null, past: [], future: [], mergeKey: null });
   },
+
+  openShared(state, role, next) {
+    if (get().state) leave();
+    if (link) link.close();
+    else if (!localAway) {
+      // The trip of this browser is written as it is now, then left alone while this one is open.
+      saveNow();
+      localAway = true;
+    }
+    link = next;
+    writePointer({ kind: 'shared', id: state.trip.id });
+    useUi.getState().reset();
+    set({ state, role, past: [], future: [], mergeKey: null });
+  },
+
+  openLocal() {
+    // Already open: nothing to do (reading it again would lose the last moment's change and the history).
+    if (!link && !localAway && get().state) return;
+    if (get().state) leave();
+    if (link) {
+      link.close();
+      link = null;
+    }
+    localAway = false;
+    const state = readSaved();
+    lastSaved = state;
+    writePointer({ kind: 'local' });
+    useUi.getState().reset();
+    set({ state, role: null, past: [], future: [], mergeKey: null });
+  },
 }));
+
+/**
+ * Applies ops that take back or bring again a change on a shared trip, without a step of their
+ * own, and sends them. A kept route that would come back where it no longer fits stays away,
+ * as with `takeBack`. False when the role does not allow them.
+ */
+function shiftShared(ops: Op[], role: Role | null): boolean {
+  const { state } = useTrip.getState();
+  if (!state || !link) return false;
+  if (role !== null && !ops.every((op) => opAllowed(role, op))) {
+    refuse(role);
+    return false;
+  }
+  const back = ops.reduce(applyOp, state);
+  const fixes = misfits(state, back).map(clearTransport);
+  useTrip.setState({ state: fixes.reduce(applyOp, back) });
+  if (ops.length + fixes.length > 0) link.send([...ops, ...fixes]);
+  return true;
+}
+
+let refusedAt = 0;
+
+/** Says why a change was not made: the role does not allow it. Once in a while, not on every keystroke. */
+function refuse(role: Role): void {
+  const now = Date.now();
+  if (now - refusedAt < 4000) return;
+  refusedAt = now;
+  notify({
+    text: role === 'editor' ? "Only the trip's owner can change its name, dates or time zone." : 'You can look at this trip but not change it.',
+    tone: 'error',
+  });
+}
+
+/**
+ * Lays in the shared trip as it is now that the server has sent something (live.ts). When it
+ * holds someone else's change (`others`), typing that was going on starts a new step.
+ */
+export function showRemote(state: TripState, role: Role, others: boolean): void {
+  const was = useTrip.getState();
+  if (!link || !was.state || was.state.trip.id !== state.trip.id) return;
+  if (was.state === state && was.role === role) return;
+  useTrip.setState(others ? { state, role, mergeKey: null } : { state, role });
+}
+
+/** Where the trip of this browser goes once it has been moved to an account, kept once in case. */
+const MOVED_KEY = 'trip-planner:moved';
+
+/**
+ * Takes the trip of this browser out of its slot once it has been put on the server (live.ts,
+ * `moveToAccount`), keeping it once, quietly, in case. Only while a shared trip is open.
+ */
+export function forgetLocal(state: TripState): void {
+  if (!localAway) return;
+  try {
+    localStorage.setItem(MOVED_KEY, JSON.stringify(tripFileOf(state)));
+  } catch {
+    // No room for the spare copy: the trip is on the server and in its copy there.
+  }
+  try {
+    if (readSaved()?.trip.id === state.trip.id) localStorage.removeItem(KEY);
+  } catch {
+    // Nothing to do.
+  }
+  lastSaved = null;
+}
+
+/** True when `candidate` is the link of the trip open now. */
+export function isOpenLink(candidate: TripLink): boolean {
+  return link === candidate;
+}
 
 /**
  * Takes back the change from `before` to `after`, for the Undo on a message about it: one step
@@ -378,11 +632,14 @@ export function tripFileOf(state: TripState): TripFile {
 // Saving: shortly after the last change, and at once when the page is being left.
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 // A trip read from an older form counts as not saved yet, so it is written in the new one.
-let lastSaved: TripState | null = savedWasOlder ? null : useTrip.getState().state;
+// Undefined: not known, so whatever is open is written next.
+let lastSaved: TripState | null | undefined = savedWasOlder ? undefined : useTrip.getState().state;
 
 function saveNow(): void {
   clearTimeout(saveTimer);
   saveTimer = undefined;
+  // A shared trip is kept by the server (and its copy by live.ts), never in this browser's own slot.
+  if (localAway) return;
   const { state } = useTrip.getState();
   if (state === lastSaved) return;
   try {
@@ -396,7 +653,7 @@ function saveNow(): void {
 }
 
 useTrip.subscribe((s) => {
-  if (s.state === lastSaved || saveTimer) return;
+  if (localAway || s.state === lastSaved || saveTimer) return;
   saveTimer = setTimeout(saveNow, 400);
 });
 if (savedWasOlder) saveNow();
@@ -408,7 +665,7 @@ if (typeof window !== 'undefined') {
   });
   // Another tab of this browser saved the trip: follow it, so two tabs never overwrite each other blindly.
   window.addEventListener('storage', (e) => {
-    if (e.key !== KEY) return;
+    if (e.key !== KEY || localAway) return;
     const state = e.newValue ? (parseTripFile(e.newValue)?.state ?? null) : null;
     lastSaved = state;
     if (state?.trip.id !== useTrip.getState().state?.trip.id) useUi.getState().reset();

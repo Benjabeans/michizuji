@@ -1,0 +1,68 @@
+/*
+ * "Sign in with Google", as Google's sign-in branding asks: the full-colour G on a white button
+ * with a grey edge (a dark one in the dark theme), the words in Roboto Medium 14px where the
+ * system has it. Pill-shaped, which is one of Google's shapes and this app's shape for presses.
+ */
+.google-button {
+  --g-fill: #ffffff;
+  --g-edge: #747775;
+  --g-text: #1f1f1f;
+  --g-state: #303030;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--g-edge);
+  border-radius: 999px;
+  background: var(--g-fill);
+  color: var(--g-text);
+  font:
+    500 14px/20px Roboto,
+    var(--ff-ui);
+  letter-spacing: 0.25px;
+  white-space: nowrap;
+  transition: background-color 160ms ease-out;
+}
+@media (min-width: 1024px) {
+  .google-button {
+    height: 40px;
+  }
+}
+:root[data-theme='dark'] .google-button {
+  --g-fill: #131314;
+  --g-edge: #8e918f;
+  --g-text: #e3e3e3;
+  --g-state: #e3e3e3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .google-button {
+    --g-fill: #131314;
+    --g-edge: #8e918f;
+    --g-text: #e3e3e3;
+    --g-state: #e3e3e3;
+  }
+}
+.google-button > svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+/* Hover and press lay a thin layer of the text colour over the fill, as Google's own button does. */
+.google-button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--g-state) 8%, var(--g-fill));
+}
+.google-button:not(:disabled):active {
+  background: color-mix(in srgb, var(--g-state) 12%, var(--g-fill));
+}
+.google-button:disabled {
+  opacity: 0.4;
+}
+@media (forced-colors: active) {
+  .google-button {
+    border-color: ButtonText;
+  }
+}

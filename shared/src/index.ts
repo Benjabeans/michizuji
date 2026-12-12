@@ -16,3 +16,5 @@ export * from './kept.ts';
 export * from './arrival.ts';
 export * from './face.ts';
 export * from './transport.ts';
+export * from './sync.ts';
+export * from './checkOp.ts';

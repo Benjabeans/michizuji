@@ -1,10 +1,11 @@
 import { datesInRange, dayOverflow, formatDuration, formatTime, isBackup, localZone, partOf } from '@shared';
 import type { Clock, TripEvent, TripState } from '@shared';
 import { moveToDay, patchEvent, setFlexible, setWhen } from '../../store/actions.ts';
+import { useCanEdit } from '../../store/live.ts';
 import { useUi } from '../../store/ui.ts';
 import { aboutLength, longDay } from '../../plan/format.ts';
 import { Checkbox, Chip, Select } from '../../ui/index.ts';
-import { DraftInput, FieldError, Hint, Row } from './bits.tsx';
+import { DraftInput, FieldError, Hint, ReadRows, Row } from './bits.tsx';
 import { readDuration, readEnd, readerTimes, readStart } from './parse.ts';
 import { Vr } from './SubBlock.tsx';
 import { useDraft } from './useDraft.ts';
@@ -58,11 +59,55 @@ export function WhenFace({ state, ev, clock }: { state: TripState; ev: TripEvent
   );
 }
 
+type WhenProps = { state: TripState; ev: TripEvent; uid: string };
+
 /**
  * The day, then the time: type one, or press a part of the day for no set time. With no time
- * there is how long it takes; with one, the same moment where the reader is.
+ * there is how long it takes; with one, the same moment where the reader is. On a trip that may
+ * only be looked at, the same as text.
  */
-export function WhenFields({ state, ev, uid }: { state: TripState; ev: TripEvent; uid: string }) {
+export function WhenFields(props: WhenProps) {
+  return useCanEdit() ? <WhenEdit {...props} /> : <WhenRead {...props} />;
+}
+
+function WhenRead({ state, ev }: WhenProps) {
+  const clock = useUi((s) => s.clock);
+  const { trip } = state;
+  const main = isBackup(state, ev) ? state.events[ev.backupOf!]! : ev;
+  const span = ev.start !== null && ev.end !== null ? ev.end - ev.start : null;
+  const over = ev.end !== null ? dayOverflow(ev.end) : 0;
+  const readerTz = localZone();
+  const reader = ev.start !== null && readerTz !== trip.tz ? readerTimes(ev, trip.tz, readerTz, clock) : null;
+  const part = partOf(state, ev)?.name;
+  const time =
+    ev.start !== null ? (
+      <>
+        {ev.flexible ? 'Around ' : ''}
+        {formatTime(ev.start, clock)}
+        {ev.end !== null && ` to ${formatTime(ev.end, clock)}${over === 1 ? ' the next day' : over > 1 ? `, ${over} days later` : ''}`}
+        {span !== null && <span className="type-code ml-2 text-text-2">{formatDuration(span)}</span>}
+      </>
+    ) : part ? (
+      `${part}, no set time`
+    ) : (
+      'Any time'
+    );
+  return (
+    <>
+      <ReadRows
+        rows={[
+          ['Day', longDay(main.date)],
+          ['Time', time],
+          ['Takes about', span === null && ev.estMin !== null && formatDuration(ev.estMin)],
+          [`In your time (${reader?.zone ?? ''})`, reader?.text],
+        ]}
+      />
+      {ev.start !== null && ev.flexible && <Hint>The time is a guide, not an appointment.</Hint>}
+    </>
+  );
+}
+
+function WhenEdit({ state, ev, uid }: WhenProps) {
   const clock = useUi((s) => s.clock);
   const { trip } = state;
   const parts = trip.usesParts ? trip.parts : [];

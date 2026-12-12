@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { canEdit } from '@shared';
 import { closePanel, redo, undo } from './store/actions.ts';
 import { setNotifySink } from './store/notify.ts';
 import { useTrip } from './store/trip.ts';
@@ -20,15 +21,19 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.metaKey || e.ctrlKey;
+      // A shared trip that may only be looked at has nothing to undo: the keys do nothing there.
+      const role = useTrip.getState().role;
+      const edits = role === null || canEdit(role);
       if (mod && e.key.toLowerCase() === 'z' && !isTyping(e.target)) {
         e.preventDefault();
+        if (!edits) return;
         if (e.shiftKey) redo();
         else undo();
         return;
       }
       if (mod && e.key.toLowerCase() === 'y' && !isTyping(e.target)) {
         e.preventDefault();
-        redo();
+        if (edits) redo();
         return;
       }
       if (e.key === 'Escape' && !e.defaultPrevented) {

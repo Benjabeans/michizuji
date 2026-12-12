@@ -1,18 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { TripEvent } from '@shared';
 import { patchEvent } from '../../store/actions.ts';
+import { useCanEdit } from '../../store/live.ts';
 import { Field, TextArea } from '../../ui/index.ts';
-import { Row } from './bits.tsx';
+import { ReadLink, ReadNotes, ReadRows, Row, hostOf } from './bits.tsx';
 import { webUrl } from './parse.ts';
-
-/** The site a link goes to, for a readout: "example.com". */
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host.replace(/^www\./, '');
-  } catch {
-    return url;
-  }
-}
 
 /** Notes, at a glance: the first two lines, and where the link goes. */
 export function NotesFace({ ev }: { ev: TripEvent }) {
@@ -25,8 +17,19 @@ export function NotesFace({ ev }: { ev: TripEvent }) {
   );
 }
 
-/** Free notes, in a box that grows with what is written, and a link to keep with them. */
-export function NotesFields({ ev, uid, open }: { ev: TripEvent; uid: string; open: boolean }) {
+/** Free notes, in a box that grows with what is written, and a link to keep with them. On a trip that may only be looked at, the same to read. */
+export function NotesFields(props: { ev: TripEvent; uid: string; open: boolean }) {
+  if (useCanEdit()) return <NotesEdit {...props} />;
+  const { ev } = props;
+  return (
+    <>
+      {ev.notes.trim() && <ReadNotes text={ev.notes} className={ev.url.trim() ? 'rule-dash' : ''} />}
+      <ReadRows rows={[['Link', ev.url.trim() && <ReadLink url={ev.url} />]]} />
+    </>
+  );
+}
+
+function NotesEdit({ ev, uid, open }: { ev: TripEvent; uid: string; open: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   // Sized again when it opens: shut, it has no height to measure.
   useLayoutEffect(() => {

@@ -37,7 +37,7 @@ const TIME_ERROR = 'Type one time, such as "9", "9:30" or "5pm".';
 type Spot = { lat: number; lng: number };
 
 /** Google Maps directions between the two spots, as a second opinion. */
-function googleDirections(from: Spot, to: Spot, onFoot: boolean): string {
+export function googleDirections(from: Spot, to: Spot, onFoot: boolean): string {
   const q = new URLSearchParams({ api: '1', origin: `${from.lat},${from.lng}`, destination: `${to.lat},${to.lng}`, travelmode: onFoot ? 'walking' : 'transit' });
   return `https://www.google.com/maps/dir/?${q.toString()}`;
 }

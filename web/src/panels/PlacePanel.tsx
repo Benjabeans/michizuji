@@ -1,18 +1,47 @@
 import { useId } from 'react';
 import type { Place, TripState } from '@shared';
 import { deletePlace, patchPlace } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { AttrRow, Capsule, Field, SectionHeading, SheetFrame } from '../ui/index.ts';
+import { ReadLink, ReadNotes, ReadRows } from './event/bits.tsx';
 import { placeUses, plural } from './settings/derive.ts';
 import { BoundText, Line, Notes, useRequired } from './settings/fields.tsx';
 import { LinkField } from './settings/LinkField.tsx';
 import { PlaceMap } from './settings/PlaceMap.tsx';
 import { PlaceUses } from './settings/PlaceUses.tsx';
 
-/** A place: its names and address, where it is on the map, and what uses it. */
+/** A place: its names and address, where it is on the map, and what uses it. On a trip that may only be looked at, to read. */
 export function PlacePanel({ state, id, onClose }: { state: TripState; id: string; onClose: () => void }) {
+  const canEdit = useCanEdit();
   const place = state.places[id];
   if (!place) return null;
-  return <PlaceSheet key={id} state={state} place={place} onClose={onClose} />;
+  return canEdit ? <PlaceSheet key={id} state={state} place={place} onClose={onClose} /> : <PlaceReadSheet key={id} state={state} place={place} onClose={onClose} />;
+}
+
+function PlaceReadSheet({ state, place, onClose }: { state: TripState; place: Place; onClose: () => void }) {
+  const about = place.address.trim() || place.url.trim() || place.notes.trim();
+  return (
+    <SheetFrame className="overflow-x-clip" kind="Place" crumb={`${state.trip.name} / Places`} title={place.name || 'Untitled place'} sub={place.nameLocal || undefined} onClose={onClose}>
+      {about && (
+        <>
+          <SectionHeading>Place</SectionHeading>
+          <ReadRows
+            rows={[
+              ['Address', place.address],
+              ['Link', place.url.trim() && <ReadLink url={place.url} />],
+            ]}
+          />
+          {place.notes.trim() && <ReadNotes text={place.notes} className={place.address.trim() || place.url.trim() ? 'border-t border-dashed border-rule' : ''} />}
+        </>
+      )}
+
+      <SectionHeading>On the map</SectionHeading>
+      <PlaceMap place={place} />
+
+      <SectionHeading>Used by</SectionHeading>
+      <PlaceUses state={state} place={place} />
+    </SheetFrame>
+  );
 }
 
 function PlaceSheet({ state, place, onClose }: { state: TripState; place: Place; onClose: () => void }) {

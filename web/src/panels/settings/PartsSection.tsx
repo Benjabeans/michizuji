@@ -4,15 +4,17 @@ import { formatTime, newId, parseTimeInput } from '@shared';
 import type { Clock, DayPart, TripState } from '@shared';
 import { notify } from '../../store/notify.ts';
 import { useUi } from '../../store/ui.ts';
-import { Capsule, Field, IconButton, SectionHeading, Switch, SwitchBank, Tooltip } from '../../ui/index.ts';
+import { AttrRow, Capsule, Field, IconButton, SectionHeading, Switch, SwitchBank, Tooltip } from '../../ui/index.ts';
 import { eventsUnderPart, plural } from './derive.ts';
 import { BoundText, Line, useDraft, useRequired } from './fields.tsx';
 import { nextPartStart } from './parse.ts';
 import { notifyUndoable, patchTrip, setParts } from '../../store/actions.ts';
+import { useCanEdit } from '../../store/live.ts';
 
-/** The switch for grouping by parts, and the list of parts in start order. */
+/** The switch for grouping by parts, and the list of parts in start order. On a trip that may only be looked at, to read. */
 export function PartsSection({ state }: { state: TripState }) {
   const { parts, usesParts } = state.trip;
+  const canEdit = useCanEdit();
   const clock = useUi((s) => s.clock);
   const addRef = useRef<HTMLButtonElement>(null);
   const [fresh, setFresh] = useState<string | null>(null);
@@ -27,6 +29,26 @@ export function PartsSection({ state }: { state: TripState }) {
     notifyUndoable(n ? `Removed ${part.name}. ${plural(n, 'event')} ${n === 1 ? 'is' : 'are'} now any time.` : `Removed ${part.name}.`, state, 'Restore a part');
     addRef.current?.focus();
   };
+
+  if (!canEdit) {
+    return (
+      <>
+        <SectionHeading>Parts of the day</SectionHeading>
+        <p className="text-text-2">{usesParts && parts.length > 0 ? 'Each day is grouped by these parts.' : 'Each day shows as one plain list.'}</p>
+        {usesParts && parts.length > 0 && (
+          <ul className="mt-2" aria-label="Parts, in start order">
+            {parts.map((part, i) => (
+              <li key={part.id}>
+                <AttrRow label={part.name || `Part ${i + 1}`} last={i === parts.length - 1}>
+                  from {formatTime(part.from, clock)}
+                </AttrRow>
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  }
 
   return (
     <>

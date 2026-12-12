@@ -1,6 +1,7 @@
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import type { Paint } from '@shared';
 import { AttrRow, Field, XGlyph } from '../../ui/index.ts';
+import { webUrl } from './parse.ts';
 import type { Draft } from './useDraft.ts';
 
 /**
@@ -66,4 +67,46 @@ export function Hint({ id, children }: { id?: string; children: string }) {
 /** A small square of a category's paint. */
 export function Swatch({ paint }: { paint: Paint }) {
   return <span data-color={paint} className="inline-block size-2.5 shrink-0 bg-paint" aria-hidden />;
+}
+
+/**
+ * Rows of a label and a value to read, for a trip that may only be looked at. A row with
+ * nothing in it is left out, and the last has no rule under it.
+ */
+export function ReadRows({ rows }: { rows: [label: string, value: ReactNode][] }) {
+  const shown = rows.filter(([, value]) => value !== null && value !== undefined && value !== false && value !== '');
+  return (
+    <>
+      {shown.map(([label, value], i) => (
+        <Row key={label} label={label} wrap last={i === shown.length - 1}>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
+        </Row>
+      ))}
+    </>
+  );
+}
+
+/** Notes to read, as they were written: their lines kept. */
+export function ReadNotes({ text, className = '' }: { text: string; className?: string }) {
+  return <p className={`py-2 whitespace-pre-line [overflow-wrap:anywhere] ${className}`}>{text.trim()}</p>;
+}
+
+/** A link to read: one that opens, in a new tab, where it is a web address, else the words as they were typed. */
+export function ReadLink({ url, label }: { url: string; label?: string }) {
+  const href = webUrl(url);
+  if (!href) return <>{url.trim()}</>;
+  return (
+    <a className="link" href={href} target="_blank" rel="noopener">
+      {label ?? hostOf(href)}
+    </a>
+  );
+}
+
+/** The site a link goes to, for a readout: "example.com". */
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
 }

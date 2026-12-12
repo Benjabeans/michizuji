@@ -12,6 +12,7 @@ import { SPLIT_MIN_WIDTH, useUi } from '../store/ui.ts';
 import type { Panel } from '../store/ui.ts';
 import { TextButton } from '../ui/index.ts';
 import { Header } from './Header.tsx';
+import { LiveBar } from './LiveStatus.tsx';
 import { MapPane } from './MapPane.tsx';
 import { COLUMN_WIDTH, seatFor } from './seat.ts';
 import { clampSplit, useSplit } from './useSplit.ts';
@@ -34,6 +35,7 @@ function panelHasSubject(state: TripState, panel: Panel): boolean {
       return hopOf(state, panel.owner) !== null || transportOf(state, panel.owner) !== null || openEnd(state, panel.owner) !== null;
     case 'changes':
     case 'settings':
+    case 'share':
       return true;
   }
 }
@@ -118,6 +120,7 @@ export function Planner() {
     <div className="flex h-dvh min-h-0 flex-col overflow-clip bg-canvas text-ink">
       <Header state={state} layout={layout} canSplit={width === 0 || width >= SPLIT_MIN_WIDTH} />
       <ChangesBar tripId={trip.id} />
+      <LiveBar />
       <div
         ref={(el) => {
           sizeRef.current = el;

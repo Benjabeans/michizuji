@@ -24,6 +24,8 @@ export type Panel =
   /** What bringing an older trip up to date changed in it. */
   | { kind: 'changes' }
   | { kind: 'settings' }
+  /** Who is on the trip and who is invited; how to share a trip of this browser's own. */
+  | { kind: 'share' }
   | null;
 
 /** A route being looked at in the transport panel: drawn on the map in place of the stretch's own, before it is chosen. */

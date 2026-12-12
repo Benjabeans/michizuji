@@ -5,6 +5,7 @@ import { UNTITLED, dayOverflow, endOf, faceFrom, formatDuration, formatKm, forma
 import type { Category, Clock, DayRow, DaySection, Place } from '@shared';
 import { XGlyph } from '../ui/index.ts';
 import { deleteEvent, moveEvent, nudgeTime, setTimes } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { useUi } from '../store/ui.ts';
 import { dragStart } from './drag.ts';
 import { aboutLength, bookingLabel, costText } from './format.ts';
@@ -64,6 +65,8 @@ function EventRowInner({
   openEnd?: boolean;
 }) {
   const ev = row.event;
+  // On a shared trip that may only be looked at, a block opens and nothing more: no drag, no keys that change it.
+  const canEdit = useCanEdit();
   const backup = row.main !== null;
   const length = lengthOf(ev);
   const booking = bookingLabel(ev.booking);
@@ -151,13 +154,14 @@ function EventRowInner({
       data-loose={loose || undefined}
       data-open-end={openEnd || undefined}
       data-flexible={ev.flexible || undefined}
+      data-drags={canEdit || undefined}
       aria-pressed={selected}
       aria-label={label}
       aria-describedby={described || undefined}
       style={fit ? undefined : { minHeight: heightFor(backup ? null : length) }}
       onClick={open}
-      onKeyDown={onKeyDown}
-      onPointerDown={(e) => dragStart(e, { kind: 'event', id: ev.id })}
+      onKeyDown={canEdit ? onKeyDown : undefined}
+      onPointerDown={canEdit ? (e) => dragStart(e, { kind: 'event', id: ev.id }) : undefined}
     >
       <span className={backup ? 'cal-time cal-or' : 'cal-time'}>
         {backup && ev.start === null ? (
@@ -229,9 +233,11 @@ function EventRowInner({
           </>
         )
       )}
-      <span className="cal-grip" data-drag-handle aria-hidden>
-        <GripVertical />
-      </span>
+      {canEdit && (
+        <span className="cal-grip" data-drag-handle aria-hidden>
+          <GripVertical />
+        </span>
+      )}
       <span className="cal-brk" aria-hidden />
     </button>
   );

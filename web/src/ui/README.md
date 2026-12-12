@@ -34,6 +34,8 @@ are 44px on phones (`h-11 lg:h-8`, plus `.tap` to grow a small circle's hit area
 | `SheetFrame` | `kind` (strip title), `title`, `crumb?`, `sub?`, `ghost?` (ghost type word), `headerExtra?`, `actions?` (pinned footer), `serial?` (mono edge line), `filler?`, `onClose?`, `closeLabel?`, `headingRef?`, `children` |
 | `ExitGhost` | `id: string \| null`, `layerClassName`, `children`. Plays `data-exit` exits on the last frame |
 | `Menu` | `label`, `trigger(open)`, `children(close)`, `align?: 'left' \| 'right'`, `buttonClassName?` |
+| `Dialog` | `open`, `title` (strip title), `onClose`, `actions?` (bottom row), `children`. The browser's modal `<dialog>`, on the body; Escape stops there. Focus starts on `[data-autofocus]` |
+| `ConfirmDialog` | `open`, `title`, `confirmLabel`, `cancelLabel?`, `onConfirm()` (may be async; its error shows in the dialog), `onClose`, `children`. A danger capsule and the safe choice, which has the focus |
 | `MenuItem` | `onClick`, `children`, `danger?`, `disabled?`, `current?` (yellow row), `checked?` (radio item) |
 | `MenuDivider` | none |
 | `Tooltip` | `content`, `children`, `focusable?` (wrap a non-focusable child), `className?` |
@@ -47,6 +49,7 @@ are 44px on phones (`h-11 lg:h-8`, plus `.tap` to grow a small circle's hit area
 | `StripChip` | `children`, `open?`, `caret?`. A trigger look for `Menu` or `Select` on the header |
 | `TabBar` | `label`, `items: TabItem[]` (`value`, `label`, `icon`, `badge?`, `alert?`), `value`, `onChange(v)`. Phone bottom bar |
 | `Avatar` | `name`, `paint: Paint`, `size?: 'md' \| 'lg'`, `label?`. Also `initialOf(name)` |
+| `GoogleButton` | button props. "Sign in with Google" drawn to Google's branding (white or dark, grey edge, the colour G), not a capsule. Also `GoogleMark` |
 | `CalBlock` | `title`, `paint?`, `time?`, `end?`, `nextDay?`, `meta?`, `num?`, `selected?`, `ghost?`, `conflict?`, `backup?`, `blocked?`, `hover?`, `fresh?`, `srText?`, `children?` (stamps on the second line), plus button props |
 | `CalWas` | `title`, `time?`. Where a moved block was |
 | `ConflictBand` | `severity?: 'error' \| 'warning'`, `style?`. Inside a `.cal-clash` wrapper |

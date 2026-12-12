@@ -5,6 +5,8 @@
  *
  * Every row is a shorter way to something a menu or the plan already does. A right-click is
  * not something a finger or the keyboard can make on the bare map, so nothing lives only here.
+ * On a shared trip that may only be looked at (`readOnly`), only the rows that change nothing
+ * are offered: opening, looking, fitting, copying, and the links out.
  */
 import { buildDay, datesInRange, ownerKey, TRAVEL_MIN_KM } from '@shared';
 import type { DateStr, HopOwner, Id, Place, TripState } from '@shared';
@@ -77,6 +79,8 @@ export interface MenuContext {
   openPlace: Id | null;
   /** The stretches (by `ownerKey`) that nothing is saved for and a way has been found for. */
   found: ReadonlySet<string>;
+  /** The trip may only be looked at: nothing that changes it is offered. */
+  readOnly?: boolean;
 }
 
 const UNNAMED = 'Untitled place';
@@ -132,14 +136,17 @@ function bareMenu(ctx: MenuContext, at: { lat: number; lng: number }): MenuModel
   const text = coordsText(at.lat, at.lng);
   const heading = { title: text, detail: '' };
   const open = ctx.openPlace ? ctx.state.places[ctx.openPlace] : undefined;
-  const rows: MenuRow[] = [
-    { kind: 'item', key: 'add', label: 'Add place here', action: { do: 'addPlace', ...at } },
-    ...addToDayRows(ctx, 'add', heading, (date) => ({ do: 'addToDay', ...at, date })),
-  ];
-  // The place whose menu is open has no spot on the map yet: this can be it.
-  if (open && (open.lat === null || open.lng === null)) rows.push({ kind: 'item', key: 'put', label: putLabel(open), action: { do: 'putHere', placeId: open.id, ...at } });
+  const rows: MenuRow[] = [];
+  if (!ctx.readOnly) {
+    rows.push(
+      { kind: 'item', key: 'add', label: 'Add place here', action: { do: 'addPlace', ...at } },
+      ...addToDayRows(ctx, 'add', heading, (date) => ({ do: 'addToDay', ...at, date })),
+    );
+    // The place whose menu is open has no spot on the map yet: this can be it.
+    if (open && (open.lat === null || open.lng === null)) rows.push({ kind: 'item', key: 'put', label: putLabel(open), action: { do: 'putHere', placeId: open.id, ...at } });
+    rows.push(rule);
+  }
   rows.push(
-    rule,
     { kind: 'item', key: 'near', label: 'Search near here', action: { do: 'searchNear', ...at } },
     { kind: 'item', key: 'fit', label: dayShown(ctx) ? 'Fit the day on the map' : 'Fit the trip on the map', action: { do: 'fit' } },
     mapsRow('here', at),
@@ -152,9 +159,11 @@ function placeMenu(ctx: MenuContext, stop: MapStop, place: Place): MenuModel {
   const { events, stays } = ctx.state;
   const heading = { title: place.name.trim() || UNNAMED, detail: stop.detail ?? '' };
   const used = Object.values(events).some((e) => e.placeId === place.id) || Object.values(stays).some((s) => s.placeId === place.id);
+  const open: MenuRow = { kind: 'item', key: 'open', label: 'Open place', action: { do: 'openPlace', placeId: place.id } };
+  if (ctx.readOnly) return { ...heading, rows: [open, rule, mapsRow('place', stop)] };
   const rows: MenuRow[] = [
     ...addToDayRows(ctx, 'add', heading, (date) => ({ do: 'schedule', placeId: place.id, date })),
-    { kind: 'item', key: 'open', label: 'Open place', action: { do: 'openPlace', placeId: place.id } },
+    open,
     { kind: 'item', key: 'move', label: 'Move pin', action: { do: 'movePin', placeId: place.id } },
     rule,
     mapsRow('place', stop),
@@ -170,7 +179,7 @@ function stayMenu(ctx: MenuContext, stop: MapStop, id: Id): MenuModel | null {
   const link = webUrl(stay.url);
   const rows: MenuRow[] = [{ kind: 'item', key: 'open', label: 'Open stay', action: { do: 'openStay', id } }];
   if (link) rows.push({ kind: 'link', key: 'link', label: "Open the stay's link", href: link });
-  if (stay.placeId && ctx.state.places[stay.placeId]) rows.push({ kind: 'item', key: 'move', label: 'Move pin', action: { do: 'movePin', placeId: stay.placeId } });
+  if (!ctx.readOnly && stay.placeId && ctx.state.places[stay.placeId]) rows.push({ kind: 'item', key: 'move', label: 'Move pin', action: { do: 'movePin', placeId: stay.placeId } });
   rows.push(rule, mapsRow('stay', stop));
   return { title: stay.name.trim() || 'Stay', detail: stop.detail ?? '', rows };
 }
@@ -186,6 +195,7 @@ function eventMenu(ctx: MenuContext, stop: MapStop, id: Id): MenuModel | null {
   const hop = arriving && (arriving.transport || arriving.km >= TRAVEL_MIN_KM) ? arriving : undefined;
   const rows: MenuRow[] = [{ kind: 'item', key: 'open', label: 'Open event', action: { do: 'openEvent', id } }];
   if (hop) rows.push({ kind: 'item', key: 'transport', label: 'Transport to here', action: { do: 'transport', owner: hop.owner, date: ev.date } });
+  if (ctx.readOnly) return { ...heading, rows: [...rows, rule, mapsRow('event', stop)] };
   if (backup) {
     rows.push(
       { kind: 'item', key: 'use', label: 'Use this instead', action: { do: 'useBackup', id } },
@@ -226,8 +236,8 @@ function routeMenu(ctx: MenuContext, stretch: string): MenuModel | null {
   const hop = buildDay(ctx.state, date).hops.find((h) => ownerKey(h.owner) === stretch);
   if (!hop) return null;
   const rows: MenuRow[] = [{ kind: 'item', key: 'open', label: 'Open transport', action: { do: 'transport', owner, date } }];
-  if (hop.transport) rows.push({ kind: 'item', key: 'clear', label: 'Remove transport', action: { do: 'clearTransport', owner } });
-  else if (ctx.found.has(stretch)) rows.push({ kind: 'item', key: 'keep', label: 'Keep this route', action: { do: 'keepRoute', stretch } });
+  if (hop.transport && !ctx.readOnly) rows.push({ kind: 'item', key: 'clear', label: 'Remove transport', action: { do: 'clearTransport', owner } });
+  else if (!hop.transport && !ctx.readOnly && ctx.found.has(stretch)) rows.push({ kind: 'item', key: 'keep', label: 'Keep this route', action: { do: 'keepRoute', stretch } });
   rows.push(rule, { kind: 'item', key: 'fit', label: 'Fit route on the map', action: { do: 'fitRoute', stretch } });
   return { title: `To ${hop.toName.trim() || UNNAMED}`, detail: `From ${hop.fromName.trim() || UNNAMED}`, rows };
 }
@@ -237,7 +247,7 @@ function routeMenu(ctx: MenuContext, stretch: string): MenuModel | null {
  * at is no longer in the trip).
  */
 export function mapMenu(ctx: MenuContext, spot: MapMenuSpot): MenuModel | null {
-  const pinning = ctx.pinFor ? ctx.state.places[ctx.pinFor] : undefined;
+  const pinning = ctx.pinFor && !ctx.readOnly ? ctx.state.places[ctx.pinFor] : undefined;
   if (pinning) return pinningMenu(pinning, spot);
   if (spot.kind === 'map') return bareMenu(ctx, { lat: spot.lat, lng: spot.lng });
   if (spot.kind === 'route') return routeMenu(ctx, spot.stretch);

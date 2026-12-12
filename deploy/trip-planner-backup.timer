@@ -1,0 +1,11 @@
+# Runs deploy/trip-planner-backup.service each night. At /etc/systemd/system/ on the server.
+[Unit]
+Description=Nightly copy of the trip planner's database
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

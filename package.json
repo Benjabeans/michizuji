@@ -4,17 +4,20 @@
   "type": "module",
   "workspaces": [
     "shared",
-    "web"
+    "web",
+    "server"
   ],
   "scripts": {
     "dev": "npm run dev -w web",
     "dev:tailnet": "HOST=$(/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4) npm run dev -w web",
+    "dev:server": "AUTH_DEV=1 node --watch server/src/main.ts",
     "build": "npm run build -w web",
+    "build:server": "npm run build -w server",
     "deploy": "sh scripts/deploy.sh",
     "test": "vitest run",
     "e2e": "playwright test -c e2e",
     "e2e:ui": "playwright test -c e2e --ui-host=$(/Applications/Tailscale.app/Contents/MacOS/Tailscale ip -4)",
-    "typecheck": "tsc -p shared && tsc -p web && tsc -p scripts && tsc -p e2e",
+    "typecheck": "tsc -p shared && tsc -p web && tsc -p server && tsc -p scripts && tsc -p e2e",
     "import:sheet": "node scripts/import-sheet.ts"
   },
   "engines": {

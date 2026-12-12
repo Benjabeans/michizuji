@@ -1,16 +1,32 @@
 # The trip planner's web server, at /etc/caddy/Caddyfile on the server. It serves the app on
-# port 8080 over plain HTTP for the reverse proxy in front of it, which handles HTTPS.
-# The app's files are put in /srv/trip-planner/current by `npm run deploy`.
-:8080 {
-	root * /srv/trip-planner/current
-	encode zstd gzip
-	file_server
+# port 8080 over plain HTTP for the reverse proxy in front of it, which handles HTTPS, and
+# passes /api to the trip server (deploy/trip-planner.service) on 127.0.0.1:8787.
+# `npm run deploy` puts each release in /srv/trip-planner/current: web/ and server/.
+{
+	servers {
+		# The proxy in front is on the local network: keep the visitor's address it passes on.
+		trusted_proxies static private_ranges
+	}
+}
 
-	# Built files carry a hash in their names, so browsers may keep them for good; the page
-	# itself is checked on every visit, so a deploy shows at once. "private" keeps shared
-	# caches (a CDN, the proxy) from storing copies that would get around the proxy's login.
-	@built path /assets/*
-	header @built Cache-Control "private, max-age=31536000, immutable"
-	@page not path /assets/*
-	header @page Cache-Control "private, no-cache"
+:8080 {
+	encode zstd gzip
+
+	# Signing in, shared trips and their live connection (a WebSocket, passed through as is).
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8787
+	}
+
+	handle {
+		root * /srv/trip-planner/current/web
+		file_server
+
+		# Built files carry a hash in their names, so browsers may keep them for good; the
+		# page itself is checked on every visit, so a deploy shows at once. "private" keeps
+		# shared caches (a CDN, the proxy) from keeping copies.
+		@built path /assets/*
+		header @built Cache-Control "private, max-age=31536000, immutable"
+		@page not path /assets/*
+		header @page Cache-Control "private, no-cache"
+	}
 }

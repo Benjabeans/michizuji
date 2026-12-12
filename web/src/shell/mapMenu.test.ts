@@ -471,3 +471,43 @@ describe('while a place waits to be put on the map', () => {
     expect(mapMenu(ctx({ pinFor: 'gone' }), bare)).toEqual(mapMenu(ctx(), bare));
   });
 });
+
+describe('on a trip that may only be looked at', () => {
+  const look = (over: Partial<MenuContext> = {}) => ctx({ readOnly: true, ...over });
+  /** Every action a menu and the lists it steps into offer. */
+  const actions = (menu: MenuModel | null): string[] =>
+    (menu?.rows ?? []).flatMap((r) => (r.kind === 'item' ? [r.action.do] : r.kind === 'more' ? actions(r.menu) : []));
+  const CHANGES = new Set(['addPlace', 'addToDay', 'putHere', 'schedule', 'movePin', 'deletePlace', 'moveToDay', 'addBackup', 'duplicate', 'useBackup', 'freeBackup', 'deleteEvent', 'keepRoute', 'clearTransport']);
+
+  it('offers on the bare map only what changes nothing: search, fit, the link out', () => {
+    expect(shape(mapMenu(look(), bare))).toEqual(['near Search near here', 'fit Fit the day on the map', 'here:maps Open in Google Maps']);
+    expect(mapMenu(look(), bare)).toMatchObject({ copy: '35.01235, 135.76789' });
+    // Not even for a place that is open and not on the map yet.
+    const lost = trip({ places: [...Object.values(trip().places), place('lost', 'Hidden Shrine', null, null)] });
+    expect(row(mapMenu(look({ state: lost, openPlace: 'lost' }), bare), 'put')).toBeUndefined();
+  });
+
+  it("opens a pin's event, place or stay, and its transport, and links out", () => {
+    expect(shape(mapMenu(look(), pins('place:cand')))).toEqual(['open Open place', 'rule', 'place:maps Open in Google Maps']);
+    expect(shape(mapMenu(look(), pins('b')))).toEqual(['open Open event', 'transport Transport to here', 'rule', 'event:maps Open in Google Maps']);
+    expect(shape(mapMenu(look(), pins('bk')))).toEqual(['open Open event', 'rule', 'event:maps Open in Google Maps']);
+    expect(shape(mapMenu(look(), pins('stay:h')))).toEqual(['open Open stay', "link Open the stay's link", 'rule', 'stay:maps Open in Google Maps']);
+  });
+
+  it('opens and fits a route, with nothing to keep or take away', () => {
+    const base = trip();
+    const saved = { ...base, events: { ...base.events, b: { ...base.events.b!, inbound: ownTransport('Taxi') } } };
+    expect(shape(mapMenu(look({ found: new Set(['event:b']) }), route('event:b')))).toEqual(['open Open transport', 'rule', 'fit Fit route on the map']);
+    expect(shape(mapMenu(look({ state: saved }), route('event:b')))).toEqual(['open Open transport', 'rule', 'fit Fit route on the map']);
+  });
+
+  it('never offers a change, wherever it is asked for, even with a place waiting for its spot', () => {
+    const waiting = trip({ places: [...Object.values(trip().places), place('lost', 'Hidden Shrine', null, null)] });
+    for (const c of [look(), look({ scope: 'trip' }), look({ state: waiting, pinFor: 'lost', openPlace: 'lost' }), look({ found: new Set(['event:b', `day:${D2}`]) })]) {
+      for (const spot of [bare, pins('a'), pins('b'), pins('bk'), pins('stay:h'), pins('place:cand'), pins('a', 'c'), route('event:b'), route(`day:${D2}`)]) {
+        const offered = actions(mapMenu(c, spot));
+        expect(offered.filter((a) => CHANGES.has(a)), `${spot.kind} ${JSON.stringify(spot)}`).toEqual([]);
+      }
+    }
+  });
+});

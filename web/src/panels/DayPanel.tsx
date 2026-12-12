@@ -4,12 +4,14 @@ import { buildDay, daysBetween, transportOf } from '@shared';
 import type { DateStr, TripState } from '@shared';
 import { longDay } from '../plan/format.ts';
 import { addStay, patchDay, showDayOnMap } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { useUi } from '../store/ui.ts';
 import { AttrRow, Capsule, Field, Readout, SectionHeading, SheetFrame, TextButton } from '../ui/index.ts';
+import { ReadNotes } from './event/bits.tsx';
 import { bookingsToMake, plural, staysOnNight } from './settings/derive.ts';
 import { Notes } from './settings/fields.tsx';
 
-/** One day: its label and notes, what is planned, and the stay for its night. */
+/** One day: its label and notes, what is planned, and the stay for its night. On a trip that may only be looked at, to read. */
 export function DayPanel({ state, date, onClose }: { state: TripState; date: DateStr; onClose?: () => void }) {
   const { startDate, endDate } = state.trip;
   if (date < startDate || date > endDate) return null;
@@ -19,6 +21,7 @@ export function DayPanel({ state, date, onClose }: { state: TripState; date: Dat
 function DaySheet({ state, date, onClose }: { state: TripState; date: DateStr; onClose?: () => void }) {
   const labelId = useId();
   const notesId = useId();
+  const canEdit = useCanEdit();
   const { trip } = state;
   const day = state.days[date];
   const view = buildDay(state, date);
@@ -48,13 +51,24 @@ function DaySheet({ state, date, onClose }: { state: TripState; date: DateStr; o
       </div>
 
       <SectionHeading>Day</SectionHeading>
-      <AttrRow label="Route or city" labelFor={labelId}>
-        <Field id={labelId} value={day?.label ?? ''} onChange={(e) => patchDay(date, { label: e.target.value }, 'label')} className="w-56" />
-      </AttrRow>
-      <label htmlFor={notesId} className="mt-2 mb-1.5 block text-text-2">
-        Notes
-      </label>
-      <Notes id={notesId} value={day?.notes ?? ''} onValue={(notes) => patchDay(date, { notes }, 'notes')} />
+      {canEdit ? (
+        <>
+          <AttrRow label="Route or city" labelFor={labelId}>
+            <Field id={labelId} value={day?.label ?? ''} onChange={(e) => patchDay(date, { label: e.target.value }, 'label')} className="w-56" />
+          </AttrRow>
+          <label htmlFor={notesId} className="mt-2 mb-1.5 block text-text-2">
+            Notes
+          </label>
+          <Notes id={notesId} value={day?.notes ?? ''} onValue={(notes) => patchDay(date, { notes }, 'notes')} />
+        </>
+      ) : (
+        <>
+          <AttrRow label="Route or city" last={!day?.notes.trim()}>
+            {day?.label.trim() ? <span className="[overflow-wrap:anywhere]">{day.label}</span> : <span className="text-text-2">None</span>}
+          </AttrRow>
+          {day?.notes.trim() ? <ReadNotes text={day.notes} /> : <p className="mt-2 text-text-2">No notes for this day.</p>}
+        </>
+      )}
 
       <SectionHeading>Stay for the night</SectionHeading>
       {stays.length > 0 ? (
@@ -71,9 +85,11 @@ function DaySheet({ state, date, onClose }: { state: TripState; date: DateStr; o
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-text-2">No stay for this night.</p>
-          <Capsule icon={<Plus />} onClick={() => addStay(date)}>
-            Add a stay
-          </Capsule>
+          {canEdit && (
+            <Capsule icon={<Plus />} onClick={() => addStay(date)}>
+              Add a stay
+            </Capsule>
+          )}
         </div>
       )}
       {stays.length > 1 && <p className="mt-1 text-[11.5px] text-warn">{stays.length} stays share this night.</p>}
@@ -86,9 +102,13 @@ function DaySheet({ state, date, onClose }: { state: TripState; date: DateStr; o
             const saved = transportOf(state, end.owner);
             return (
               <AttrRow key={i} label={i === 0 ? `Arriving at ${end.name}` : `Leaving ${end.name}`} last={i === 1 || !view.ends.leave}>
-                <TextButton className="text-left" onClick={() => useUi.getState().openPanel({ kind: 'transport', owner: end.owner })}>
-                  {saved ? saved.title || 'Transport' : i === 0 ? 'Add how you get there' : 'Add how you leave'}
-                </TextButton>
+                {saved || canEdit ? (
+                  <TextButton className="text-left" onClick={() => useUi.getState().openPanel({ kind: 'transport', owner: end.owner })}>
+                    {saved ? saved.title || 'Transport' : i === 0 ? 'Add how you get there' : 'Add how you leave'}
+                  </TextButton>
+                ) : (
+                  <span className="text-text-2">Nothing saved</span>
+                )}
               </AttrRow>
             );
           })}

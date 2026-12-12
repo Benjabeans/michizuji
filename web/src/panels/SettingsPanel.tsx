@@ -3,7 +3,7 @@ import { daysBetween } from '@shared';
 import type { TripState } from '@shared';
 import { downloadTrip } from '../lib/files.ts';
 import { dateSpan } from '../plan/format.ts';
-import { tripFileOf } from '../store/trip.ts';
+import { tripFileOf, useTrip } from '../store/trip.ts';
 import { Capsule, SectionHeading, SheetFrame } from '../ui/index.ts';
 import { CategoriesSection } from './settings/CategoriesSection.tsx';
 import { plural } from './settings/derive.ts';
@@ -15,6 +15,7 @@ import { TripSection } from './settings/TripSection.tsx';
 export function SettingsPanel({ state, onClose }: { state: TripState; onClose: () => void }) {
   const { trip } = state;
   const days = daysBetween(trip.startDate, trip.endDate) + 1;
+  const shared = useTrip((s) => s.role !== null);
   return (
     <SheetFrame className="overflow-x-clip" kind="Settings" title={trip.name} sub={`${plural(days, 'day')}, ${dateSpan(trip.startDate, trip.endDate)}`} onClose={onClose}>
       <TripSection state={state} />
@@ -22,7 +23,11 @@ export function SettingsPanel({ state, onClose }: { state: TripState; onClose: (
       <CategoriesSection state={state} />
       <DeviceSection />
       <SectionHeading>Trip file</SectionHeading>
-      <p className="text-text-2">This trip is kept in this browser only. Save a copy to keep it safe or to open it on another computer.</p>
+      <p className="text-text-2">
+        {shared
+          ? 'This trip is shared. Save a copy to keep one of your own, or to open it without signing in.'
+          : 'This trip is kept in this browser only. Save a copy to keep it safe or to open it on another computer.'}
+      </p>
       <Capsule className="mt-3" icon={<Download />} onClick={() => downloadTrip(tripFileOf(state))}>
         Save a copy as a file
       </Capsule>

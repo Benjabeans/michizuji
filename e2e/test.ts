@@ -2,6 +2,8 @@
  * The `test` every spec uses. On top of Playwright's own it:
  *  - keeps the browser off the network: map tiles are stubbed with empty ones, anything else
  *    that isn't the test server is blocked;
+ *  - stands in for the trip server (no one signed in, no way to sign in), unless a test asks
+ *    for the real one (`test.use({ server: 'real' })`);
  *  - seeds the trip (and display preferences) into localStorage before the app loads;
  *  - fails the test on any console error or uncaught page error, except the "Failed to load
  *    resource" lines for requests it blocked on purpose.
@@ -39,8 +41,11 @@ const TILEJSON = {
   attribution: '',
 };
 
-/** Stubs the map tiles and blocks every other request that leaves the test server. */
-async function offline(context: BrowserContext, origin: string, blocked: Set<string>): Promise<void> {
+/**
+ * Stubs the map tiles and blocks every other request that leaves the test server. With `server`
+ * 'stub', answers the trip server's /api/ in the browser too.
+ */
+async function offline(context: BrowserContext, origin: string, blocked: Set<string>, server: TripServer): Promise<void> {
   const host = new URL(origin).host;
   await context.route(
     (url) => (url.protocol === 'http:' || url.protocol === 'https:') && url.host !== host,
@@ -51,6 +56,17 @@ async function offline(context: BrowserContext, origin: string, blocked: Set<str
       blocked.add(url);
       return route.abort('blockedbyclient');
     },
+  );
+  // The real trip server, reached through the preview's proxy: its calls go out as they are.
+  if (server === 'real') return;
+  // No trip server unless a test brings its own: no one is signed in, and there is no way to.
+  // Any other call to it fails the test through the console check.
+  await context.route(
+    (url) => url.host === host && url.pathname.startsWith('/api/'),
+    (route) =>
+      new URL(route.request().url()).pathname === '/api/me'
+        ? route.fulfill({ json: { account: null, signIn: { google: false, dev: false } } })
+        : route.fulfill({ status: 404, json: { error: 'not-found', message: 'No trip server in this test' } }),
   );
 }
 
@@ -82,10 +98,22 @@ async function seed(context: BrowserContext, origin: string, { trip, prefs }: Se
   );
 }
 
+/**
+ * Which trip server the pages talk to.
+ * - 'stub' (the default): none. `/api/me` says no one is signed in and there is no way to sign
+ *   in, anything else under /api/ is a 404; a test can stand in for the server itself
+ *   (live-mock.ts).
+ * - 'real': the trip server the config starts (playwright.config.ts), reached through the
+ *   preview's proxy, live connection too. Its database is in memory and every test shares it:
+ *   a test signs in with emails of its own and never counts on it being empty.
+ */
+export type TripServer = 'stub' | 'real';
+
 interface Options {
   /** The trip in localStorage when the page first loads. Null opens the start screen. */
   trip: TripFile | TripFileV1 | TripFileV2 | TripFileV3 | null;
   prefs: Record<string, unknown> | null;
+  server: TripServer;
 }
 
 interface Fixtures {
@@ -98,6 +126,7 @@ interface Fixtures {
 export const test = base.extend<Options & Fixtures>({
   trip: [tripFile(), { option: true }],
   prefs: [null, { option: true }],
+  server: ['stub', { option: true }],
 
   problems: async ({}, use) => {
     const problems: string[] = [];
@@ -105,15 +134,15 @@ export const test = base.extend<Options & Fixtures>({
     expect(problems, 'console errors or page errors during the test').toEqual([]);
   },
 
-  context: async ({ context, baseURL, trip, prefs, problems }, use) => {
+  context: async ({ context, baseURL, trip, prefs, server, problems }, use) => {
     const blocked = new Set<string>();
     watch(context, problems, blocked);
-    await offline(context, baseURL!, blocked);
+    await offline(context, baseURL!, blocked, server);
     await seed(context, baseURL!, { trip, prefs });
     await use(context);
   },
 
-  newPlannerContext: async ({ browser, baseURL, viewport, timezoneId, locale, colorScheme, problems }, use) => {
+  newPlannerContext: async ({ browser, baseURL, viewport, timezoneId, locale, colorScheme, server, problems }, use) => {
     const made: BrowserContext[] = [];
     await use(async (initial = {}) => {
       const options: BrowserContextOptions = { baseURL, viewport, timezoneId, locale, colorScheme, acceptDownloads: true };
@@ -121,7 +150,7 @@ export const test = base.extend<Options & Fixtures>({
       made.push(context);
       const blocked = new Set<string>();
       watch(context, problems, blocked);
-      await offline(context, baseURL!, blocked);
+      await offline(context, baseURL!, blocked, server);
       await seed(context, baseURL!, { trip: null, prefs: null, ...initial });
       return context;
     });

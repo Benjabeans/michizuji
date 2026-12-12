@@ -3,11 +3,12 @@ import { Check } from 'lucide-react';
 import { formatMoney, formatTime, isDateStr, localZone } from '@shared';
 import type { Booking, BookingStatus, Clock, Minutes, Money, TripEvent, TripState } from '@shared';
 import { patchEvent } from '../../store/actions.ts';
+import { useCanEdit } from '../../store/live.ts';
 import { useUi } from '../../store/ui.ts';
 import { bookingLabel } from '../../plan/format.ts';
 import { Checkbox, Field, Select } from '../../ui/index.ts';
 import { patchBooking } from '../../store/actions.ts';
-import { DraftInput, FieldError, Row } from './bits.tsx';
+import { DraftInput, FieldError, ReadRows, Row } from './bits.tsx';
 import { Vr } from './SubBlock.tsx';
 import { BOOKING_STATUS, currencyChoices, dueIso, dueParts, formatAmount, instantIn, readAmount, readClockTime, readParty } from './parse.ts';
 import { useDraft } from './useDraft.ts';
@@ -70,8 +71,38 @@ export function CostFace({ cost }: { cost: Money | null }) {
   );
 }
 
-/** Booking status, its deadline or opening, reference, party and note. `last` drops the rule under the last row. */
-export function BookingRows({ state, booking: b, edits, uid, last = false }: { state: TripState; booking: Booking; edits: BookingEdits; uid: string; last?: boolean }) {
+type BookingRowsProps = { state: TripState; booking: Booking; edits: BookingEdits; uid: string; last?: boolean };
+
+/**
+ * Booking status, its deadline or opening, reference, party and note. `last` drops the rule under
+ * the last row. On a trip that may only be looked at, the same as text.
+ */
+export function BookingRows(props: BookingRowsProps) {
+  return useCanEdit() ? <BookingFields {...props} /> : <BookingRead state={props.state} booking={props.booking} />;
+}
+
+function BookingRead({ state, booking: b }: { state: TripState; booking: Booking }) {
+  const clock = useUi((s) => s.clock);
+  const zone = localZone();
+  const dated = (b.status === 'needed' || b.status === 'opens') && b.dueAt ? b.dueAt : null;
+  const yours = dated ? instantIn(dated, zone, clock) : null;
+  const trip = dated && zone !== state.trip.tz ? instantIn(dated, state.trip.tz, clock) : null;
+  const due = b.status === 'needed' ? 'Book by' : 'Opens';
+  return (
+    <ReadRows
+      rows={[
+        ['Status', BOOKING_STATUS.find((s) => s.value === b.status)?.label ?? ''],
+        [trip ? `${due} (your time)` : due, yours?.text],
+        [`In trip time (${trip?.zone ?? ''})`, trip?.text],
+        ['Reference', b.ref && <span className="font-mono">{b.ref}</span>],
+        ['Party size', b.party !== null && (b.party === 1 ? '1 person' : `${b.party} people`)],
+        ['Note', b.note],
+      ]}
+    />
+  );
+}
+
+function BookingFields({ state, booking: b, edits, uid, last = false }: BookingRowsProps) {
   const clock = useUi((s) => s.clock);
   // Reference, party and note mean nothing without a booking, unless they already hold something.
   const details = b.status !== 'none' || b.ref !== '' || b.party !== null || b.note !== '';
@@ -207,11 +238,27 @@ function DueRows({
   );
 }
 
+type CostRowsProps = { cost: Money | null; edits: BookingEdits; tripCurrency: string; id: string; split?: boolean };
+
 /**
  * Amount, currency and "per person". Clearing the amount removes the cost. `split` gives the
- * amount a row of its own and "per person" the next, for a place where cost stands alone.
+ * amount a row of its own and "per person" the next, for a place where cost stands alone. On a
+ * trip that may only be looked at, the same as text.
  */
-export function CostRows({ cost, edits, tripCurrency, id, split = false }: { cost: Money | null; edits: BookingEdits; tripCurrency: string; id: string; split?: boolean }) {
+export function CostRows(props: CostRowsProps) {
+  if (useCanEdit()) return <CostFields {...props} />;
+  const { cost } = props;
+  return (
+    <ReadRows
+      rows={[
+        ['Amount', cost && <span className="type-code">{formatMoney(cost.amount, cost.currency)}</span>],
+        ['For', cost && (cost.perPerson ? 'Each person' : 'All together')],
+      ]}
+    />
+  );
+}
+
+function CostFields({ cost, edits, tripCurrency, id, split = false }: CostRowsProps) {
   // Choices made before there is an amount, used once one is typed.
   const [currency, setCurrency] = useState(tripCurrency);
   const [perPerson, setPerPerson] = useState(false);

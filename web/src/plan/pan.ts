@@ -364,9 +364,10 @@ export function usePan(scroller: RefObject<HTMLElement | null>, opts: { first: n
       if (earlier + later === 0) return;
       const from = e.target as HTMLElement;
       // What is typed in, and what has a drag of its own, keeps it. A block is dragged by a mouse
-      // from anywhere on it, and by a finger only from its handle.
+      // from anywhere on it (`data-drags`), and by a finger only from its handle. One that can't
+      // be moved (a shared trip that may only be looked at) slides the plan like the space around it.
       if (from.closest('input, textarea, select, [contenteditable="true"], [data-drag-handle], [data-no-pan]')) return;
-      if (e.pointerType !== 'touch' && from.closest('.cal-block')) return;
+      if (e.pointerType !== 'touch' && from.closest('[data-drags]')) return;
       engine.drag = { pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, base: 0, started: false, trail: [] };
       window.addEventListener('pointermove', onMove, true);
       window.addEventListener('pointerup', onUp, true);

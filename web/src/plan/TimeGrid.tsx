@@ -13,6 +13,7 @@ import { UNTITLED, faceFrom, formatTime, nowInZone, ownerKey, transportEnd } fro
 import type { Category, Clock, DateStr, DayView, Id, Minutes, Place, TripEvent, TripState } from '@shared';
 import { lastFoundEnd, travelNeed, useTravel } from '../routes/travel.ts';
 import { addEvent } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { useUi } from '../store/ui.ts';
 import { AddBox, lastCategory } from './AddBox.tsx';
 import { EventRow } from './EventRow.tsx';
@@ -151,6 +152,8 @@ function TimeDayInner({ view, at, range, notes, categories, places, selectedId, 
   const layout = useMemo(() => layoutDay(view, range, spans), [view, range, spans]);
   /** The category the add box is open with (null for none); undefined while it is shut. */
   const [adding, setAdding] = useState<Id | null | undefined>(undefined);
+  // On a shared trip that may only be looked at: no slot to add at, no edges to drag, no Add.
+  const canEdit = useCanEdit();
 
   const categoryOf = (ev: TripEvent) => (ev.categoryId ? categories.find((c) => c.id === ev.categoryId) : undefined);
   const placeOf = (ev: TripEvent) => (ev.placeId ? places[ev.placeId] : undefined);
@@ -196,7 +199,7 @@ function TimeDayInner({ view, at, range, notes, categories, places, selectedId, 
           <button
             type="button"
             className="tap border-l-2 border-rule-strong py-0.5 pr-1 pl-2 text-left text-[11.5px] leading-[1.4] text-text-2 hover:border-ink hover:text-ink"
-            aria-label="Day notes. Open to read or edit"
+            aria-label={canEdit ? 'Day notes. Open to read or edit' : 'Day notes. Open to read'}
             onClick={() => useUi.getState().openPanel({ kind: 'day', date: view.date })}
           >
             <span className="line-clamp-2 whitespace-pre-line">{notes.trim()}</span>
@@ -212,7 +215,7 @@ function TimeDayInner({ view, at, range, notes, categories, places, selectedId, 
         </div>
         {layout.tail.length > 0 && <div className="cal-list">{layout.tail.map((row) => draw(row, null, ONE_LINE))}</div>}
         {view.count === 0 && adding === undefined && <p className="px-1 text-[13px] text-text-2">Nothing planned yet.</p>}
-        {adding !== undefined ? (
+        {!canEdit ? null : adding !== undefined ? (
           <AddBox date={view.date} partId={null} label="Add to this day" categories={categories} categoryId={adding} onCategory={setAdding} onDone={() => setAdding(undefined)} />
         ) : hint ? null : (
           // One button, where the list has one for each category: the box it opens has them all.
@@ -227,7 +230,7 @@ function TimeDayInner({ view, at, range, notes, categories, places, selectedId, 
 
       <div className="tg-cell pan" style={{ ...column, gridRow: 2 }}>
         <div className="tg-col" role="group" aria-label={day} data-drop-time data-date={view.date} data-from={range.from} data-to={range.to} data-px={range.px} style={{ height: yOf(range.to, range) }}>
-          {!dragging && <Slots date={view.date} range={range} clock={clock} />}
+          {!dragging && canEdit && <Slots date={view.date} range={range} clock={clock} />}
           {layout.items.map((item) => {
             const row = item.row;
             // The block whose edge is being dragged is drawn as it would be, not as it is saved.
@@ -249,6 +252,7 @@ function TimeDayInner({ view, at, range, notes, categories, places, selectedId, 
                   { event: fitFor(height), transport: item.slim ? 'slim' : height >= TALL ? 'tall' : 'line' },
                 )}
                 {row.kind === 'event' &&
+                  canEdit &&
                   edgesOf(item).map((edge) => (
                     <span
                       key={edge}

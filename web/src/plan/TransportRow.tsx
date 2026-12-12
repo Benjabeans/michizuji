@@ -21,6 +21,7 @@ import { chainOf, chainText, rideLabel, rideName } from '../routes/names.ts';
 import type { ChainItem } from '../routes/names.ts';
 import { travelNeed, useTravelFor } from '../routes/travel.ts';
 import { keepRoute } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { useUi } from '../store/ui.ts';
 import { heightFor } from './EventRow.tsx';
 import { bookingLabel, clockText, costText } from './format.ts';
@@ -296,6 +297,8 @@ function Bare({ hop, date, selected, fit, children }: { hop: DayHop; date: DateS
 
 function Suggested({ hop, date, tz, clock, selected, fit }: { hop: DayHop; date: DateStr; tz: string; clock: Clock; selected: boolean; fit?: TransportFit }) {
   const lift = useLift(hop.owner);
+  // Keeping the route changes the trip: not on a shared trip that may only be looked at.
+  const canEdit = useCanEdit();
   const need = travelNeed(hop, date, tz);
   const view = useTravelFor(need?.key ?? null);
   const where = `to ${hop.toName}`;
@@ -383,7 +386,7 @@ function Suggested({ hop, date, tz, clock, selected, fit }: { hop: DayHop; date:
           )}
         </span>
       </button>
-      {!need.rough && (
+      {!need.rough && canEdit && (
         <button type="button" className="cal-tr-keep tap" aria-label={`Keep this route ${where}`} title="Keep this route: it stays until its stop is moved" onClick={keep}>
           <Check className="size-3.5" aria-hidden />
         </button>

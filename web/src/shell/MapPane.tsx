@@ -32,6 +32,7 @@ import {
   setBackupOf,
   useBackup,
 } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { notify } from '../store/notify.ts';
 import { useTrip } from '../store/trip.ts';
 import { resolvedTheme, useUi } from '../store/ui.ts';
@@ -201,6 +202,13 @@ export function MapPane({ state, menu = null, floats = false, besidePlan = false
   const found = autoTravel ? entries : null;
   const theme = useThemeNow();
   const pinPlace = pinFor ? state.places[pinFor] : undefined;
+  // On a shared trip that may only be looked at, the map is for looking: nothing is added from
+  // it, carried off it or moved on it.
+  const canEdit = useCanEdit();
+  // A place left waiting for its spot when the trip stopped being one this person can change.
+  useEffect(() => {
+    if (!canEdit && pinFor) setPinFor(null);
+  }, [canEdit, pinFor, setPinFor]);
 
   // The stretch whose transport panel is open is drawn in front, with the route open in the
   // panel in place of its own and the one under the pointer beside it.
@@ -234,10 +242,15 @@ export function MapPane({ state, menu = null, floats = false, besidePlan = false
   }, [data.stops, openPlace, state.events]);
 
   // A search result under the pointer or the arrow keys shows as a pin too, and the map moves to it.
-  const [preview, setPreview] = useState<PlaceHit | null>(null);
+  const [hovered, setHovered] = useState<PlaceHit | null>(null);
+  // A result picked by someone who can't add it to the trip stays on the map as that pin, until
+  // the map is clicked, another is picked, or the map shows something else.
+  const [looked, setLooked] = useState<PlaceHit | null>(null);
+  useEffect(() => setLooked(null), [scope, day, canEdit]);
+  const preview = hovered ?? looked;
   // With the plan beside the map, the pin of a place can be carried onto it to become an event
   // there, as its chip in the tray can. Not while a pin is being set: a press then sets it.
-  const carries = besidePlan && !pinFor;
+  const carries = canEdit && besidePlan && !pinFor;
   const stops = useMemo<MapStop[]>(() => {
     const own = carries ? withPlace.map((s) => (s.id.startsWith('place:') ? { ...s, carry: true } : s)) : withPlace;
     return preview
@@ -282,8 +295,8 @@ export function MapPane({ state, menu = null, floats = false, besidePlan = false
     const owner = stretch ? ownerOf(stretch) : null;
     const date = owner?.kind === 'day' ? owner.date : owner ? state.events[owner.id]?.date : undefined;
     const kept = stretch && owner && date && found && foundRoute(state, owner, date, found) ? [stretch] : [];
-    return mapMenu({ state, day, scope, stops, pinFor, openPlace: openPlaceId, found: new Set(kept) }, ask.spot);
-  }, [ask, state, day, scope, stops, pinFor, openPlaceId, found]);
+    return mapMenu({ state, day, scope, stops, pinFor, openPlace: openPlaceId, found: new Set(kept), readOnly: !canEdit }, ask.spot);
+  }, [ask, state, day, scope, stops, pinFor, openPlaceId, found, canEdit]);
   // Nothing to offer any more (what it was about is gone), or the map has gone over to
   // setting a pin or back: the menu closes.
   useEffect(() => {
@@ -411,7 +424,8 @@ export function MapPane({ state, menu = null, floats = false, besidePlan = false
   const near = searchAt ?? about;
 
   const onPick = (hit: PlaceHit) => {
-    setPreview(null);
+    setHovered(null);
+    setLooked(null);
     setSearchAt(null);
     const located: Place['located'] = hit.source === 'coords' ? 'manual' : hit.source === 'link' ? 'link' : 'search';
     // Searching while a place waits for its spot gives that place the result's position.
@@ -424,6 +438,12 @@ export function MapPane({ state, menu = null, floats = false, besidePlan = false
     const known = Object.values(state.places).find(
       (p) => p.lat !== null && p.lng !== null && distanceKm(p, hit) < 0.03 && p.name.trim().toLowerCase() === hit.name.trim().toLowerCase(),
     );
+    if (!canEdit) {
+      // Only looked for: the trip's own place when it is one, else a pin to look at.
+      if (known) useUi.getState().openPanel({ kind: 'place', id: known.id });
+      else setLooked(hit);
+      return;
+    }
     const id =
       known?.id ??
       addPlace({
@@ -440,7 +460,7 @@ export function MapPane({ state, menu = null, floats = false, besidePlan = false
   };
 
   const onAddByName = (name: string) => {
-    setPreview(null);
+    setHovered(null);
     setSearchAt(null);
     const id = addPlace({ name });
     useUi.getState().openPanel({ kind: 'place', id });
@@ -448,8 +468,9 @@ export function MapPane({ state, menu = null, floats = false, besidePlan = false
   };
 
   const onMapClick = ({ lat, lng }: { lat: number; lng: number }) => {
-    // A plain click on the map lets go of the spot the search was leaning towards.
+    // A plain click on the map lets go of the spot the search was leaning towards, and of a result looked at.
     setSearchAt(null);
+    setLooked(null);
     if (!pinFor) return;
     // Six decimals is about 10 cm: finer than a click can mean, and it keeps the saved numbers readable.
     const round = (v: number) => Math.round(v * 1e6) / 1e6;
@@ -540,7 +561,7 @@ export function MapPane({ state, menu = null, floats = false, besidePlan = false
         )}
         {/* The box positions its own list, so it sits in a holder that places it over the map. */}
         <div ref={searchHolder} className="no-print absolute top-3 right-3 left-3 z-20 max-w-[380px]">
-          <PlaceSearchBox near={near} onPick={onPick} onPreview={setPreview} onAddByName={onAddByName} placeholder={searchAt ? 'Search near the marked spot' : undefined} />
+          <PlaceSearchBox near={near} onPick={onPick} onPreview={setHovered} onAddByName={canEdit ? onAddByName : undefined} placeholder={searchAt ? 'Search near the marked spot' : undefined} />
         </div>
         {/* Beside the search box, so the map's left edge is left to the search box and the menu. On a
             narrow map it sits under the search box, and gives way while a menu is open. */}

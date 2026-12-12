@@ -112,8 +112,15 @@ export function SubBlock({ sub, open, uid, onToggle }: { sub: Sub; open: boolean
 /**
  * Two sub-blocks side by side as tiles. The fields of the one that is open drop down under the
  * row as a drawer of the full width, and its tile joins the drawer like a tab. One drawer a row.
+ * Where one of the two is left out (a trip that may only be looked at shows only what is set),
+ * the other takes the row as a full-width sub-block; with neither there is no row.
  */
-export function SubPair({ subs, open, uid, onToggle }: { subs: [Sub, Sub]; open: string | null; uid: string; onToggle: (id: string) => void }) {
+export function SubPair({ subs, open, uid, onToggle }: { subs: readonly Sub[]; open: string | null; uid: string; onToggle: (id: string) => void }) {
+  if (subs.length === 0) return null;
+  if (subs.length === 1) {
+    const only = subs[0]!;
+    return <SubBlock sub={only} open={open === only.id} uid={uid} onToggle={() => onToggle(only.id)} />;
+  }
   return (
     <div className="sb-row">
       <div className="sb-tiles">

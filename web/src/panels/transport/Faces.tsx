@@ -6,7 +6,9 @@ import { useLayoutEffect, useRef } from 'react';
 import { dayOverflow, formatDuration, formatKm, formatTime } from '@shared';
 import type { Clock } from '@shared';
 import { Chain, Strip } from '../../routes/Chain.tsx';
+import { useCanEdit } from '../../store/live.ts';
 import { TextArea } from '../../ui/index.ts';
+import { ReadNotes } from '../event/bits.tsx';
 import { Vr } from '../event/SubBlock.tsx';
 import type { Way } from './menu.ts';
 
@@ -96,8 +98,14 @@ export function NotesFace({ notes }: { notes: string }) {
   return notes.trim() ? <span className="sb-clamp">{notes.trim()}</span> : null;
 }
 
-/** Free notes, in a box that grows with what is written. */
-export function NotesField({ notes, open, onChange }: { notes: string; open: boolean; onChange: (notes: string) => void }) {
+type NotesFieldProps = { notes: string; open: boolean; onChange: (notes: string) => void };
+
+/** Free notes, in a box that grows with what is written. On a trip that may only be looked at, to read. */
+export function NotesField(props: NotesFieldProps) {
+  return useCanEdit() ? <NotesBox {...props} /> : <ReadNotes text={props.notes} />;
+}
+
+function NotesBox({ notes, open, onChange }: NotesFieldProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
   // Sized again when it opens: shut, it has no height to measure.
   useLayoutEffect(() => {

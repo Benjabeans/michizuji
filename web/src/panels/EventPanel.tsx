@@ -3,6 +3,7 @@ import { Copy } from 'lucide-react';
 import { isBackup } from '@shared';
 import type { TripEvent, TripState } from '@shared';
 import { deleteEvent, duplicateEvent } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { useUi } from '../store/ui.ts';
 import { Capsule, SheetFrame } from '../ui/index.ts';
 import { BackupFace, BackupFields, backupsOf } from './event/BackupSection.tsx';
@@ -33,10 +34,12 @@ const BESIDE: Record<string, string> = { booking: 'cost', cost: 'booking', backu
  * A title block (the place, then category and words), then the rest as sub-blocks on a sunken
  * body: When and Where the full width, growing down in place; Booking beside Cost and Backup
  * beside Notes as tiles whose fields drop under their row. Which are open is remembered, so
- * the next event opens the same way.
+ * the next event opens the same way. On a trip that may only be looked at, what is set is there
+ * to read, and nothing else is.
  */
 function EventSheet({ state, ev, onClose }: { state: TripState; ev: TripEvent; onClose: () => void }) {
   const uid = useId();
+  const canEdit = useCanEdit();
   const clock = useUi((s) => s.clock);
   const openIds = useUi((s) => s.menuOpen);
   const stop = useStop(state, ev);
@@ -93,6 +96,8 @@ function EventSheet({ state, ev, onClose }: { state: TripState; ev: TripEvent; o
     body: <NotesFields ev={ev} uid={uid} open={isOpen('notes')} />,
   };
   const openOf = (a: Sub, c: Sub) => (isOpen(a.id) ? a.id : isOpen(c.id) ? c.id : null);
+  /** A sub-block with nothing set offers to fill it in, so only those who can change the trip see it. */
+  const shown = (...subs: Sub[]) => subs.filter((sub) => canEdit || !sub.empty);
   const byId = (id: string) => [bookingSub, cost, backupSub, notes].find((s) => s.id === id)!;
 
   return (
@@ -105,21 +110,25 @@ function EventSheet({ state, ev, onClose }: { state: TripState; ev: TripEvent; o
       // Keeps the close button's phone-sized hit area from reaching past the panel's edge.
       className="overflow-hidden"
       actions={
-        <>
-          <Capsule icon={<Copy />} onClick={() => duplicateEvent(ev.id)}>
-            Duplicate
-          </Capsule>
-          <Capsule variant="danger" onClick={() => deleteEvent(ev.id)}>
-            Delete
-          </Capsule>
-        </>
+        canEdit && (
+          <>
+            <Capsule icon={<Copy />} onClick={() => duplicateEvent(ev.id)}>
+              Duplicate
+            </Capsule>
+            <Capsule variant="danger" onClick={() => deleteEvent(ev.id)}>
+              Delete
+            </Capsule>
+          </>
+        )
       }
     >
       <div className="menu-body">
         <SubBlock sub={when} open={isOpen('when')} uid={uid} onToggle={() => toggle(when)} />
-        <SubBlock sub={where} open={isOpen('where')} uid={uid} onToggle={() => toggle(where)} />
-        <SubPair subs={[bookingSub, cost]} open={openOf(bookingSub, cost)} uid={uid} onToggle={(id) => toggle(byId(id))} />
-        <SubPair subs={[backupSub, notes]} open={openOf(backupSub, notes)} uid={uid} onToggle={(id) => toggle(byId(id))} />
+        {shown(where).map((sub) => (
+          <SubBlock key={sub.id} sub={sub} open={isOpen(sub.id)} uid={uid} onToggle={() => toggle(sub)} />
+        ))}
+        <SubPair subs={shown(bookingSub, cost)} open={openOf(bookingSub, cost)} uid={uid} onToggle={(id) => toggle(byId(id))} />
+        <SubPair subs={shown(backupSub, notes)} open={openOf(backupSub, notes)} uid={uid} onToggle={(id) => toggle(byId(id))} />
       </div>
     </SheetFrame>
   );

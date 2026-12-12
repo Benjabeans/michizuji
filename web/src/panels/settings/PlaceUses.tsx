@@ -4,6 +4,7 @@ import type { TripEvent } from '@shared';
 import type { Place, TripState } from '@shared';
 import { dateSpan, longDay } from '../../plan/format.ts';
 import { schedulePlace } from '../../store/actions.ts';
+import { useCanEdit } from '../../store/live.ts';
 import { useUi } from '../../store/ui.ts';
 import { AttrRow, Select, TextButton } from '../../ui/index.ts';
 import { checkOutOf, placeUses } from './derive.ts';
@@ -14,14 +15,16 @@ function useName(state: TripState, ev: TripEvent): string {
   return (face.by === 'place' ? face.wordsUnder || face.categoryUnder?.name : face.title) || 'Event';
 }
 
-/** The events and stays that use a place, or, for a candidate, a way to plan it on a day. */
+/** The events and stays that use a place, or, for a candidate, a way to plan it on a day (for those who can change the trip). */
 export function PlaceUses({ state, place }: { state: TripState; place: Place }) {
+  const canEdit = useCanEdit();
   const dayId = useId();
   const clock = useUi((s) => s.clock);
   const open = useUi((s) => s.openPanel);
   const { events, stays } = placeUses(state, place.id);
 
   if (events.length === 0 && stays.length === 0) {
+    if (!canEdit) return <p className="text-text-2">Not planned yet.</p>;
     return (
       <>
         <p className="text-text-2">Not planned yet.</p>

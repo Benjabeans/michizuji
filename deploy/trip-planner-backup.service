@@ -1,0 +1,16 @@
+# A copy of the trip server's database, made by deploy/trip-planner-backup.timer each night
+# into /var/backups/trip-planner, keeping 14 days. At /etc/systemd/system/ on the server.
+[Unit]
+Description=Copy the trip planner's database
+
+[Service]
+Type=oneshot
+User=trip
+Group=trip
+EnvironmentFile=/etc/trip-planner/env
+ExecStart=/bin/sh -c 'f=/var/backups/trip-planner/trip-$(date +%%F).db; rm -f "$f" && /opt/node/bin/node /srv/trip-planner/current/server/main.mjs backup "$f" && find /var/backups/trip-planner -name "trip-*.db" -mtime +13 -delete'
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/trip-planner /var/backups/trip-planner

@@ -6,8 +6,9 @@ import { nearOf } from '../places/near.ts';
 import { knownPlace, placeFromHit } from '../places/pick.ts';
 import { dateSpan, longDay, monthDay } from '../plan/format.ts';
 import { addPlaceForStay, deleteStay, patchStay, placeStay } from '../store/actions.ts';
+import { useCanEdit } from '../store/live.ts';
 import { AttrRow, Capsule, Checkbox, Field, Notice, SectionHeading, Select, SheetFrame, TextButton } from '../ui/index.ts';
-import { Row } from './event/bits.tsx';
+import { ReadLink, ReadNotes, ReadRows, Row } from './event/bits.tsx';
 import { sameNamePlace } from './event/parse.ts';
 import { currencyChoices } from './settings/currency.ts';
 import { checkOutOf, plural, stayOverlaps } from './settings/derive.ts';
@@ -16,11 +17,67 @@ import { LinkField } from './settings/LinkField.tsx';
 import { amountText, readAmount, readNights } from './settings/parse.ts';
 import { PlaceEdit, placeNameId } from './settings/PlaceEdit.tsx';
 
-/** Lodging: name, nights, cost per night, place, link and notes. */
+/** Lodging: name, nights, cost per night, place, link and notes. On a trip that may only be looked at, to read. */
 export function StayPanel({ state, id, onClose }: { state: TripState; id: string; onClose: () => void }) {
+  const canEdit = useCanEdit();
   const stay = state.stays[id];
   if (!stay) return null;
-  return <StaySheet key={id} state={state} stay={stay} onClose={onClose} />;
+  return canEdit ? <StaySheet key={id} state={state} stay={stay} onClose={onClose} /> : <StayReadSheet key={id} state={state} stay={stay} onClose={onClose} />;
+}
+
+function StayReadSheet({ state, stay, onClose }: { state: TripState; stay: Stay; onClose: () => void }) {
+  const placeId = useId();
+  const { trip } = state;
+  const checkOut = checkOutOf(stay);
+  const overlaps = stayOverlaps(state, stay);
+  const place = stay.placeId ? state.places[stay.placeId] : undefined;
+  const cost = stay.cost;
+  return (
+    <SheetFrame className="overflow-x-clip" kind="Stay" crumb={`${trip.name} / Stays`} title={stay.name || 'Untitled stay'} sub={`${dateSpan(stay.checkIn, checkOut)}, ${plural(stay.nights, 'night')}`} onClose={onClose}>
+      <SectionHeading>Stay</SectionHeading>
+      <ReadRows
+        rows={[
+          ['Check in', longDay(stay.checkIn)],
+          ['Check out', longDay(checkOut)],
+        ]}
+      />
+      {overlaps.length > 0 && (
+        <Notice tone="warn" className="mt-2">
+          {overlaps.map((o) => `Shares ${plural(o.nights.length, 'night')} with ${o.stay.name || 'another stay'} (${o.nights.map(monthDay).join(', ')}).`).join(' ')}
+        </Notice>
+      )}
+
+      {cost && (
+        <>
+          <SectionHeading>Cost</SectionHeading>
+          <ReadRows
+            rows={[
+              ['Per night', <span className="type-code">{formatMoney(cost.amount, cost.currency)}{cost.perPerson ? ' each' : ''}</span>],
+              [
+                `Total for ${plural(stay.nights, 'night')}`,
+                <span className="type-code">{formatMoney(cost.amount * stay.nights, cost.currency)}{cost.perPerson ? ' each' : ''}</span>,
+              ],
+            ]}
+          />
+        </>
+      )}
+
+      {place && (
+        <>
+          <SectionHeading>Where</SectionHeading>
+          <PlaceEdit state={state} place={place} uid={placeId} user={{ kind: 'stay', id: stay.id }} />
+        </>
+      )}
+
+      {(stay.url.trim() || stay.notes.trim()) && (
+        <>
+          <SectionHeading>Link and notes</SectionHeading>
+          <ReadRows rows={[['Link', stay.url.trim() && <ReadLink url={stay.url} />]]} />
+          {stay.notes.trim() && <ReadNotes text={stay.notes} className={stay.url.trim() ? 'border-t border-dashed border-rule' : ''} />}
+        </>
+      )}
+    </SheetFrame>
+  );
 }
 
 function StaySheet({ state, stay, onClose }: { state: TripState; stay: Stay; onClose: () => void }) {

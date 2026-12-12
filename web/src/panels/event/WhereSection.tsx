@@ -5,6 +5,7 @@ import { PlaceFinder, type FinderPick } from '../../places/PlaceFinder.tsx';
 import { knownPlace, placeFromHit } from '../../places/pick.ts';
 import { nearOf } from '../../places/near.ts';
 import { patchEvent, placeEvent } from '../../store/actions.ts';
+import { useCanEdit } from '../../store/live.ts';
 import { Pin, TextButton } from '../../ui/index.ts';
 import { PlaceEdit, placeNameId } from '../settings/PlaceEdit.tsx';
 import { Row } from './bits.tsx';
@@ -35,7 +36,8 @@ export function WhereFace({ place, stop, paint, backup }: { place: Place; stop: 
  * names, address, link and notes, and where it is on the map. A place the trip doesn't have yet
  * is added here too, by picking it from the map's results, by its name alone, or blank to be
  * filled in. An event has one place: getting from it to the next one is the transport between
- * them, which has its own block in the plan.
+ * them, which has its own block in the plan. On a trip that may only be looked at, the place's
+ * details are there to read, and nothing to pick.
  */
 export function WhereFields({ state, ev, uid, stop, open = true }: { state: TripState; ev: TripEvent; uid: string; stop: number | null; open?: boolean }) {
   const paint = state.trip.categories.find((c) => c.id === ev.categoryId)?.paint;
@@ -43,6 +45,7 @@ export function WhereFields({ state, ev, uid, stop, open = true }: { state: Trip
   const place = ev.placeId ? state.places[ev.placeId] : undefined;
   const near = useMemo(() => nearOf(state, ev.date), [state, ev.date]);
   const all = useMemo(() => Object.values(state.places), [state.places]);
+  const canEdit = useCanEdit();
 
   /** A place of its own, blank but for a name to type over, with the person started in that name. */
   const addNew = () => {
@@ -77,25 +80,27 @@ export function WhereFields({ state, ev, uid, stop, open = true }: { state: Trip
 
   return (
     <>
-      <Row label="Place" labelFor={`${uid}-place`} grow last={!place}>
-        <PlaceFinder
-          id={`${uid}-place`}
-          places={state.places}
-          near={near}
-          value={ev.placeId}
-          openOnFocus
-          placeholder="Find a place"
-          textRow={(text) => (text.trim() && !sameNamePlace(all, text) ? `Add "${text.trim()}" as a new place, not on the map yet` : null)}
-          onPick={pick}
-          onLeave={(text) => {
-            // Emptied on purpose: the block has no place again.
-            if (text !== null && text.trim() === '' && ev.placeId) patchEvent(ev.id, { placeId: null });
-          }}
-          onClear={() => patchEvent(ev.id, { placeId: null })}
-          clearLabel="Clear the place"
-        />
-      </Row>
-      {!place && (
+      {canEdit && (
+        <Row label="Place" labelFor={`${uid}-place`} grow last={!place}>
+          <PlaceFinder
+            id={`${uid}-place`}
+            places={state.places}
+            near={near}
+            value={ev.placeId}
+            openOnFocus
+            placeholder="Find a place"
+            textRow={(text) => (text.trim() && !sameNamePlace(all, text) ? `Add "${text.trim()}" as a new place, not on the map yet` : null)}
+            onPick={pick}
+            onLeave={(text) => {
+              // Emptied on purpose: the block has no place again.
+              if (text !== null && text.trim() === '' && ev.placeId) patchEvent(ev.id, { placeId: null });
+            }}
+            onClear={() => patchEvent(ev.id, { placeId: null })}
+            clearLabel="Clear the place"
+          />
+        </Row>
+      )}
+      {canEdit && !place && (
         <p className="pt-1 pb-1 text-[11.5px] leading-[1.35] text-text-2">
           Type to find it among the trip's places or on the map, or{' '}
           <TextButton className="align-baseline" onClick={addNew}>
