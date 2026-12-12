@@ -2,19 +2,15 @@
 # port 8080 over plain HTTP for the reverse proxy in front of it, which handles HTTPS, and
 # passes /api to the trip server (deploy/trip-planner.service) on 127.0.0.1:8787.
 # `npm run deploy` puts each release in /srv/trip-planner/current: web/ and server/.
-{
-	servers {
-		# The proxy in front is on the local network: keep the visitor's address it passes on.
-		trusted_proxies static private_ranges
-	}
-}
-
 :8080 {
 	encode zstd gzip
 
 	# Signing in, shared trips and their live connection (a WebSocket, passed through as is).
 	handle /api/* {
-		reverse_proxy 127.0.0.1:8787
+		reverse_proxy 127.0.0.1:8787 {
+			# The proxy in front is on the local network: keep the visitor's address it passes on.
+			trusted_proxies private_ranges
+		}
 	}
 
 	handle {
