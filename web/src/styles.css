@@ -1153,6 +1153,19 @@ textarea.field {
 .cal-body > .tag {
   margin-top: 2px;
 }
+/*
+ * A tag under a block can carry a name ("Leaves 15 min before … ends"), longer than the column
+ * is wide: there it wraps onto more lines, inside the column, instead of running on past it.
+ */
+.cal-body > .tag {
+  max-width: 100%;
+  height: auto;
+  min-height: 18px;
+  padding-block: 3px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 /* ✕ before the title of a placed block that clashes; the text says so too. */
 .cal-alert {
   display: inline-block;

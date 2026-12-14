@@ -198,7 +198,7 @@ function EventRowInner({
               {face.categoryUnder && (
                 <span className="cal-cat">
                   <i data-color={face.categoryUnder.paint} aria-hidden />
-                  {face.categoryUnder.name}
+                  <span>{face.categoryUnder.name}</span>
                 </span>
               )}
               {face.wordsUnder && <span className="cal-words">{face.wordsUnder}</span>}

@@ -40,10 +40,10 @@ export function AddButtons({
   return (
     <div className="add-row" role="group" aria-label={label}>
       {categories.map((c) => (
-        <button key={c.id} type="button" className="add-cap" aria-label={`Add ${c.name}`} aria-pressed={open ? pressed === c.id : undefined} onClick={() => onPick(c.id)} {...keep}>
+        <button key={c.id} type="button" className="add-cap" aria-label={`Add ${c.name}`} title={c.name} aria-pressed={open ? pressed === c.id : undefined} onClick={() => onPick(c.id)} {...keep}>
           <Plus aria-hidden />
           <i data-color={c.paint} aria-hidden />
-          {c.name}
+          <span>{c.name}</span>
         </button>
       ))}
       <button

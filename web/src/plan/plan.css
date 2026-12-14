@@ -527,6 +527,12 @@ html.is-dragging * {
   gap: 5px;
   font-weight: 500;
 }
+/* A name too long for the column ends in "…", rather than being cut off mid-letter. */
+.cal-cat > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .cal-cat > i {
   flex: 0 0 auto;
   width: 7px;
@@ -573,6 +579,7 @@ html.is-dragging * {
 .add-cap {
   display: inline-flex;
   flex: 0 0 auto;
+  max-width: 100%;
   align-items: center;
   gap: 5px;
   height: 26px;
@@ -589,14 +596,22 @@ html.is-dragging * {
     background-color 160ms ease-out;
 }
 .add-cap > svg {
+  flex: 0 0 auto;
   width: 12px;
   height: 12px;
   color: var(--text-2);
 }
 .add-cap > i {
+  flex: 0 0 auto;
   width: 7px;
   height: 7px;
   background: var(--paint);
+}
+/* A category's name longer than the column is wide ends in "…"; the button's label has it whole. */
+.add-cap > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .add-cap[data-plain] {
   border-style: dashed;
