@@ -1,15 +1,16 @@
 import { validateState } from '@shared';
-import type { TripFile } from '@shared';
+import type { Clock, TripFile, TripState } from '@shared';
 import { noteUpgrade, parseTripFile, readTripFileText } from '../store/trip.ts';
+import { tripToIcs } from './ics.ts';
 
 /** A trip's name as the start of a file name. */
 export function fileStem(name: string): string {
   return name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'trip';
 }
 
-/** Saves text as a .json file through the browser's download. */
-export function downloadJson(name: string, text: string): void {
-  const blob = new Blob([text], { type: 'application/json' });
+/** Saves text as a file through the browser's download. */
+function downloadText(name: string, text: string, type: string): void {
+  const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -18,6 +19,19 @@ export function downloadJson(name: string, text: string): void {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Saves text as a .json file through the browser's download. */
+export function downloadJson(name: string, text: string): void {
+  downloadText(name, text, 'application/json');
+}
+
+/**
+ * Saves the plan as an .ics file, to add to a calendar (see ics.ts). On a phone, opening the
+ * file offers to add it. Throws when the plan can't be written as one.
+ */
+export function downloadCalendar(state: TripState, clock: Clock): void {
+  downloadText(`${fileStem(state.trip.name)}.ics`, tripToIcs(state, { clock }), 'text/calendar;charset=utf-8');
 }
 
 /** Saves a trip as a .json file through the browser's download. */

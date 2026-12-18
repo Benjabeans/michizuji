@@ -1,8 +1,9 @@
-import { Download } from 'lucide-react';
+import { CalendarPlus, Download } from 'lucide-react';
 import { daysBetween } from '@shared';
 import type { TripState } from '@shared';
 import { downloadTrip } from '../lib/files.ts';
 import { dateSpan } from '../plan/format.ts';
+import { exportCalendar } from '../shell/TripMenu.tsx';
 import { tripFileOf, useTrip } from '../store/trip.ts';
 import { Capsule, SectionHeading, SheetFrame } from '../ui/index.ts';
 import { CategoriesSection } from './settings/CategoriesSection.tsx';
@@ -30,6 +31,13 @@ export function SettingsPanel({ state, onClose }: { state: TripState; onClose: (
       </p>
       <Capsule className="mt-3" icon={<Download />} onClick={() => downloadTrip(tripFileOf(state))}>
         Save a copy as a file
+      </Capsule>
+      <SectionHeading>Calendar</SectionHeading>
+      <p className="text-text-2">
+        Export the plan as an .ics file to add it to Google Calendar, Apple Calendar or Outlook. The file is the plan as it is now: export it again after a change.
+      </p>
+      <Capsule className="mt-3" icon={<CalendarPlus />} onClick={() => exportCalendar(state)}>
+        Export to a calendar (.ics)
       </Capsule>
     </SheetFrame>
   );

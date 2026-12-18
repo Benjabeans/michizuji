@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { ChevronDown, CloudUpload, Download, FolderOpen, Laptop, LogOut, Settings, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { CalendarPlus, ChevronDown, CloudUpload, Download, FolderOpen, Laptop, LogOut, Settings, Trash2, UserMinus, UserPlus } from 'lucide-react';
 import type { TripState } from '@shared';
-import { downloadTrip, pickTripFile } from '../lib/files.ts';
+import { downloadCalendar, downloadTrip, pickTripFile } from '../lib/files.ts';
 import { dateSpan } from '../plan/format.ts';
 import { deleteSharedTrip, leaveSharedTrip, refreshTrips, useAccount } from '../store/account.ts';
 import { moveToAccount, openSharedTrip } from '../store/live.ts';
@@ -10,6 +10,15 @@ import { isLocalAway, peekLocal, tripFileOf, useTrip } from '../store/trip.ts';
 import { useUi } from '../store/ui.ts';
 import { ConfirmDialog, Menu, MenuDivider, MenuItem, dismissProblems } from '../ui/index.ts';
 import { ROLE_LABEL, messageOf } from './people.ts';
+
+/** Saves the plan as an .ics file, or says why it couldn't. Shared by the trip menu and the settings. */
+export function exportCalendar(state: TripState): void {
+  try {
+    downloadCalendar(state, useUi.getState().clock);
+  } catch {
+    notify({ text: 'The plan could not be put into a calendar file. Check the trip’s time zone in its settings.', tone: 'error' });
+  }
+}
 
 async function openAnother() {
   try {
@@ -168,6 +177,15 @@ export function TripMenu({ state }: { state: TripState }) {
               >
                 <Download aria-hidden />
                 Save a copy as a file
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  close();
+                  exportCalendar(state);
+                }}
+              >
+                <CalendarPlus aria-hidden />
+                Export to a calendar (.ics)
               </MenuItem>
               <MenuDivider />
               <MenuItem
